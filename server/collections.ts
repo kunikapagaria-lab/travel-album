@@ -1,0 +1,69 @@
+import { ObjectId, type Collection, type Filter } from 'mongodb'
+import {
+  COLLECTIONS,
+  type AttachmentDoc,
+  type BookingDoc,
+  type ContactDoc,
+  type ItemDoc,
+  type NotificationDoc,
+  type PackingItemDoc,
+  type ReminderSettingsDoc,
+  type TripDoc,
+  type TripScopedName,
+} from '../shared/schema/index.js'
+import { db } from './db.js'
+
+/** Document type per collection name. */
+export interface DocsByCollection {
+  trips: TripDoc
+  items: ItemDoc
+  bookings: BookingDoc
+  attachments: AttachmentDoc
+  contacts: ContactDoc
+  notifications: NotificationDoc
+  packingItems: PackingItemDoc
+  /** Not trip scoped: one document per person, `_id` is the user id (spec 0012). */
+  reminderSettings: ReminderSettingsDoc
+}
+
+/**
+ * Every trip scoped collection, with whether it holds personal (ownerId) records.
+ * Built from shared/schema COLLECTIONS, so a new trip scoped collection is
+ * registered by declaring it there; deleteTripCascade walks this list.
+ */
+export const tripScopedCollections = (Object.keys(COLLECTIONS) as (keyof typeof COLLECTIONS)[])
+  .filter((name): name is TripScopedName => COLLECTIONS[name].tripScoped)
+  .map((name) => ({ name, personal: COLLECTIONS[name].personal as boolean }))
+
+/** Raw handle for a collection. Personal collections must only be reached through tripScope (server/membership.ts). */
+export function collection<N extends keyof DocsByCollection>(name: N): Collection<DocsByCollection[N]> {
+  return db.collection<DocsByCollection[N]>(name)
+}
+
+export const trips = collection('trips')
+export const items = collection('items')
+export const bookings = collection('bookings')
+export const attachments = collection('attachments')
+export const contacts = collection('contacts')
+export const packingItems = collection('packingItems')
+/** Read records and settings are private to their owner: routes always filter by the session user (spec 0012). */
+export const notificationReads = collection('notifications')
+export const reminderSettings = collection('reminderSettings')
+
+/**
+ * Better Auth's user collection (read only here). The MongoDB adapter stores _id
+ * as an ObjectId and hands the app its hex string as `user.id` (confirmed in #5),
+ * so app records hold user IDs as hex strings (spec 0002).
+ */
+export interface AuthUser {
+  _id: ObjectId
+  name?: string
+  email?: string
+  image?: string | null
+}
+export const users = db.collection<AuthUser>('user')
+
+/** Filter for `users` by app user IDs (hex strings). IDs that are not valid ObjectIds match nothing. */
+export function userIdFilter(ids: readonly string[]): Filter<AuthUser> {
+  return { _id: { $in: ids.filter((id) => ObjectId.isValid(id) && /^[0-9a-f]{24}$/i.test(id)).map((id) => new ObjectId(id)) } }
+}

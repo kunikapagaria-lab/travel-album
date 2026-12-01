@@ -1,0 +1,98 @@
+import { Link, type LinkOptions, useRouterState } from '@tanstack/react-router'
+import type { LucideIcon } from 'lucide-react'
+import * as React from 'react'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useKeyboardOpen } from '@/lib/hooks'
+import { cn } from '@/lib/utils'
+
+export type PillNavItem = LinkOptions & {
+  label: string
+  icon: LucideIcon
+}
+
+type PillNavProps = {
+  /** Today, Plan, Tickets, More: router links passed in by the trip route. */
+  items: readonly PillNavItem[]
+  /** Accessible name for the bar. */
+  label?: string
+  className?: string
+}
+
+/**
+ * The floating trip bar, bottom center above the home indicator. The active
+ * item is a teal pill with its label; the others show their icon only (label
+ * for screen readers and as a tooltip). The highlight slides between items.
+ * Hides while the phone keyboard is open, so it never covers an input.
+ */
+export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
+  const keyboardOpen = useKeyboardOpen()
+  const barRef = React.useRef<HTMLDivElement>(null)
+  const [highlight, setHighlight] = React.useState<{ left: number; width: number } | null>(null)
+  const locationKey = useRouterState({ select: (s) => s.location.href })
+
+  // Measure the active item against the bar after every navigation and on resize.
+  React.useLayoutEffect(() => {
+    const bar = barRef.current
+    if (!bar) return
+    const measure = () => {
+      const active = bar.querySelector<HTMLElement>('[aria-current="page"]')
+      if (!active) return setHighlight(null)
+      const a = active.getBoundingClientRect()
+      const b = bar.getBoundingClientRect()
+      setHighlight({ left: a.left - b.left, width: a.width })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(bar)
+    return () => ro.disconnect()
+  }, [locationKey, items])
+
+  return (
+    <nav
+      aria-label={label}
+      className={cn(
+        'fixed bottom-[calc(var(--pill-nav-gap)+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2',
+        'transition-opacity duration-(--duration-base)',
+        keyboardOpen && 'pointer-events-none invisible opacity-0',
+        className,
+      )}
+    >
+      <div
+        ref={barRef}
+        className="relative flex h-(--pill-nav-height) items-center rounded-full border bg-popover/80 p-1.5 shadow-float backdrop-blur-xl backdrop-saturate-150"
+      >
+        <span
+          aria-hidden
+          className={cn(
+            'absolute top-1.5 bottom-1.5 left-0 rounded-full bg-primary',
+            'transition-[transform,width] duration-(--duration-base) ease-out',
+            !highlight && 'opacity-0',
+          )}
+          style={highlight ? { width: highlight.width, transform: `translateX(${highlight.left}px)` } : undefined}
+        />
+        <ul className="relative flex items-center gap-1">
+          {items.map(({ label: itemLabel, icon: Icon, ...link }) => (
+            <li key={itemLabel}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    {...(link as LinkOptions)}
+                    className="press group flex h-11 min-w-11 items-center justify-center gap-2 rounded-full text-foreground hover:bg-muted/70 aria-[current=page]:pr-4 aria-[current=page]:pl-3 aria-[current=page]:text-primary-foreground aria-[current=page]:hover:bg-transparent"
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <Icon className={isActive ? 'size-5' : 'size-6'} strokeWidth={isActive ? 1.75 : 1.5} aria-hidden />
+                        <span className={isActive ? 'text-body font-semibold' : 'sr-only'}>{itemLabel}</span>
+                      </>
+                    )}
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="top">{itemLabel}</TooltipContent>
+              </Tooltip>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+  )
+}

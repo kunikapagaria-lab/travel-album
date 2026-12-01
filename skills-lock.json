@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "skills": {
+    "mongodb": {
+      "source": "mongodb/agent-skills",
+      "commit": "967cbea1a51e6b9387304e1e88ebf57151207c70",
+      "sourceType": "github",
+      "skillPath": "skills/mongodb/SKILL.md",
+      "computedHash": "7b0ee3ad46a30588b207333ac9a57873c781b2102e91d8afe43aee7cc67bed7f"
+    },
+    "mongodb-connection": {
+      "source": "mongodb/agent-skills",
+      "commit": "967cbea1a51e6b9387304e1e88ebf57151207c70",
+      "sourceType": "github",
+      "skillPath": "skills/mongodb-connection/SKILL.md",
+      "computedHash": "448e267d2b0802eef24b2fdda250d5e2f4ab181033d2861c043cc347be41d448"
+    },
+    "mongodb-query-optimizer": {
+      "source": "mongodb/agent-skills",
+      "commit": "967cbea1a51e6b9387304e1e88ebf57151207c70",
+      "sourceType": "github",
+      "skillPath": "skills/mongodb-query-optimizer/SKILL.md",
+      "computedHash": "d5dc8d678a0721169463da65987eb76e117dcbaba4718e607d45822838c9b58b"
+    }
+  }
+}

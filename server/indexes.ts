@@ -1,0 +1,50 @@
+import type { Db, IndexDescription } from 'mongodb'
+
+/**
+ * Release 1 indexes (spec 0002). Later releases add theirs here.
+ * Better Auth's MongoDB adapter creates its own indexes on first use (user_email_uidx,
+ * session_token_uidx, session_userId_idx, account_userId_idx, verification_identifier_idx,
+ * rateLimit_key_uidx). Only what it leaves out is listed here (spec 0004).
+ */
+export const INDEXES: Record<string, IndexDescription[]> = {
+  trips: [
+    { key: { 'members.userId': 1, startDay: -1 }, name: 'members_userId_startDay' },
+    {
+      key: { inviteToken: 1 },
+      name: 'inviteToken_unique',
+      unique: true,
+      partialFilterExpression: { inviteToken: { $type: 'string' } },
+    },
+  ],
+  items: [{ key: { tripId: 1, startDay: 1 }, name: 'tripId_startDay' }],
+  bookings: [{ key: { tripId: 1, startDay: 1 }, name: 'tripId_startDay' }],
+  attachments: [{ key: { tripId: 1, 'parent.kind': 1, 'parent.id': 1 }, name: 'tripId_parent' }],
+  contacts: [{ key: { tripId: 1 }, name: 'tripId' }],
+  // Packing (spec 0013, spec 0002): a list is a trip plus an owner (null for the shared list).
+  packingItems: [{ key: { tripId: 1, ownerId: 1 }, name: 'tripId_ownerId' }],
+
+  // Reminders (spec 0012): read records only, one row per reminder you read. They go 90 days after they were written.
+  notifications: [
+    { key: { ownerId: 1, dedupeKey: 1 }, name: 'ownerId_dedupeKey', unique: true },
+    { key: { ownerId: 1, readAt: -1 }, name: 'ownerId_readAt' },
+    { key: { tripId: 1 }, name: 'tripId' },
+    { key: { expiresAt: 1 }, name: 'expiresAt_ttl', expireAfterSeconds: 0 },
+  ],
+  reminderSettings: [{ key: { mutedTripIds: 1 }, name: 'mutedTripIds' }],
+
+  // Place photo search cache (spec 0008): entries go after 30 days.
+  placePhotos: [{ key: { fetchedAt: 1 }, name: 'fetchedAt_ttl', expireAfterSeconds: 30 * 24 * 60 * 60 }],
+
+  // Better Auth (spec 0004): expired sessions are removed by MongoDB itself.
+  session: [{ key: { expiresAt: 1 }, name: 'expiresAt_ttl', expireAfterSeconds: 0 }],
+}
+
+/** Creates every index. Idempotent: an index that already exists with the same spec is left alone. */
+export async function ensureIndexes(db: Db): Promise<string[]> {
+  const created: string[] = []
+  for (const [name, specs] of Object.entries(INDEXES)) {
+    const names = await db.collection(name).createIndexes(specs)
+    created.push(...names.map((n) => `${name}.${n}`))
+  }
+  return created
+}

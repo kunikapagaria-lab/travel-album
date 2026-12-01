@@ -1,0 +1,343 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/*
+ * Trip Album design tokens (spec 0003). design.md explains how to use them.
+ * Dark is designed first; light is translated from it.
+ * Dark mode follows a `dark` class on <html>, set before first paint by the
+ * inline script in index.html and kept in sync by src/lib/theme.ts.
+ */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: oklch(0.985 0.004 80);
+  --background-end: oklch(0.985 0.004 80);
+  --foreground: oklch(0.21 0.01 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.01 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.01 260);
+  --muted: oklch(0.955 0.005 80);
+  --muted-foreground: oklch(0.47 0.01 260);
+  --border: oklch(0.21 0.01 260 / 9%);
+  --input: oklch(0.62 0.01 260);
+  --primary: oklch(0.51 0.09 186);
+  --primary-foreground: oklch(0.99 0 0);
+  --ring: oklch(0.51 0.09 186);
+  --cream: oklch(0.93 0.035 80);
+  --cream-foreground: oklch(0.22 0.02 60);
+  --destructive: oklch(0.55 0.2 27);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.95 0.04 150);
+  --success-foreground: oklch(0.4 0.09 150);
+  --warning: oklch(0.96 0.05 85);
+  --warning-foreground: oklch(0.45 0.1 70);
+  /* Same in both themes: covers are always dark. */
+  --scrim: oklch(0.12 0.01 260);
+  --on-cover: oklch(0.99 0 0);
+
+  /* Elevation (light theme only; dark separates layers by lightness). */
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 5%), 0 8px 24px oklch(0 0 0 / 5%);
+  --shadow-float: 0 12px 32px oklch(0 0 0 / 12%);
+
+  /* Motion. */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 250ms;
+
+  /* Layout. */
+  --gutter: 1rem;
+  --pill-nav-height: 56px;
+  --pill-nav-gap: 16px;
+  --pill-nav-clearance: calc(var(--pill-nav-height) + var(--pill-nav-gap) + 24px + env(safe-area-inset-bottom));
+  --toast-offset: calc(16px + env(safe-area-inset-bottom));
+
+  --radius: 1.5rem;
+  color-scheme: light;
+}
+
+.dark {
+  --background: oklch(0.21 0.008 260);
+  --background-end: oklch(0.17 0.008 260);
+  --foreground: oklch(0.97 0.004 260);
+  --card: oklch(0.26 0.008 260);
+  --card-foreground: oklch(0.97 0.004 260);
+  --popover: oklch(0.28 0.008 260);
+  --popover-foreground: oklch(0.97 0.004 260);
+  --muted: oklch(0.3 0.008 260);
+  --muted-foreground: oklch(0.74 0.01 260);
+  --border: oklch(1 0 0 / 10%);
+  /* Tuned from the spec's 0.52 so input outlines pass 3:1 on cards and sheets. */
+  --input: oklch(0.58 0.01 260);
+  --primary: oklch(0.74 0.11 182);
+  --primary-foreground: oklch(0.2 0.03 190);
+  --ring: oklch(0.74 0.11 182);
+  --destructive: oklch(0.7 0.17 25);
+  --destructive-foreground: oklch(0.2 0.03 25);
+  --success: oklch(0.32 0.05 150);
+  --success-foreground: oklch(0.85 0.1 150);
+  --warning: oklch(0.34 0.05 80);
+  --warning-foreground: oklch(0.88 0.11 85);
+
+  --shadow-card: none;
+  --shadow-float: 0 12px 32px oklch(0 0 0 / 40%);
+  color-scheme: dark;
+}
+
+/* Anything sitting on a cover: cream focus ring, white text. Covers are always dark. */
+.on-cover {
+  --ring: var(--cream);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --gutter: 1.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 2.5rem;
+  }
+}
+@media (min-width: 1440px) {
+  :root {
+    --gutter: 3.5rem;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  /* shadcn names some surfaces secondary and accent; both are our muted. */
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-cream: var(--cream);
+  --color-cream-foreground: var(--cream-foreground);
+  --color-scrim: var(--scrim);
+  --color-on-cover: var(--on-cover);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
+
+  --radius-sm: 0.75rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.5rem;
+
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
+
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+}
+
+/* Type scale (spec 0003). Each style sets family, size, line height and weight together. */
+@utility text-display-xl {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 2rem + 4.4vw, 5rem);
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+@utility text-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.6rem + 2.8vw, 3.5rem);
+  line-height: 1.05;
+  font-weight: 400;
+}
+@utility text-display-sm {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.1;
+  font-weight: 400;
+}
+@utility text-title {
+  font-family: var(--font-sans);
+  font-size: clamp(1.5rem, 1.35rem + 0.6vw, 1.75rem);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+@utility text-heading {
+  font-family: var(--font-sans);
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+@utility text-body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+@utility text-body-sm {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+@utility text-label {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+@utility text-data {
+  font-family: var(--font-sans);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+@utility text-data-xl {
+  font-family: var(--font-sans);
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* Page gutters that grow with width (16, 24, 40, 56px). */
+@utility px-gutter {
+  padding-inline: var(--gutter);
+}
+/* Pulls a bar out through the page gutters so it runs edge to edge (sticky bars on Plan, spec 0006). */
+@utility mx-bleed {
+  margin-inline: calc(var(--gutter) * -1);
+}
+/* Bottom clearance so nothing hides behind the floating pill bar. */
+@utility pb-pill-nav {
+  padding-bottom: var(--pill-nav-clearance);
+}
+/* Press feedback: buttons and interactive cards shrink a little while pressed. */
+@utility press {
+  transition-property: transform, background-color, color, opacity, box-shadow;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-out);
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body {
+    @apply bg-background text-foreground;
+  }
+  body {
+    @apply text-body antialiased;
+    /* The gradient layer below paints above body's own background. */
+    isolation: isolate;
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Dark theme: a fixed, full viewport layer fades the page to a deeper charcoal at the bottom.
+     (Not background-attachment: fixed, which breaks on iOS.) In light both ends match. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--background), var(--background-end));
+  }
+
+  /* One focus style everywhere: a 2px ring, keyboard focus only. */
+  :focus {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
+/* Sonner stretches toasts full width below 600px; keep them a centered pill everywhere. */
+@media (max-width: 600px) {
+  [data-sonner-toaster][data-x-position='center'] {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: var(--width) !important;
+  }
+  [data-sonner-toaster][data-x-position='center'] [data-sonner-toast] {
+    width: 100% !important;
+  }
+}
+
+/* Reduced motion (AC-14): nothing slides, scales or shimmers. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* Spec 0008: covers grow into the trip header with view transitions; not under reduced motion. */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  /* vaul animates its drawer itself with inline transitions, so override it by name. */
+  [data-vaul-drawer],
+  [data-vaul-overlay] {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Spec 0008: the cover morph uses the slow duration and the shared easing. */
+::view-transition-group(*) {
+  animation-duration: 350ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Spec 0008: sideways rows and the wheel scroll natively but hide their scrollbars. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

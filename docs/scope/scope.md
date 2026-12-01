@@ -1,0 +1,298 @@
+# Scope: Trip Album
+
+A personal trip app (web app you can install on your phone) that follows a trip from start to finish. You plan it with your companions, use it as a live helper during the trip, and once it's over it turns into your own photo album plus a cleaned up itinerary you can share.
+
+**Build approach:** Skateboard (ship the smallest trip planner a group would actually use, then grow it release by release).
+**Workflow:** Prototype (just `/develop`, then your own eye; nothing runs after it by default). This is the default level of checking for the whole project. `/architect` is the recommended first stop for a feature with a real decision, but you can skip it when you already know how to build it. Any feature can carry its own tag (e.g. `· Alpha`) to get more or less checking.
+
+_These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use `/develop` and skip `/architect`. You decide when a feature is `done`._
+
+**Settled product decisions** (so later steps don't ask again):
+- Web app plus PWA (installable on your phone). Mobile first, works on desktop too.
+- Planning and the live trip are shared with your group. The album is personal to each person.
+- Trip plan data lives online so the group stays in sync. Photos stay only on your own device and are never uploaded. (Place photos for trip covers come from Unsplash; your own photos still never leave your device. See spec 0008.)
+- Tickets are entered by hand.
+- One currency per trip, English only. Light and dark theme.
+- Personal project, no money making, no deadline.
+- Every piece of data has a privacy level: **private** (only you), **group** (trip companions), **public** (the shared itinerary). The shared itinerary never includes tickets, booking references, phone numbers, contacts, attachments, or expenses.
+
+## At a glance
+
+| # | Feature | Phase | Status |
+|---|---------|-------|--------|
+| 1 | Stack & architecture | Foundation | in-progress |
+| 2 | Coding standards & tooling | Foundation | planned |
+| 3 | Data model & privacy levels | Foundation | done |
+| 4 | Design system & UI foundation | Foundation | done |
+| 5 | Sign in & accounts | Release 1 | done |
+| 6 | Trips & companions | Release 1 | done |
+| 7 | Day by day itinerary | Release 1 | done |
+| 8 | Bookings & tickets | Release 1 | done |
+| 9 | Trip contacts | Release 1 | done |
+| 10 | Today view & trip stages | Release 1 | done |
+| 11 | Install & offline use | Release 2 | done |
+| 12 | Reminders & notifications | Release 3 | done |
+| 13 | Packing checklist | Release 4 | in-progress |
+| 14 | To do list | Release 4 | planned |
+| 15 | Budget & expenses | Release 5 | planned |
+| 16 | Trip album on your device | Release 6 | planned |
+| 17 | Album backup export | Release 6 | planned |
+| 18 | Completed trip summary | Release 6 | planned |
+| 19 | Shareable itinerary link | Release 7 | planned |
+| 20 | Itinerary PDF | Release 7 | planned |
+| 21 | Trip home redesign | Release 1 | done |
+
+## Foundations
+
+### 1. Stack & architecture · in-progress
+Pick the tools for the web app, the installable phone app (PWA), the online database and sync for group data, push notifications, and on device photo storage, then set up a project that runs.
+**Done when:** the choices are written in a spec, and the empty project starts locally, builds, and can be installed on a phone.
+- [x] Decide the stack (spec): `/architect stack & architecture`
+- [x] Scaffold from the decision: `/develop stack & architecture`
+Spec [0001](../specs/0001-stack-architecture/index.md) · code in `src/`, `server/`, `api/`, `shared/`
+
+### 2. Coding standards & tooling
+Record the conventions and tools from the real project, then install lint, formatting, and pre commit checks.
+**Done when:** root `AGENTS.md` matches the real stack, and lint and format run clean.
+- [ ] Capture conventions and tooling choices: `/audit`
+
+### 3. Data model & privacy levels · done
+The core records every feature builds on: users, trips, trip members, days, itinerary items, bookings, attachments, contacts, checklists, to dos, budget, expenses and splits, plus the on device photo records. Each field carries its privacy level (private, group, public).
+**Done when:** every later release fits without a breaking change, a companion can only see trips they belong to, and the public itinerary can be built from public fields alone.
+- [x] Design it (spec): `/architect data model & privacy levels`
+- [x] Build it: `/develop data model & privacy levels`
+  - [x] Shared primitives, trip schema, membership check and scoped access (AC-1 to AC-4, AC-10)
+  - [x] Membership changes: invite join, leave, remove, hand over (AC-11, AC-12)
+  - [x] Item, booking, attachment and contact schemas, date changes, trip delete cascade (AC-1, AC-6, AC-7)
+  - [x] Public itinerary projection, indexes, tests and checks (AC-5, AC-8, AC-9)
+Spec [0002](../specs/0002-data-model-privacy/index.md) · code in `shared/`, `server/`, `scripts/`, `tests/`
+
+### 4. Design system & UI foundation · done
+Visual style, mobile first layout, light and dark theme, and base components so every screen feels the same.
+**Done when:** `design.md` covers type, color (both themes), spacing and components, and the base components work by touch and keyboard.
+- [x] Design it (spec): `/architect design system & UI foundation`
+- [x] Build it: `/develop design system & UI foundation`
+  - [x] Tokens, fonts and light and dark theme switching, with the `/dev/ui` showcase started (AC-2, AC-3, AC-4, AC-13, AC-14)
+  - [x] Core controls, containers, sheets, dialogs, toasts and states (AC-5, AC-6, AC-7, AC-15, AC-16)
+  - [x] Cover presets, icon registry and the pill bar shell (AC-8, AC-9, AC-10, AC-11)
+  - [x] Travel pieces, welcome screen and `design.md` (AC-1, AC-5, AC-12)
+Spec [0003](../specs/0003-design-system-ui-foundation/index.md) · code in `src/components/`, `src/lib/`, `src/index.css`, `design.md`
+
+## Release 1: Plan a trip together and use it on the road
+
+The smallest app a group would actually use: sign in, make a trip, invite friends, plan the days together, keep tickets and numbers handy, and see what's next while travelling.
+
+### 5. Sign in & accounts · done
+Create an account and sign in, so trips belong to real people and companions can be invited.
+**Done when:** you can sign up, sign in, stay signed in on your phone, and sign out.
+- [x] Design it (spec): `/architect sign in & accounts`
+- [x] Build it: `/develop sign in & accounts`
+  - [x] Better Auth on the API, session check, guarded API routes and indexes (AC-1, AC-8, AC-11, AC-15)
+  - [x] Guard route, safe redirects, sign up and sign in pages wired from welcome (AC-1, AC-2, AC-3, AC-4, AC-6, AC-7, AC-12, AC-13, AC-14)
+  - [x] Account menu with sign out, and the offline remembered person (AC-9, AC-10)
+  - [x] Continue with Google when keys are set (AC-5)
+Spec [0004](../specs/0004-sign-in-accounts/index.md) · code in `server/auth.ts`, `server/session.ts`, `server/guard.ts`, `src/lib/session.ts`, `src/routes/_app.tsx`, `src/routes/sign-in.tsx`, `src/routes/sign-up.tsx`, `src/components/account-menu.tsx`
+
+### 6. Trips & companions · done
+Create a trip (name, places, dates, cover) and invite companions with a link. Owner and editor roles.
+**Done when:** you can create, edit, and delete a trip, a friend can join through an invite link, both see the same trip, and the owner can remove a member.
+- [x] Design it (spec): `/architect trips & companions`
+- [x] Build it: `/develop trips & companions`
+  - [x] Trips list, create sheet and the trip page with hero and pill bar (AC-1, AC-2, AC-3, AC-4, AC-15)
+  - [x] Invite link, public preview and joining (AC-7, AC-8, AC-9)
+  - [x] Edit details with the shift or keep date question (AC-5, AC-6)
+  - [x] Members: remove, make owner, leave, reset link, and delete with type to confirm (AC-10, AC-11, AC-12)
+  - [x] Lost access, offline saves and tests (AC-13, AC-14, AC-15)
+Spec [0005](../specs/0005-trips-companions/index.md) · code in `server/routes/trips.ts`, `server/routes/invites.ts`, `server/trips/trips.ts`, `server/domain/trip-view.ts`, `shared/schema/trip-api.ts`, `src/lib/trips.ts`, `src/routes/_app/index.tsx`, `src/routes/_app/trips/`, `src/routes/join.$token.tsx`
+
+### 7. Day by day itinerary · done
+The heart of planning: each day of the trip holds ordered items (activity, meal, stay, transfer) with time, place, notes, and category. Anyone in the group can edit.
+**Done when:** days come from the trip dates, items can be added, edited, reordered, and deleted, a place opens in the phone's maps app, and a companion sees changes after refreshing.
+- [x] Design it (spec): `/architect day by day itinerary`
+- [x] Build it: `/develop day by day itinerary`
+  - [x] Days and items: add, edit, delete with Undo, open a place in Maps (AC-1, AC-2, AC-3, AC-4, AC-5, AC-7, AC-11, AC-12, AC-13, AC-15, AC-16)
+  - [x] Drag to reorder untimed items within a day (AC-6)
+  - [x] Day titles and notes, new categories, trip currency (AC-8, AC-9, AC-10)
+  - [x] Edit clash handling and tests (AC-14)
+Spec [0006](../specs/0006-day-by-day-itinerary/index.md) · code in `shared/schema/item-api.ts`, `shared/place.ts`, `server/domain/items.ts`, `server/items/items.ts`, `server/routes/plan.ts`, `src/lib/items.ts`, `src/lib/plan.ts`, `src/components/item-sheet.tsx`, `src/components/day-sheet.tsx`, `src/components/plan-day.tsx`, `src/components/day-chips.tsx`, `src/routes/_app/trips/$tripId/plan.tsx`, `tests/items.test.ts`, `scripts/check-items.ts`
+
+### 8. Bookings & tickets · done
+Enter flights, trains, buses, hotels, car rentals, and event tickets by hand, with PNR or booking reference, seat, terminal, and times, plus PDF or image attachments. Each booking also shows in the itinerary at its time.
+**Done when:** you can add each booking type with its fields and attachments, open an attachment on your phone, and see the booking in the right day's timeline. Bookings are visible to the group only, never public.
+- [x] Design it (spec): `/architect bookings & tickets`
+- [x] Build it: `/develop bookings & tickets`
+  - [x] Bookings end to end: add by type, Tickets list with Next up and Only mine, details, edit, delete (AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-10, AC-12, AC-13, AC-14, AC-15)
+  - [x] Bookings in the Plan: read only rows, hotel nights and car rental days (AC-11)
+  - [x] Ticket files on R2, after the one time bucket setup: upload, open, delete, trip delete cleanup (AC-7, AC-8, AC-9, AC-10, AC-15)
+  - [x] Tests and route checks (AC-1, AC-4, AC-8, AC-10, AC-11, AC-12, AC-13, AC-14)
+Spec [0007](../specs/0007-bookings-tickets/index.md) · code in `shared/schema/booking-api.ts`, `server/domain/bookings.ts`, `server/bookings/bookings.ts`, `server/bookings/attachments.ts`, `server/storage/`, `server/routes/bookings.ts`, `src/lib/bookings.ts`, `src/lib/booking-rules.ts`, `src/lib/booking-files.ts`, `src/lib/file-rules.ts`, `src/components/booking-files.tsx`, `src/lib/plan.ts`, `src/components/booking-sheet.tsx`, `src/components/booking-details-sheet.tsx`, `src/components/plan-day.tsx`, `src/routes/_app/trips/-booking-parts.tsx`, `src/routes/_app/trips/$tripId/tickets.tsx`, `src/routes/_app/trips/$tripId/plan.tsx`, `tests/bookings.test.ts`, `scripts/check-bookings.ts`
+
+### 9. Trip contacts · done
+Driver, hotel, guide, and emergency numbers for the trip, with one tap call or WhatsApp, optionally linked to a day or booking.
+**Done when:** you can add, edit, and delete contacts, tapping one opens a call or WhatsApp, and linked contacts show on their day or booking.
+- [x] Design it (spec): `/architect trip contacts`
+- [x] Build it: `/develop trip contacts`
+  - [x] Contacts API and the Contacts section in Tickets & contacts, grouped by role with Call and WhatsApp (AC-1, AC-2, AC-3, AC-4, AC-14, AC-15)
+  - [x] Contact sheet: add, edit, phone entry, phone book picker, edit clash, delete with Undo, the 200 limit (AC-5, AC-6, AC-7, AC-8, AC-11, AC-13)
+  - [x] Linked contacts on Plan days and in booking details, and link cleanup when a booking or item is deleted (AC-9, AC-10, AC-12)
+  - [x] Route checks and tests (AC-6, AC-12, AC-13, AC-14)
+Spec [0009](../specs/0009-trip-contacts.md) · code in `shared/schema/contact-api.ts`, `server/contacts/contacts.ts`, `server/routes/contacts.ts`, `server/bookings/bookings.ts`, `server/items/items.ts`, `src/lib/contacts.ts`, `src/lib/contact-rules.ts`, `src/components/contact-row.tsx`, `src/components/contact-sheet.tsx`, `src/components/contact-editor.tsx`, `src/components/contact-sections.tsx`, `src/components/plan-day.tsx`, `src/components/booking-details-sheet.tsx`, `src/routes/_app/trips/$tripId/tickets.tsx`, `src/routes/_app/trips/$tripId/plan.tsx`, `src/routes/_app/trips/-booking-parts.tsx`, `scripts/check-contacts.ts`, `tests/contacts.test.ts`
+
+### 10. Today view & trip stages · done
+The trip moves from planning to live to completed based on its dates (or by hand). While live, a Today screen shows what's next with a countdown, today's timeline, and one tap to the next ticket, contact, and directions.
+**Done when:** stage changes on its own with the dates and can be set by hand, Today shows the next item and countdown, finished items show as done, and the next ticket and contact open in one tap.
+- [x] Design it (spec): `/architect today view & trip stages`
+- [x] Build it: `/develop today view & trip stages`
+  - [x] Live Today: Next up with countdown, today's timeline with done and Now, Ticket, Call and Directions, empty day and live early (AC-1, AC-4, AC-5, AC-6, AC-7, AC-8, AC-10, AC-11, AC-12, AC-13, AC-14, AC-20)
+  - [x] Tick items done for the group, blocked offline (AC-9, AC-18, AC-19)
+  - [x] Start or end a trip by hand with Undo, plus the planning and completed layouts (AC-2, AC-3, AC-15, AC-16)
+  - [x] Optional item end time in the item sheet, Plan and Today (AC-17)
+  - [x] Tests and route checks (AC-2, AC-3, AC-8, AC-9, AC-17, AC-19)
+Spec [0010](../specs/0010-today-view-trip-stages.md) · code in `shared/time.ts`, `shared/schema/item-api.ts`, `shared/schema/trip-api.ts`, `server/domain/items.ts`, `server/items/items.ts`, `server/trips/trips.ts`, `server/routes/plan.ts`, `server/routes/trips.ts`, `src/lib/today.ts`, `src/lib/items.ts`, `src/lib/trips.ts`, `src/lib/plan.ts`, `src/components/today-parts.tsx`, `src/components/timeline-row.tsx`, `src/components/item-sheet.tsx`, `src/components/plan-day.tsx`, `src/routes/_app/trips/$tripId/index.tsx`, `src/routes/_app/trips/$tripId/plan.tsx`, `src/routes/_app/trips/-item-parts.tsx`, `tests/today.test.ts`, `scripts/check-today.ts`
+
+### 21. Trip home redesign · done
+One photo led journey: an opening screen with your next trip, trips as sideways photo cards plus a See all grid, real place photos as covers (your own photo kept on your device), and a new trip flow that starts with a wheel of countries and states.
+**Done when:** the app opens on the opening screen (signed in and out), trips scroll sideways and open with a grow transition, every trip can have a place photo the group shares, a new trip is made through the wheel, and your own cover and background never leave your device.
+- [x] Design it (spec): `/architect trip home redesign`
+- [x] Build it: `/develop trip home redesign`
+  - [x] Place photos as covers, the trips carousel and the See all grid (AC-6, AC-7, AC-8, AC-9, AC-11, AC-12, AC-13, AC-14, AC-23, AC-24, AC-27)
+  - [x] The opening screen, signed in and out, replacing /welcome, with grow transitions (AC-1, AC-2, AC-3, AC-4, AC-10)
+  - [x] The destination wheel and the new trip flow (AC-15, AC-16, AC-17, AC-18, AC-19, AC-20, AC-21, AC-22)
+  - [x] Your own cover and opening background on the device, and the `design.md` update (AC-5, AC-25, AC-26)
+Spec [0008](../specs/0008-trip-home-redesign/index.md) · code in `shared/schema/photo.ts`, `server/photos/`, `server/routes/place-photos.ts`, `src/components/cover.tsx`, `src/components/trip-carousel.tsx`, `src/components/trip-photo-card.tsx`, `src/components/photo-stack.tsx`, `src/components/cover-sheet.tsx`, `src/lib/trip-home.ts`, `src/lib/place-photos.ts`, `src/routes/_app/trips/index.tsx`, `src/routes/_app/trips/all.tsx`, `scripts/check-place-photos.ts`, `scripts/build-places.ts`, `public/places/`, `public/scenery/`, `src/routes/index.tsx`, `src/routes/_app/trips/new.tsx`, `src/components/destination-wheel.tsx`, `src/components/photo-backdrop.tsx`, `src/components/place-search-sheet.tsx`, `src/lib/places.ts`, `src/lib/device-db.ts`, `src/lib/scenery.ts`, `tests/trip-home.test.ts`
+
+## Release 2: Works offline, installs like an app
+
+### 11. Install & offline use · done
+Install the app on your phone's home screen, and keep the itinerary, tickets, attachments, and contacts usable with no signal. Changes made offline sync when you're back online.
+**Done when:** the app installs on Android and iPhone, a saved trip opens fully offline, and an offline edit reaches companions after reconnecting without losing anyone's changes.
+- [x] Design it (spec): `/architect install & offline use`
+- [x] Build it: `/develop install & offline use`
+  - [x] Open offline: saved cache and queue in Dexie, clearing rules (AC-3, AC-4, AC-5, AC-19)
+  - [x] Edit offline: mutation defaults, optimistic builders, replay rules, "Didn't sync" list, status bar, online only actions (AC-6 to AC-12)
+  - [x] Stay in sync: trip `rev`, `POST /api/sync`, phone sync loop and merge (AC-13 to AC-16)
+  - [x] Tickets offline: background downloads, in app viewer, cleanup (AC-17 to AC-20)
+  - [x] Install: install card, account menu entry, device test on Android and iPhone (AC-1, AC-2, AC-3)
+Spec [0011](../specs/0011-install-offline-use/index.md) · code in `src/lib/device-store.ts`, `src/lib/offline-cache.ts`, `src/lib/session.ts`, `src/main.tsx`, `src/components/account-menu.tsx`, `vite.config.ts`, `src/lib/query.ts`, `src/lib/offline-queue.ts`, `src/lib/replay-rules.ts`, `src/lib/api-error.ts`, `src/lib/optimistic.ts`, `src/lib/items.ts`, `src/lib/bookings.ts`, `src/lib/contacts.ts`, `src/lib/trips.ts`, `src/components/sync-status.tsx`, `src/routes/_app.tsx`, `tests/offline.test.ts`, `server/trips/rev.ts`, `server/sync/`, `server/routes/sync.ts`, `shared/schema/sync-api.ts`, `src/lib/sync.ts`, `src/lib/sync-rules.ts`, `scripts/check-sync.ts`, `scripts/backfill-rev.ts`, `tests/sync.test.ts`, `src/lib/offline-files.ts`, `src/lib/offline-file-rules.ts`, `src/components/file-viewer.tsx`, `src/components/booking-files.tsx`, `tests/offline-files.test.ts`, `src/lib/install.ts`, `src/lib/install-rules.ts`, `src/components/install-card.tsx`, `src/routes/_app/trips/index.tsx`, `tests/install.test.ts`
+
+## Release 3: Reminders & notifications
+
+### 12. Reminders & notifications · done
+Reminders inside the app, worked out on your phone from the saved trip so they also work offline: a reminder before items and bookings, leave by alerts (from a travel time typed on the item), and a morning summary on trip days. A bell next to your avatar lists them. Each person controls what they get, and what you have read follows your account. Phone push with the app closed is deferred (spec 0001, spec 0012).
+**Done when:** a reminder shows at the set time before an item or booking and a leave by alert shows when a travel time is set, the morning summary shows on trip days, all of it works with no signal, you can turn each type on or off and mute a trip, and reading a reminder on one device clears it on your others.
+- [x] Design it (spec): `/architect reminders & notifications`
+- [x] Build it: `/develop reminders & notifications`
+  - [x] Reminders before items from your saved trip: move the done rule to `shared/`, derive them, the bell, toasts, tap to open (AC-1, AC-2, AC-5, AC-6, AC-7, AC-13)
+  - [x] Your reminder settings and muting a trip (AC-10, AC-11)
+  - [x] Read state synced to your account, with the offline queue changes and cleanup (AC-8, AC-9, AC-14)
+  - [x] Travel time on items and bookings, morning summary and leave by (AC-3, AC-4, AC-12)
+  - [x] Route checks and tests (AC-1 to AC-14)
+Spec [0012](../specs/0012-reminders-notifications.md) · code in `shared/reminders.ts`, `shared/time.ts`, `shared/schema/reminder-settings.ts`, `shared/schema/travel.ts`, `server/reminders/`, `server/notifications/`, `server/routes/reminder-settings.ts`, `server/routes/notifications.ts`, `server/trips/cascade.ts`, `src/lib/reminders.ts`, `src/lib/reminder-data.ts`, `src/lib/reminder-rules.ts`, `src/lib/offline-queue.ts`, `src/components/reminder-bell.tsx`, `src/components/reminder-settings-sheet.tsx`, `scripts/check-reminders.ts`, `tests/reminders.test.ts`
+
+## Release 4: Checklists & to dos
+
+### 13. Packing checklist · in-progress
+A shared trip list plus a personal list for each person, in a new Packing tab. Items can be given to someone ("Ravi brings the speaker"), grouped by section, added fast by typing or pasting a list, and ticked off into a Packed section. Everything works offline. No templates (dropped when this was designed).
+**Done when:** you can add and tick items on shared and personal lists, give a shared item to a companion, personal items stay private, and it all works offline.
+- [x] Design it (spec): `/architect packing checklist`
+- [ ] Build it: `/develop packing checklist`
+  - [ ] Data and server: schema, privacy, limit, routes, idempotent create, tick and assign rules (AC-7, AC-10, AC-13, AC-14, AC-19)
+  - [ ] Sync, leaver cleanup and trip delete, remove the templates stub (AC-15, AC-16, AC-18)
+  - [ ] App data and offline queue wiring (AC-17, AC-18)
+  - [ ] First usable page: Packing tab, Shared and Mine, add box, tick, Packed section (AC-1, AC-2, AC-3, AC-4, AC-6, AC-20)
+  - [ ] Item sheet, delete with Undo, Assigned to me (AC-5, AC-9, AC-10, AC-11)
+  - [ ] Paste a list, Untick all, tests and route checks (AC-8, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-19)
+Spec [0013](../specs/0013-packing-checklist.md)
+
+### 14. To do list
+Trip tasks with a due date and who's doing them ("buy travel insurance", "web check in"). Due tasks send a reminder.
+**Done when:** you can add, assign, and tick tasks, overdue tasks stand out, and a reminder arrives on the due date.
+- [ ] Build it: `/develop to do list`
+
+## Release 5: Budget & expenses
+
+### 15. Budget & expenses · needs a decision
+A planned budget for the trip and by category (stay, travel, food, activities), quick expense entry during the trip with who paid and who it's split between, and a settle up view of who owes whom. One currency per trip.
+**Done when:** you can set a budget, log a split expense in a few taps, see planned vs spent by category, and see a correct who owes whom list that you can mark as settled.
+- [ ] Design it (spec): `/architect budget & expenses`
+
+## Release 6: The album
+
+### 16. Trip album on your device · needs a decision
+Add photos from your gallery or camera. They're stored only on your device, never uploaded, and grouped by day and itinerary item, with captions, favorites, and a cover photo. Each person's album is their own.
+**Done when:** photos you add stay on your device after closing the app, show grouped by day and place, companions never see them, and the app asks the browser to keep the storage permanently.
+- [ ] Design it (spec): `/architect trip album on your device`
+
+### 17. Album backup export
+Download a trip's album as a ZIP (photos plus captions), so a trip is never lost if the browser clears storage.
+**Done when:** you can export an album to a ZIP that opens on a computer with photos organized by day.
+- [ ] Build it: `/develop album backup export`
+
+### 18. Completed trip summary
+When a trip ends, a summary page shows the album cover, trip highlights, total spent by category, and the final settle up.
+**Done when:** a completed trip opens to its summary with correct totals and links to the album and itinerary.
+- [ ] Build it: `/develop completed trip summary`
+
+## Release 7: Share your itinerary
+
+### 19. Shareable itinerary link · needs a decision
+Make a cleaned up, read only copy of the itinerary (days, places, timings, how you got around, tips, optionally rough costs and a few photos) that anyone can open by link without an account. You preview it and hide items before sharing.
+**Done when:** the shared page opens without signing in, shows only public fields, never shows tickets, booking references, numbers, contacts, attachments, or expenses, and reflects what you hid in the preview.
+- [ ] Design it (spec): `/architect shareable itinerary link`
+
+### 20. Itinerary PDF · needs a decision
+Download the same cleaned up itinerary as a PDF to send to people.
+**Done when:** the PDF matches the shared page's content, reads well on a phone and printed, and contains no private data.
+- [ ] Design it (spec): `/architect itinerary PDF`
+
+## Deferred
+Out of scope for now, kept here so the plan stays honest.
+- **Live flight and train status**: delays and gate changes · needs a decision
+- **Ticket parsing**: fill in a booking from an email or PDF · needs a decision
+- **Map view**: all trip places on a map · needs a decision
+- **Weather alerts**: forecast for the day's places · needs a decision
+- **Auto photo import**: suggest photos by trip date and location · needs a decision
+- **Password reset email**: needs an email service · from spec 0004 · needs a decision
+- **Sign in audit log**: a record of sign ins, if the group grows · from spec 0004 · needs a decision
+- **Activity feed**: who changed what in the trip
+- **Multiple currencies**: log in local currency, convert to home currency · needs a decision
+- **Error monitoring**: see crashes from your phone · needs a decision
+- **Share link controls**: hide shared links from search engines and turn them off
+- **Photo trip covers**: swap the gradient covers for bundled landscape photos under the same keys · from spec 0003
+- **Item end time**: "10:00 to 12:30" on itinerary items, once Today view needs real durations · from spec 0006
+- **Rename and delete categories**: manage a trip's item categories · from spec 0006
+- **Drag items across days**: move an item to another day by dragging · from spec 0006
+- **Local time zones for bookings**: show flight and hotel times in local time abroad · from spec 0007 · needs a decision
+- **Trip documents**: visa, insurance and other files not tied to a booking · from spec 0007
+- **HEIC to JPEG on upload**: so iPhone photos open on Android · from spec 0007
+- **Cities in the destination wheel**: a third level below states · from spec 0008 · needs a decision
+- **"Surprise me" wheel spin**: a random spin to a place · from spec 0008
+- **Offline file uploads**: attach a ticket with no signal, upload later · from spec 0011
+- **Offline storage screen**: list saved files per trip with sizes and a remove button · from spec 0011
+- **Same field conflict screen**: show both versions when two people change the same field · from spec 0011 · needs a decision
+- **Live updates**: push or a socket instead of the 2 minute sync · from spec 0011 · needs a decision
+- **Phone push reminders**: reminders with the app closed, including iPhone after install; needs an exact minute timer outside Vercel's daily job, push keys and a custom service worker · from spec 0012 · needs a decision
+- **Companion changed the plan alerts**: tell the group when someone edits the plan or tickets · from spec 0012 · needs a decision
+- **Live travel time for leave by**: a routing service from your location instead of a typed travel time · from spec 0012 · needs a decision
+
+## Legend
+
+**The decision box.** Every feature that needs a decision carries one sub task whose label ends with `(spec)`. Its wording varies (`Design it (spec)` normally, `Decide the stack (spec)` on Stack & architecture), so skills find it by that `(spec)` ending, never by an exact label. Every other box is an execution box, and `/architect` never ticks one.
+
+**Feature lifecycle**: how a feature changes over time, and who updates it:
+
+| State | Set by | The feature shows |
+|---|---|---|
+| `planned` · needs a decision | `/scope` | one box: `Design it (spec): /architect <feature>` |
+| `in-progress` (designed) | **`/architect` when the spec is saved** | `Design it` ticked, spec linked, `Build it: /develop <feature>` with **2 to 5 milestones**, plus the tier's closing boxes (none at Prototype) |
+| `in-progress` (building) | `/develop` | milestone boxes tick one by one, code pointer filled in |
+| `done` | **you, when you decide**; `/sync` reconciles | at Prototype, `/develop` is the last stage, so the feature can be called done right after it |
+
+- **Next step** = the first unticked box (always a command or a tracked milestone).
+- **needs a decision** = run `/architect` first, otherwise go straight to `/develop` (or `/audit` for standards and tooling). The tag drops once the spec is saved.
+- **Atomic build tasks live in the spec's `## Build plan`, not here**. The scope only shows the milestone summary.
+- **Status** `planned` → `in-progress` → `done`, plus `existing` (built before this workflow) and `dropped` (removed from scope, kept for history).
+- **Approach tag** beside a heading (e.g. `· Journey`) overrides the project default for that feature. No tag means it uses the default.
+- **Workflow tier tag** beside a heading (e.g. `· Alpha`) gives that one feature more or less checking than the default. No tag means it uses the default.
+- **Workflow** (header line) is the project default for what runs after `/develop`: **Prototype** = nothing (trust develop's own build check); **Alpha** = `/check verify`; **Beta** = `/check verify` then `/test`; **GA** = adds a fresh model `/check review` then `/document`. A feature built on a decision nobody has confirmed yet (an `Assumed` spec) stays flagged, but that never blocks `done`.
+- **Pointer line** (`spec <n> · code in <path>`): the spec link is added by `/architect`, the code path by `/develop`.
