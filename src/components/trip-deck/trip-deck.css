@@ -37,11 +37,113 @@
 .deck-backdrop > span[data-active] {
   opacity: 0.75;
 }
+/* A card a search brings straight to the middle fades in too. */
+@starting-style {
+  .deck-backdrop > span[data-active] {
+    opacity: 0;
+  }
+}
 .deck-backdrop::after {
   content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg, rgb(12 9 6 / 0.45) 0%, rgb(12 9 6 / 0.3) 35%, rgb(12 9 6 / 0.82) 100%);
+}
+
+/* ── Search ───────────────────────────────────────────────────────────── */
+/* The room between the avatar and the right edge. The bar sits at its right and grows leftwards. */
+.deck-search-slot {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.deck-search {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  overflow: clip;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+  /* Drawing back in: a small bounce. */
+  transition:
+    width 600ms cubic-bezier(0.34, 1.12, 0.64, 1),
+    border-color 300ms ease,
+    scale 220ms ease;
+}
+.deck-search:not([data-open]):active {
+  scale: 0.94;
+}
+.deck-search[data-open] {
+  width: 100%;
+  /* Sliding out: runs a little past the end and settles. */
+  transition:
+    width 750ms cubic-bezier(0.34, 1.25, 0.64, 1),
+    border-color 300ms ease;
+}
+.deck-search:focus-within {
+  border-color: rgb(255 255 255 / 0.55);
+}
+.deck-search svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.deck-search button {
+  display: grid;
+  place-items: center;
+  width: calc(2.75rem - 2px);
+  height: 100%;
+  flex-shrink: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.deck-search input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  outline: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.deck-search input::placeholder {
+  color: rgb(255 255 255 / 0.55);
+}
+.deck-search .deck-search-close {
+  visibility: hidden;
+  opacity: 0;
+  rotate: -90deg;
+  transition:
+    opacity 200ms ease,
+    rotate 400ms ease,
+    visibility 0s 200ms;
+}
+.deck-search[data-open] input {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 350ms ease 200ms;
+}
+.deck-search[data-open] .deck-search-close {
+  visibility: visible;
+  opacity: 1;
+  rotate: 0deg;
+  transition:
+    opacity 300ms ease 300ms,
+    rotate 600ms cubic-bezier(0.34, 1.4, 0.64, 1) 300ms;
+}
+.deck-none {
+  text-align: center;
+  color: rgb(255 255 255 / 0.7);
 }
 
 /* ── Deck ─────────────────────────────────────────────────────────────── */
@@ -321,8 +423,11 @@ dialog.immersive::backdrop {
     animation: none;
   }
   .deck-card,
-  .deck-backdrop > span {
-    transition: none;
+  .deck-backdrop > span,
+  .deck-search,
+  .deck-search input,
+  .deck-search .deck-search-close {
+    transition: none !important;
   }
 }
 

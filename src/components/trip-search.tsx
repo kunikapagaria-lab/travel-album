@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Search } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import * as React from 'react'
 import { ON_COVER_CONTROL } from '@/components/hero'
 import { Button } from '@/components/ui/button'
@@ -95,5 +95,58 @@ export function TripSearchButton({
         </DialogContent>
       </Dialog>
     </>
+  )
+}
+
+/**
+ * The Trips page search: a glass bar slides out of the magnifier as far as the
+ * avatar, and the cards below follow what you type. Closing it (the cross, or
+ * Escape) clears the search and draws the bar back in. `query` is null while
+ * it is closed.
+ */
+export function InlineTripSearch({ query, onChange }: { query: string | null; onChange: (query: string | null) => void }) {
+  const toggle = React.useRef<HTMLButtonElement>(null)
+  const input = React.useRef<HTMLInputElement>(null)
+  const open = query !== null
+
+  const start = () => {
+    if (!open) onChange('')
+    // Focused inside the press itself, so a phone opens its keyboard.
+    input.current?.focus({ preventScroll: true })
+  }
+  const close = () => {
+    onChange(null)
+    toggle.current?.focus({ preventScroll: true })
+  }
+
+  return (
+    <search className="deck-search-slot">
+      <div className="deck-search" data-open={open || undefined}>
+        <button ref={toggle} type="button" aria-label="Search trips" aria-expanded={open} onClick={start}>
+          <Search strokeWidth={1.5} aria-hidden />
+        </button>
+        <input
+          ref={input}
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          tabIndex={open ? 0 : -1}
+          aria-hidden={!open}
+          value={query ?? ''}
+          placeholder="Trip name or place"
+          aria-label="Trip name or place"
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') close()
+            // Puts the phone keyboard away so the cards can be seen.
+            else if (e.key === 'Enter') e.currentTarget.blur()
+          }}
+        />
+        <button type="button" className="deck-search-close" aria-label="Close search" onClick={close}>
+          <X strokeWidth={1.5} aria-hidden />
+        </button>
+      </div>
+    </search>
   )
 }

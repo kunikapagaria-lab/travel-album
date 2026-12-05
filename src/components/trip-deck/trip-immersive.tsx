@@ -15,6 +15,8 @@ import type { TripCard } from '../../../shared/schema/trip-api'
 const OPEN = { duration: 560, easing: 'cubic-bezier(.22,1,.36,1)' }
 const CLOSE_MS = 380
 const OUT = { duration: 300, easing: 'ease-in', fill: 'forwards' as const }
+/** Coming back, the words leave first, then the picture flies home and the page behind it clears. */
+const HOME_DELAY = 150
 const DELAYS = [200, 260, 320, 380]
 /** The longest the picture waits for the page behind it to be ready. */
 const READY_WAIT_MS = 1500
@@ -43,9 +45,20 @@ function flight(card: HTMLElement | null, hero: HTMLElement | null): [Keyframe, 
  * Opening a card: its picture flies into the top of the screen and melts into
  * it, then the trip's own page takes over, which looks the same up there with
  * that trip's content and tabs below. Back or Escape during the flight sends
- * the picture home. A native modal dialog.
+ * the picture home. With `returning`, it starts open, as the trip page just
+ * left, and plays the opening in reverse. A native modal dialog.
  */
-export function TripImmersive({ card, origin, onClosed }: { card: TripCard; origin: HTMLElement; onClosed: () => void }) {
+export function TripImmersive({
+  card,
+  origin,
+  returning = false,
+  onClosed,
+}: {
+  card: TripCard
+  origin: HTMLElement
+  returning?: boolean
+  onClosed: () => void
+}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const dialog = React.useRef<HTMLDialogElement>(null)
@@ -91,7 +104,24 @@ export function TripImmersive({ card, origin, onClosed }: { card: TripCard; orig
     const running: Animation[] = []
     const ends = flight(origin, hero.current)
     let live = true
-    if (!calm() && ends && frame.current?.animate) {
+    if (returning) {
+      closing.current = true
+      if (!calm() && ends && frame.current?.animate) {
+        const words = blocks()
+        words.forEach((el, i) => {
+          running.push(el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(1.5rem)' }], { ...OUT, delay: (words.length - 1 - i) * 50 }))
+        })
+        if (back.current) running.push(back.current.animate([{ opacity: 0 }], OUT))
+        if (background.current) running.push(background.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: HOME_DELAY + 140, easing: 'ease-in', fill: 'both' }))
+        running.push(frame.current.animate([ends[1], ends[0]], { ...OPEN, delay: HOME_DELAY, fill: 'both' }))
+        void Promise.all(running.map((a) => a.finished)).then(
+          () => {
+            if (live) node.close()
+          },
+          () => undefined,
+        )
+      } else node.close()
+    } else if (!calm() && ends && frame.current?.animate) {
       const out = frame.current.animate(ends, OPEN)
       running.push(out)
       for (const el of [background.current, back.current]) {
@@ -114,7 +144,7 @@ export function TripImmersive({ card, origin, onClosed }: { card: TripCard; orig
       document.body.style.overflow = overflow
       if (node.open) node.close()
     }
-  }, [origin, arrive])
+  }, [origin, arrive, returning])
 
   /** Flies the picture back to the card, measured now, then closes. */
   const close = async () => {

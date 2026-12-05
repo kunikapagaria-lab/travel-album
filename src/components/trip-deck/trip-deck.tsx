@@ -3,6 +3,7 @@ import * as React from 'react'
 import { useDeckArt } from '@/components/trip-deck/deck-art'
 import { deckLines } from '@/components/trip-deck/deck-lines'
 import { TripImmersive } from '@/components/trip-deck/trip-immersive'
+import { clearReturn, returningTrip } from '@/components/trip-deck/trip-return'
 import { stageBadge } from '@/lib/trip-home'
 import type { TripCard } from '../../../shared/schema/trip-api'
 import { formatDayRange, todayIst } from '../../../shared/time'
@@ -31,8 +32,10 @@ type TripDeckProps = {
 export function TripDeck({ cards, initialIndex, trailing, label }: TripDeckProps) {
   const trackRef = React.useRef<HTMLUListElement>(null)
   const [active, setActive] = React.useState(initialIndex)
-  const [open, setOpen] = React.useState<{ card: TripCard; element: HTMLElement } | null>(null)
+  const [open, setOpen] = React.useState<{ card: TripCard; element: HTMLElement; returning?: boolean } | null>(null)
   const count = cards.length + (trailing ? 1 : 0)
+  // Changes when the row holds different cards, as a search narrows it.
+  const row = `${cards.map((c) => c.id).join()}:${count}`
 
   const slides = () => Array.from(trackRef.current?.children ?? []) as HTMLLIElement[]
 
@@ -68,8 +71,16 @@ export function TripDeck({ cards, initialIndex, trailing, label }: TripDeckProps
   React.useLayoutEffect(() => {
     const track = trackRef.current
     if (!track) return
-    scrollToIndex(initialIndex, false)
+    // Coming back from a trip: its card is in the middle, ready for the picture to land on.
+    const home = cards.findIndex((c) => c.id === returningTrip())
+    scrollToIndex(home >= 0 ? home : initialIndex, false)
     measure()
+    if (home >= 0) {
+      // The row is simply there, with no entrance of its own, so the card can be measured where it rests.
+      slides().forEach((slide) => slide.getAnimations?.().forEach((a) => a.finish()))
+      const element = slides()[home]?.querySelector<HTMLElement>('button')
+      if (element) setOpen({ card: cards[home]!, element, returning: true })
+    }
     let frame = 0
     const schedule = () => {
       if (!frame)
@@ -86,8 +97,8 @@ export function TripDeck({ cards, initialIndex, trailing, label }: TripDeckProps
       resized.disconnect()
       cancelAnimationFrame(frame)
     }
-    // Only on first layout and when the number of cards changes.
-  }, [count]) // eslint-disable-line react-hooks/exhaustive-deps
+    // Only on first layout and when the cards in the row change.
+  }, [row]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (i: number) => scrollToIndex(clamp(i, 0, count - 1), true)
 
@@ -136,7 +147,17 @@ export function TripDeck({ cards, initialIndex, trailing, label }: TripDeckProps
         <ChevronRight aria-hidden />
       </button>
       </div>
-      {open && <TripImmersive card={open.card} origin={open.element} onClosed={() => setOpen(null)} />}
+      {open && (
+        <TripImmersive
+          card={open.card}
+          origin={open.element}
+          returning={open.returning}
+          onClosed={() => {
+            clearReturn()
+            setOpen(null)
+          }}
+        />
+      )}
     </div>
   )
 }

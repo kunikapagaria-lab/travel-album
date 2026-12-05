@@ -6,12 +6,12 @@ import { AppShell } from '@/components/app-shell'
 import { ErrorState } from '@/components/empty-state'
 import { InstallCard } from '@/components/install-card'
 import { NoTrips, useNewTrip } from '@/components/new-trip'
-import { TripSearchButton } from '@/components/trip-search'
+import { InlineTripSearch } from '@/components/trip-search'
 import { TripsDock } from '@/components/trips-dock'
 import { TripDeck } from '@/components/trip-deck/trip-deck'
 import { NewTripCard } from '@/components/trip-photo-card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { chronological, focusIndex } from '@/lib/trip-home'
+import { chronological, focusIndex, matchesTrip } from '@/lib/trip-home'
 import { useDefaultCovers } from '@/lib/default-cover'
 import { useForceDarkChrome } from '@/lib/theme'
 import { errorText, tripsQuery } from '@/lib/trips'
@@ -33,6 +33,10 @@ function TripsCarouselPage() {
   useForceDarkChrome()
   const sorted = React.useMemo(() => chronological(trips.data ?? []), [trips.data])
   useDefaultCovers(trips.data)
+  // Null while the search is closed.
+  const [query, setQuery] = React.useState<string | null>(null)
+  const searching = !!query?.trim()
+  const shown = React.useMemo(() => (searching ? sorted.filter((t) => matchesTrip(t, query!)) : sorted), [sorted, searching, query])
 
   let body: React.ReactNode
   if (trips.isPending) {
@@ -41,13 +45,20 @@ function TripsCarouselPage() {
     body = <ErrorState message={errorText(trips.error)} onRetry={() => void trips.refetch()} retrying={trips.isFetching} />
   } else if (trips.data.length === 0) {
     body = <NoTrips onNewTrip={startNewTrip} />
+  } else if (shown.length === 0) {
+    body = (
+      <p role="status" className="deck-none">
+        No trip matches
+      </p>
+    )
   } else {
     body = (
       <TripDeck
         label="Your trips, oldest on the left"
-        cards={sorted}
-        initialIndex={focusIndex(sorted)}
-        trailing={<NewTripCard onClick={startNewTrip} className="deck-new" />}
+        cards={shown}
+        initialIndex={focusIndex(shown)}
+        // A search shows only what it found.
+        trailing={searching ? undefined : <NewTripCard onClick={startNewTrip} className="deck-new" />}
       />
     )
   }
@@ -60,7 +71,7 @@ function TripsCarouselPage() {
           <header className="flex min-h-14 items-center justify-between gap-3 px-page pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-4">
             <h1 className="sr-only">Trips</h1>
             <AccountMenu glass glassTrigger />
-            {count > 0 && <TripSearchButton glass />}
+            {count > 0 && <InlineTripSearch query={query} onChange={setQuery} />}
           </header>
         }
         nav={<TripsDock />}

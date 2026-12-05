@@ -426,3 +426,82 @@
     display: none;
   }
 }
+
+/*
+ * Moving between a trip's tabs: the old tab slides out and the new one slides in
+ * from the side its button is on. Only the content moves; the cover stays and
+ * the trip bar stays on top. Names are given only while this transition runs.
+ */
+:root:active-view-transition-type(tab-forward, tab-back) {
+  #main {
+    view-transition-name: trip-tab;
+  }
+  [data-slot='trip-bar'] {
+    view-transition-name: trip-bar;
+  }
+  /* The cover stays part of the page, under its own title. */
+  .immersive-frame {
+    view-transition-name: none !important;
+  }
+  &::view-transition-group(trip-tab) {
+    animation: none;
+    overflow-x: clip;
+  }
+  &::view-transition-old(trip-tab),
+  &::view-transition-new(trip-tab) {
+    height: auto;
+    mix-blend-mode: normal;
+    animation: 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  /* The bar is drawn live, so its highlight glides to the new tab. */
+  &::view-transition-group(trip-bar) {
+    z-index: 1;
+    animation: none;
+  }
+  &::view-transition-old(trip-bar) {
+    display: none;
+  }
+  &::view-transition-new(trip-bar) {
+    animation: none;
+  }
+}
+:root:active-view-transition-type(tab-forward) {
+  &::view-transition-old(trip-tab) {
+    animation-name: tab-out-left;
+  }
+  &::view-transition-new(trip-tab) {
+    animation-name: tab-in-right;
+  }
+}
+:root:active-view-transition-type(tab-back) {
+  &::view-transition-old(trip-tab) {
+    animation-name: tab-out-right;
+  }
+  &::view-transition-new(trip-tab) {
+    animation-name: tab-in-left;
+  }
+}
+@keyframes tab-out-left {
+  to {
+    opacity: 0;
+    translate: -100% 0;
+  }
+}
+@keyframes tab-out-right {
+  to {
+    opacity: 0;
+    translate: 100% 0;
+  }
+}
+@keyframes tab-in-right {
+  from {
+    opacity: 0;
+    translate: 100% 0;
+  }
+}
+@keyframes tab-in-left {
+  from {
+    opacity: 0;
+    translate: -100% 0;
+  }
+}

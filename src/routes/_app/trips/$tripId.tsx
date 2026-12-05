@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute, Link, Navigate, Outlet, useLocation } from '@tanstack/react-router'
+import { createFileRoute, Link, Navigate, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Lock, MapPinOff } from 'lucide-react'
 import * as React from 'react'
 import { AccountMenu } from '@/components/account-menu'
@@ -8,6 +8,7 @@ import { AppShell } from '@/components/app-shell'
 import { EmptyState, ErrorState } from '@/components/empty-state'
 import { PillNav } from '@/components/pill-nav'
 import { TripBackdrop, TripHero } from '@/components/trip-deck/trip-hero'
+import { noteReturn } from '@/components/trip-deck/trip-return'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAlbum } from '@/lib/album'
@@ -73,7 +74,31 @@ function TripLayout() {
   return <TripFrame t={t} />
 }
 
+/** Back to the deck, the way in played backwards: the page sinks away, then the picture flies home to its card. */
+function useBackToDeck(tripId: string) {
+  const navigate = useNavigate()
+  const leaving = React.useRef(false)
+  return async (e: React.MouseEvent) => {
+    // A new tab or window is left to the link.
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    if (leaving.current) return
+    leaving.current = true
+    const main = document.getElementById('main')
+    if (main?.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const out = { duration: 240, easing: 'ease-in', fill: 'forwards' as const }
+      const sinking = main.animate([{ opacity: 0, translate: '0 1.5rem' }], out)
+      main.nextElementSibling?.animate([{ opacity: 0 }], out)
+      await sinking.finished.catch(() => undefined)
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      noteReturn(tripId)
+    }
+    await navigate({ to: '/trips' })
+  }
+}
+
 function TripFrame({ t }: { t: TripView }) {
+  const backToDeck = useBackToDeck(t.id)
   const finished = t.stage === 'completed'
   const tabs = React.useMemo(() => tripTabs(t.id, finished), [t.id, finished])
   const atStart = useLocation({ select: (l) => l.pathname.replace(/\/$/, '') === `/trips/${t.id}` })
@@ -91,7 +116,7 @@ function TripFrame({ t }: { t: TripView }) {
           <header className="relative">
             <TripHero trip={hero} viewTransitionName={coverTransitionName(t.id)} />
             <div className="absolute inset-x-0 top-0 flex items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-              <Link to="/trips" aria-label="Back" className="immersive-back !static">
+              <Link to="/trips" aria-label="Back" onClick={(e) => void backToDeck(e)} className="immersive-back !static">
                 <ArrowLeft aria-hidden className="size-5" />
               </Link>
               <div className="flex-1" />

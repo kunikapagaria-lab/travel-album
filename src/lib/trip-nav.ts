@@ -1,6 +1,7 @@
 import type { LinkOptions } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import { NAV_ICONS } from '@/lib/icons'
+import { tabSlide } from '@/lib/tab-slide'
 
 /** One trip tab: a router link plus its label and icon (spec 0018, AC-1). */
 export type TripTab = LinkOptions & { label: string; icon: LucideIcon }
@@ -26,4 +27,15 @@ export function tripTabs(tripId: string, finished = false): TripTab[] {
     { label: 'Money', icon: NAV_ICONS.money, to: '/trips/$tripId/money', params },
     { label: 'Album', icon: NAV_ICONS.album, to: '/trips/$tripId/album', params },
   ]
+}
+
+/** The `viewTransition` of a tab link: the slide between tabs, off when the device asks for less motion. */
+export function tabTransition(tabs: readonly { to?: unknown }[]) {
+  return {
+    types: ({ fromLocation, toLocation }: { fromLocation?: { pathname: string }; toLocation: { pathname: string } }) => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+      const slide = fromLocation && tabSlide(tabs, fromLocation.pathname, toLocation.pathname)
+      return slide ? [slide] : false
+    },
+  }
 }

@@ -4,12 +4,14 @@ import * as React from 'react'
 import { v7 as uuidv7 } from 'uuid'
 import { FormMessage } from '@/components/auth-layout'
 import { DateRangeCalendar } from '@/components/date-range-calendar'
-import { Cover } from '@/components/cover'
+import { PhotoFade } from '@/components/photo-fade'
 import { PlaceSearch } from '@/components/place-search'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/sonner'
-import { coverTransitionName } from '@/lib/cover-image'
+import { coverSrc, coverTransitionName, placeImage } from '@/lib/cover-image'
 import type { DayRange } from '@/lib/date-range'
+import '@/components/trip-deck/trip-deck.css'
+import '@/components/new-trip.css'
 import { DEVICE_SAVE_FAILED, DeviceStorageError, saveDeviceCover, useUserId } from '@/lib/device-db'
 import { usePhotoPicker } from '@/lib/photo-picker'
 import { STACK_MESSAGES, usePhotoStack } from '@/lib/place-photos'
@@ -20,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { DEFAULT_CURRENCY } from '../../../../shared/currency'
 import { LIMITS } from '../../../../shared/limits'
 import { photoUrl } from '../../../../shared/schema/photo'
+import { formatDayRange } from '../../../../shared/time'
 import { COVER_PRESETS } from '../../../../shared/schema/trip'
 import { createTripInput, type CreatedTripView } from '../../../../shared/schema/trip-api'
 
@@ -34,12 +37,15 @@ export const Route = createFileRoute('/_app/trips/new')({
 const randomCover = () => COVER_PRESETS[Math.floor(Math.random() * COVER_PRESETS.length)]!
 
 const LABEL = 'text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-on-cover/60'
+/** A block's turn in the entrance. */
+const turn = (i: number) => ({ '--i': i }) as React.CSSProperties
 
 /**
- * A new trip on one page (spec 0008, redesigned): the name, places by search,
- * the days on a calendar and the trip's photo, over a soft gradient. Currency
- * starts as INR. The back
- * arrow returns to the page you came from; leaving discards what you entered.
+ * A new trip on one page (spec 0008, redesigned): the name, the trip's photo
+ * card, places by search and the days on a calendar, as glass over a blurred
+ * backdrop that takes on the photo's colours, like the Trips deck. Currency
+ * starts as INR. The back arrow returns to the page you came from; leaving
+ * discards what you entered.
  */
 function NewTripPage() {
   useForceDarkChrome()
@@ -76,6 +82,18 @@ function NewTripPage() {
   const showingOwn = useOwn && !!ownPhoto
   const name = typedName ?? (places[0] ? shortPlace(places[0]) : '')
   const full = places.length >= LIMITS.destinations
+  const shown = showingOwn ? { src: ownPhoto.url, srcSet: undefined } : photo ? coverSrc(placeImage(photo)!) : null
+  const wash = showingOwn ? ownPhoto.url : photo ? photoUrl(photo.baseUrl, 480) : null
+  const summary = [places.map(shortPlace).join(' · '), dates.start && formatDayRange(dates.start, dates.end || dates.start)].filter(Boolean).join('  |  ')
+  const note = showingOwn
+    ? 'Your own photo stays on this device.'
+    : places.length === 0
+      ? null
+      : status === 'loading'
+        ? 'Finding photos'
+        : status !== 'ok'
+          ? STACK_MESSAGES[status]
+          : photo && `Photo by ${photo.credit.name}`
 
   const add = (place: string) => {
     setError(null)
@@ -122,116 +140,145 @@ function NewTripPage() {
   }
 
   return (
-    <main id="main" className="dark relative isolate min-h-dvh text-on-cover">
-      {/* A soft dusk gradient, the same family as the trip covers; no photo behind the form. */}
-      <Cover cover="dusk" className="!fixed inset-0 -z-10" style={{ viewTransitionName: coverTransitionName(tripId) }} />
+    <main id="main" className="nt-page dark relative min-h-dvh text-on-cover">
+      <div className="deck-backdrop" aria-hidden>
+        <PhotoFade src={wash} className="nt-wash" />
+      </div>
 
-      <form noValidate onSubmit={(e) => void submit(e)} className="mx-auto flex max-w-md flex-col gap-6 px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-28 text-sm">
-        <header className="flex min-h-11 items-center gap-2">
-          <Button type="button" size="icon" variant="ghost" aria-label="Back" onClick={back} className="-ml-2 size-10 border border-on-cover/20 bg-on-cover/10 text-on-cover backdrop-blur-xl hover:bg-on-cover/20">
-            <ArrowLeft aria-hidden className="size-4" />
-          </Button>
-          <h1 className="text-sm font-semibold">New trip</h1>
+      <form
+        noValidate
+        onSubmit={(e) => void submit(e)}
+        className="mx-auto flex max-w-md flex-col gap-5 px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+5.25rem)] text-sm lg:grid lg:max-w-4xl lg:grid-cols-2 lg:items-start lg:gap-x-10"
+      >
+        <header className="relative flex min-h-11 items-center justify-center lg:col-span-2">
+          <button type="button" aria-label="Back" onClick={back} className="nt-glass nt-round absolute left-0">
+            <ArrowLeft aria-hidden className="size-5" strokeWidth={1.5} />
+          </button>
+          <h1 className="text-label text-on-cover/70">New trip</h1>
         </header>
 
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>Trip name</span>
-          <input
-            value={name}
-            maxLength={120}
-            autoComplete="off"
-            placeholder="Name your trip"
-            onChange={(e) => setTypedName(e.target.value)}
-            className="h-10 w-full border-b border-on-cover/30 bg-transparent font-display text-2xl text-on-cover outline-none placeholder:text-on-cover/40 focus:border-on-cover"
-          />
-        </label>
+        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6">
+          <div className="nt-rise flex flex-col items-center gap-1 text-center" style={turn(0)}>
+            <input
+              value={name}
+              maxLength={120}
+              autoComplete="off"
+              aria-label="Trip name"
+              placeholder="Name your trip"
+              onChange={(e) => setTypedName(e.target.value)}
+              className="nt-name"
+            />
+            {summary && (
+              <p key={summary} className="nt-summary text-xs break-words text-on-cover/65">
+                {summary}
+              </p>
+            )}
+          </div>
 
-        <section aria-labelledby="new-where" className="flex flex-col gap-2">
-          <h2 id="new-where" className={LABEL}>
-            Where
-          </h2>
-          <PlaceSearch onPick={add} disabled={full} />
-          {places.length > 0 && (
-            <ol aria-label="Your places" className="flex flex-wrap gap-1.5">
-              {places.map((p) => (
-                <li key={p} className="flex items-center rounded-full bg-on-cover/15 pl-3 backdrop-blur-xl">
-                  <span className="text-xs">{p}</span>
-                  <button type="button" aria-label={`Remove ${p}`} onClick={() => setPlaces((old) => old.filter((x) => x !== p))} className="grid size-8 place-items-center rounded-full">
-                    <X aria-hidden className="size-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-          {full && <p className="text-xs">That's the most a trip can hold ({LIMITS.destinations} places).</p>}
-        </section>
+          <section aria-label="Photo" className="nt-rise flex min-w-0 flex-col gap-3" style={turn(1)}>
+            {/* The cover grows from this card into the new trip (AC-10). */}
+            <button
+              type="button"
+              aria-label="Use your own photo"
+              onClick={pickOwn}
+              className="nt-card"
+              data-loading={(!shown && places.length > 0 && status === 'loading') || undefined}
+              style={{ viewTransitionName: coverTransitionName(tripId) }}
+            >
+              <PhotoFade src={shown?.src ?? null} srcSet={shown?.srcSet} sizes="13rem" className="nt-photo" />
+              {!shown && (
+                <span className="nt-empty">
+                  <span>
+                    <ImagePlus aria-hidden className="size-6" strokeWidth={1.5} />
+                  </span>
+                </span>
+              )}
+            </button>
 
-        <section aria-labelledby="new-when" className="flex flex-col gap-1">
-          <h2 id="new-when" className={LABEL}>
-            When
-          </h2>
-          <DateRangeCalendar
-            value={dates}
-            onChange={(r) => {
-              setError(null)
-              setDates(r)
-            }}
-          />
-        </section>
-
-        <section aria-labelledby="new-photo" className="flex flex-col gap-2">
-          <h2 id="new-photo" className={LABEL}>
-            Photo
-          </h2>
-          <ul className="scrollbar-none flex gap-2 overflow-x-auto py-0.5">
-            <li className="shrink-0">
-              <button
-                type="button"
-                aria-pressed={showingOwn}
-                aria-label="Use your own photo"
-                onClick={() => (ownPhoto && !showingOwn ? setUseOwn(true) : pickOwn())}
-                className={cn('relative grid size-16 place-items-center overflow-hidden rounded-md bg-on-cover/10 backdrop-blur-xl', showingOwn && 'ring-2 ring-on-cover')}
-              >
-                {ownPhoto ? <img src={ownPhoto.url} alt="" className="absolute inset-0 size-full object-cover" /> : <ImagePlus aria-hidden className="size-4" />}
-              </button>
-            </li>
-            {photos.map((p, i) => {
-              const on = !showingOwn && p.photoId === photo?.photoId
-              return (
-                <li key={p.photoId} className="shrink-0">
+            {(photos.length > 0 || ownPhoto) && (
+              <ul className="scrollbar-none flex gap-2.5 overflow-x-auto px-1 py-1.5 [justify-content:safe_center]">
+                <li className="shrink-0">
                   <button
                     type="button"
-                    aria-pressed={on}
-                    aria-label={`Photo ${i + 1} of ${shortPlace(p.place)}`}
-                    onClick={() => {
-                      setPickedPhoto(p.photoId)
-                      setUseOwn(false)
-                    }}
-                    className={cn('block size-16 rounded-md bg-cover bg-center', on ? 'ring-2 ring-on-cover' : 'opacity-70')}
-                    style={{ backgroundColor: p.color, backgroundImage: `url("${photoUrl(p.baseUrl, 192, 1)}")` }}
-                  />
+                    aria-pressed={showingOwn}
+                    aria-label="Use your own photo"
+                    onClick={() => (ownPhoto && !showingOwn ? setUseOwn(true) : pickOwn())}
+                    className="nt-thumb nt-thumb-own"
+                  >
+                    {ownPhoto ? <img src={ownPhoto.url} alt="" className="absolute inset-0 size-full object-cover" /> : <ImagePlus aria-hidden className="size-4" />}
+                  </button>
                 </li>
-              )
-            })}
-          </ul>
-          <p className="text-xs text-on-cover/60">
-            {places.length === 0
-              ? 'Add a place to see its photos.'
-              : status === 'loading'
-                ? 'Finding photos'
-                : status !== 'ok'
-                  ? STACK_MESSAGES[status]
-                  : showingOwn
-                    ? 'Your own photo stays on this device.'
-                    : photo && `Photo by ${photo.credit.name}`}
-          </p>
-          {picker}
-        </section>
+                {photos.map((p, i) => (
+                  <li key={p.photoId} className="shrink-0">
+                    <button
+                      type="button"
+                      aria-pressed={!showingOwn && p.photoId === photo?.photoId}
+                      aria-label={`Photo ${i + 1} of ${shortPlace(p.place)}`}
+                      onClick={() => {
+                        setPickedPhoto(p.photoId)
+                        setUseOwn(false)
+                      }}
+                      className="nt-thumb"
+                      style={{ backgroundColor: p.color, backgroundImage: `url("${photoUrl(p.baseUrl, 192, 1)}")`, animationDelay: `${i * 45}ms` }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="text-center text-xs text-on-cover/60 empty:hidden" aria-live="polite">
+              {note}
+            </p>
+            {picker}
+          </section>
+        </div>
 
-        <div className="fixed inset-x-0 bottom-0 z-30 px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] backdrop-blur-md">
-          <div className="mx-auto flex max-w-md flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-4">
+          <section aria-labelledby="new-where" className="nt-rise flex flex-col gap-3" style={turn(2)}>
+            <h2 id="new-where" className={cn(LABEL, 'px-2')}>
+              Where
+            </h2>
+            <PlaceSearch onPick={add} disabled={full} />
+            {places.length > 0 && (
+              <ol aria-label="Your places" className="flex flex-wrap gap-1.5">
+                {places.map((p) => (
+                  <li key={p} className="nt-chip flex items-center rounded-full pl-3">
+                    <span className="text-xs">{p}</span>
+                    <button type="button" aria-label={`Remove ${p}`} onClick={() => setPlaces((old) => old.filter((x) => x !== p))} className="grid size-8 place-items-center rounded-full">
+                      <X aria-hidden className="size-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {full && <p className="text-xs">That's the most a trip can hold ({LIMITS.destinations} places).</p>}
+          </section>
+
+          <section aria-labelledby="new-when" className="nt-rise flex flex-col gap-3" style={turn(3)}>
+            <h2 id="new-when" className={cn(LABEL, 'px-2')}>
+              When
+            </h2>
+            <div className="nt-glass nt-panel p-3">
+              <DateRangeCalendar
+                value={dates}
+                onChange={(r) => {
+                  setError(null)
+                  setDates(r)
+                }}
+              />
+            </div>
+          </section>
+        </div>
+
+        <div className="nt-bar fixed inset-x-0 bottom-0 z-30 px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+          <div className="nt-rise mx-auto flex max-w-md flex-col gap-2" style={turn(4)}>
             {error && <FormMessage>{error}</FormMessage>}
-            <Button type="submit" variant="ghost" loading={create.isPending} className="h-11 w-full border border-on-cover/30 bg-on-cover/15 text-sm text-on-cover backdrop-blur-xl hover:bg-on-cover/25">
+            <Button
+              type="submit"
+              variant="ghost"
+              loading={create.isPending}
+              data-ready={(places.length > 0 && !!dates.start) || undefined}
+              className="nt-glass nt-create h-13 w-full text-body text-on-cover"
+            >
               Create trip
             </Button>
           </div>

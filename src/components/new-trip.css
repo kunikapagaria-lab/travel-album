@@ -1,0 +1,384 @@
+/*
+ * The new trip page, in the same language as the Trips deck (trip-deck.css):
+ * a blurred photo backdrop, a squircle photo card with a glassy rim, frosted
+ * panels and soft rising entrances. Plain CSS, no animation libraries.
+ */
+
+.nt-page {
+  --nt-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --nt-card-r: 3rem;
+  --nt-panel-r: 2rem;
+  isolation: isolate;
+}
+@supports (corner-shape: squircle) {
+  .nt-page {
+    --nt-card-r: 4.5rem;
+    --nt-panel-r: 3rem;
+  }
+}
+
+/* ── Backdrop ─────────────────────────────────────────────────────────── */
+/* Plain charcoal until there is a photo, with soft grey light for the glass to blur. */
+.nt-page .deck-backdrop {
+  background:
+    radial-gradient(60% 45% at 15% 10%, rgb(255 255 255 / 0.1), transparent 70%),
+    radial-gradient(55% 45% at 90% 45%, rgb(255 255 255 / 0.07), transparent 70%),
+    #121212;
+}
+/* The deck's shading leans warm; with no photo yet it should be pure grey. */
+.nt-page .deck-backdrop:not(:has(> .nt-wash[data-on]))::after {
+  background: linear-gradient(180deg, rgb(10 10 10 / 0.3) 0%, rgb(10 10 10 / 0.2) 35%, rgb(10 10 10 / 0.7) 100%);
+}
+/* The chosen photo, drawn small and scaled up like the deck's backdrop. */
+.deck-backdrop > .nt-wash {
+  position: absolute;
+  top: 37.5%;
+  left: 37.5%;
+  width: 25%;
+  height: 25%;
+  object-fit: cover;
+  filter: blur(22px) saturate(1.25);
+  transform: scale(5);
+  opacity: 0;
+  transition: opacity 800ms ease;
+}
+.deck-backdrop > .nt-wash[data-on] {
+  /* A touch softer than on the deck: there is more text to read over it. */
+  opacity: 0.6;
+}
+
+/* ── Entrance ─────────────────────────────────────────────────────────── */
+/* Each block rises in turn; `--i` is its place in line. Animates the glass element itself, so its blur stays on. */
+.nt-rise {
+  animation: nt-rise 700ms var(--nt-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+@keyframes nt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(2rem) scale(0.96);
+  }
+}
+
+/* ── Glass ────────────────────────────────────────────────────────────── */
+.nt-glass {
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.09);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.14),
+    0 26px 40px -28px rgb(0 0 0 / 0.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+}
+.nt-panel {
+  border-radius: var(--nt-panel-r);
+  corner-shape: squircle;
+}
+.nt-round {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    scale 220ms ease;
+}
+.nt-round:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+.nt-round:active {
+  scale: 0.94;
+}
+
+/* ── Name ─────────────────────────────────────────────────────────────── */
+.nt-name {
+  width: 100%;
+  padding: 0 0 0.25rem;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  line-height: 1.15;
+  text-align: center;
+  text-overflow: ellipsis;
+  outline: none;
+  transition: border-color 300ms ease;
+}
+.nt-name::placeholder {
+  color: rgb(255 255 255 / 0.45);
+}
+.nt-name:hover {
+  border-bottom-color: rgb(255 255 255 / 0.18);
+}
+.nt-name:focus {
+  border-bottom-color: rgb(255 255 255 / 0.6);
+}
+.nt-summary {
+  animation: deck-rise 500ms var(--nt-ease) backwards;
+}
+
+/* ── Photo card ───────────────────────────────────────────────────────── */
+.nt-card {
+  position: relative;
+  display: block;
+  width: min(100%, 13rem);
+  aspect-ratio: 4 / 3;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 0;
+  border-radius: calc(var(--nt-card-r) * 0.7);
+  corner-shape: squircle;
+  background: linear-gradient(150deg, #3a3a3a, #1c1c1c);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 26px 40px -22px rgb(0 0 0 / 0.85);
+  transition: scale 220ms ease;
+}
+.nt-card:active {
+  scale: 0.975;
+}
+/* The 1px inner edge with a glint along the top, above the picture. */
+.nt-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    inset 0 1.5px 0 rgb(255 255 255 / 0.28);
+  pointer-events: none;
+}
+.nt-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.12);
+  transition:
+    opacity 700ms ease,
+    transform 1200ms var(--nt-ease);
+}
+.nt-photo[data-on] {
+  opacity: 1;
+  transform: none;
+  animation: deck-drift 14s ease-in-out 1200ms infinite alternate;
+}
+.nt-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.nt-empty > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  animation: nt-float 4s ease-in-out infinite alternate;
+}
+@keyframes nt-float {
+  to {
+    transform: translateY(-0.35rem);
+  }
+}
+/* A light sweep while photos are being found. */
+.nt-card[data-loading]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.14) 50%, transparent 65%) 0 0 / 250% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+.nt-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 1.1rem;
+  corner-shape: squircle;
+  background-color: rgb(255 255 255 / 0.12);
+  background-position: center;
+  background-size: cover;
+  cursor: pointer;
+  opacity: 0.6;
+  transition:
+    opacity 250ms ease,
+    scale 400ms var(--nt-ease),
+    box-shadow 250ms ease;
+  animation: nt-pop 500ms var(--nt-ease) backwards;
+}
+@supports (corner-shape: squircle) {
+  .nt-thumb {
+    border-radius: 1.5rem;
+  }
+}
+.nt-thumb:hover {
+  opacity: 0.9;
+}
+.nt-thumb:active {
+  scale: 0.92;
+}
+.nt-thumb[aria-pressed='true'] {
+  opacity: 1;
+  scale: 1.08;
+  box-shadow: 0 0 0 2px #fff;
+}
+.nt-thumb-own {
+  opacity: 1;
+}
+@keyframes nt-pop {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.8);
+  }
+}
+
+/* ── Where ────────────────────────────────────────────────────────────── */
+.nt-search {
+  width: 100%;
+  height: 3rem;
+  padding: 0 1rem 0 2.75rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.09);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+  color: #fff;
+  outline: none;
+  transition:
+    border-color 250ms ease,
+    background-color 250ms ease,
+    box-shadow 250ms ease;
+}
+.nt-search:focus {
+  border-color: rgb(255 255 255 / 0.55);
+  background: rgb(255 255 255 / 0.13);
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.08);
+}
+.nt-search:disabled {
+  opacity: 0.5;
+}
+.nt-results {
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 1.5rem;
+  background: rgb(12 9 6 / 0.45);
+  animation: nt-drop 350ms var(--nt-ease) backwards;
+}
+@keyframes nt-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.98);
+  }
+}
+.nt-chip {
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: rgb(255 255 255 / 0.14);
+  animation: nt-pop 400ms var(--nt-ease) backwards;
+}
+
+/* ── When ─────────────────────────────────────────────────────────────── */
+.nt-month {
+  animation: nt-slide 400ms var(--nt-ease) backwards;
+}
+.nt-month[data-from='left'] {
+  --nt-from: -1.5rem;
+}
+@keyframes nt-slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--nt-from, 1.5rem));
+  }
+}
+.nt-day {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    scale 200ms ease;
+}
+.nt-day:active {
+  scale: 0.88;
+}
+.nt-day[data-edge] {
+  box-shadow: 0 0 1rem rgb(255 255 255 / 0.4);
+  animation: nt-day 450ms var(--nt-ease);
+}
+@keyframes nt-day {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+/* ── Create ───────────────────────────────────────────────────────────── */
+.nt-bar {
+  background: linear-gradient(180deg, transparent, rgb(12 9 6 / 0.75));
+}
+.nt-create.nt-glass {
+  background: rgb(255 255 255 / 0.16);
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    transform 150ms ease;
+}
+.nt-create.nt-glass:hover {
+  background: rgb(255 255 255 / 0.26);
+}
+/* Brightens to solid once there is a place and a first day. */
+.nt-create.nt-glass[data-ready] {
+  background: rgb(255 255 255 / 0.92);
+  color: #14100c;
+}
+
+/* On a short phone screen everything draws in a little, so the empty form fits without scrolling. */
+@media (max-height: 850px) and (max-width: 1023px) {
+  .nt-page > form,
+  .nt-page > form > div {
+    gap: 0.75rem;
+  }
+  .nt-name {
+    font-size: 2.25rem;
+  }
+  .nt-card {
+    width: min(100%, 10rem);
+  }
+  .nt-day {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nt-rise,
+  .nt-summary,
+  .nt-photo[data-on],
+  .nt-empty > span:first-child,
+  .nt-card[data-loading]::before,
+  .nt-thumb,
+  .nt-results,
+  .nt-chip,
+  .nt-month,
+  .nt-day[data-edge] {
+    animation: none;
+  }
+  .nt-photo {
+    transform: none;
+    transition: none;
+  }
+}

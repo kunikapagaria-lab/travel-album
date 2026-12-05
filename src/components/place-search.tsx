@@ -30,7 +30,7 @@ export function PlaceSearch({ onPick, disabled }: { onPick: (place: string) => v
   return (
     <div className="flex flex-col gap-2">
       <div className="relative">
-        <Search aria-hidden strokeWidth={1.5} className="pointer-events-none absolute top-1/2 left-0 size-4 -translate-y-1/2 text-on-cover/60" />
+        <Search aria-hidden strokeWidth={1.5} className="pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2 text-on-cover/60" />
         <input
           type="search"
           value={text}
@@ -47,12 +47,12 @@ export function PlaceSearch({ onPick, disabled }: { onPick: (place: string) => v
           aria-controls={listId}
           autoComplete="off"
           enterKeyHint="search"
-          className="h-10 w-full border-b border-on-cover/30 bg-transparent pl-7 text-sm text-on-cover outline-none placeholder:text-on-cover/50 focus:border-on-cover"
+          className="nt-search text-sm placeholder:text-on-cover/50"
         />
       </div>
-      <div id={listId} aria-live="polite">
+      <div id={listId} aria-live="polite" className="empty:hidden">
         {typed && (
-          <ul className="max-h-72 overflow-y-auto rounded-md border border-on-cover/20 bg-scrim/70 py-1 backdrop-blur-xl">
+          <ul className="nt-results max-h-72 overflow-y-auto py-1">
             {results.map((r) => (
               <li key={r.value}>
                 <button

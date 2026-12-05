@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 import * as React from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useKeyboardOpen } from '@/lib/hooks'
+import { tabTransition } from '@/lib/trip-nav'
 import { cn } from '@/lib/utils'
 
 export type PillNavItem = LinkOptions & {
@@ -58,6 +59,7 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
 
   return (
     <nav
+      data-slot="trip-bar"
       aria-label={label}
       className={cn(
         'fixed bottom-[calc(var(--pill-nav-gap)+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 lg:hidden',
@@ -86,6 +88,7 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
                 <TooltipTrigger asChild>
                   <Link
                     {...(link as LinkOptions)}
+                    viewTransition={tabTransition(items)}
                     className="press group flex h-11 min-w-11 items-center justify-center gap-2 rounded-full text-foreground hover:bg-muted/70 aria-[current=page]:pr-4 aria-[current=page]:pl-3 aria-[current=page]:text-foreground aria-[current=page]:hover:bg-transparent"
                   >
                     {({ isActive }) => (
