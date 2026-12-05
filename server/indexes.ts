@@ -22,6 +22,11 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   contacts: [{ key: { tripId: 1 }, name: 'tripId' }],
   // Packing (spec 0013, spec 0002): a list is a trip plus an owner (null for the shared list).
   packingItems: [{ key: { tripId: 1, ownerId: 1 }, name: 'tripId_ownerId' }],
+  // To dos (spec 0014): same shape as packing.
+  todos: [{ key: { tripId: 1, ownerId: 1 }, name: 'tripId_ownerId' }],
+  // Money (spec 0015, spec 0002).
+  expenses: [{ key: { tripId: 1, day: 1 }, name: 'tripId_day' }],
+  settlements: [{ key: { tripId: 1 }, name: 'tripId' }],
 
   // Reminders (spec 0012): read records only, one row per reminder you read. They go 90 days after they were written.
   notifications: [

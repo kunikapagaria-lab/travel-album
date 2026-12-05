@@ -4,18 +4,22 @@ import { LIMITS } from '../limits.js'
 import { CAPS, day, userId, uuid } from '../primitives.js'
 import { daysBetween, type Stage } from '../time.js'
 import { coverPhotoPick, type CoverPhoto } from './photo.js'
-import { cover, type Category, type CoverPreset, type DayDetail, type MemberRole } from './trip.js'
+import { cover, type Budget, type Category, type CoverPreset, type DayDetail, type MemberRole } from './trip.js'
 
 /**
  * Request bodies and response shapes for the trips API (spec 0005).
  * The client validates forms with the same schemas the server checks.
  */
 
+/** A trip name always starts with a capital: "kerala" is saved and shown as "Kerala". */
+export const capitalizeFirst = (text: string) => text.replace(/^\p{Ll}/u, (c) => c.toLocaleUpperCase('en'))
+
 export const tripName = z
   .string()
   .trim()
   .min(1, 'Give the trip a name')
   .max(CAPS.name, `Keep the name under ${CAPS.name} characters`)
+  .transform(capitalizeFirst)
 
 export const placeName = z
   .string()
@@ -135,6 +139,8 @@ export interface TripView {
   stage: Stage
   members: MemberView[]
   myRole: MemberRole
+  /** The owner's plan (spec 0015). Null when none is set. */
+  budget: Budget | null
   updatedAt: string
 }
 

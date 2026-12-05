@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { Bell, Download, ImageMinus, ImagePlus, LogOut, MonitorSmartphone } from 'lucide-react'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { Bell, BellOff, Download, type LucideIcon, ImageMinus, ImagePlus, LogOut, MonitorSmartphone, Moon, Settings, SlidersHorizontal, Sun, Trash2, UserRound } from 'lucide-react'
 import * as React from 'react'
-import { initials } from '@/components/avatar-stack'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { useInstallAction } from '@/components/install-card'
 import { ReminderSettingsSheet } from '@/components/reminder-settings-sheet'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,6 +17,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { toast } from '@/components/ui/sonner'
+import { useTripMute } from '@/lib/trip-mute'
+import { removeAllForUser } from '@/lib/album'
 import { authClient } from '@/lib/auth-client'
 import {
   DEVICE_SAVE_FAILED,
@@ -30,22 +32,39 @@ import { useInstallPath, useIsInstalled } from '@/lib/install'
 import { clearEverything, waitingChangesCount } from '@/lib/offline-cache'
 import { forgetUser, sessionQuery } from '@/lib/session'
 import { setThemePreference, useTheme } from '@/lib/theme'
+import { cn } from '@/lib/utils'
 
 const OFFLINE_SIGN_OUT = 'Connect to the internet to sign out.'
 
 /**
- * The avatar button and its menu (spec 0004, AC-10): who is signed in,
- * "Use device theme" when a theme was picked by hand, your opening screen
- * background (spec 0008, AC-5: kept on this device only), "Install app"
- * whenever not running as the installed app (spec 0011, AC-2), and sign out.
+ * The avatar button and its menu (spec 0004, AC-10): who is signed in, Settings and
+ * sign out. Settings holds "Use device theme" (when a theme was picked by hand), your
+ * opening screen background (spec 0008, AC-5: kept on this device only), Reminders,
+ * and "Install app" whenever not running as the installed app (spec 0011, AC-2).
+ * From 1024px the sidebar holds the one copy; the header copy hides when the
+ * sidebar shows (spec 0018, AC-15).
  */
-export function AccountMenu() {
+export function AccountMenu({
+  placement = 'header',
+  glass = false,
+  glassTrigger = false,
+}: {
+  placement?: 'header' | 'sidebar'
+  glass?: boolean
+  /** Also draws the round button itself as glass (Trips). */
+  glassTrigger?: boolean
+}) {
   const { data } = useQuery(sessionQuery)
-  const { preference } = useTheme()
+  const { preference, resolved, toggle: toggleTheme } = useTheme()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  // Inside a trip the menu also reaches that trip's settings and its reminder mute.
+  const { tripId } = useParams({ strict: false })
+  const mute = useTripMute(tripId ?? '')
   const [confirmOpen, setConfirmOpen] = React.useState(false)
   const [remindersOpen, setRemindersOpen] = React.useState(false)
+  const [settingsOpen, setSettingsOpen] = React.useState(false)
+  const [removeAllOpen, setRemoveAllOpen] = React.useState(false)
   const user = data?.user
   const background = useOpeningBackgroundUrl()
   // Always offered outside the installed app: with no browser dialog, it shows the menu steps.
@@ -91,63 +110,149 @@ export function AccountMenu() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" size="icon" variant="ghost" aria-label={`Account: ${user.name}`}>
-            <Avatar className="size-9">
-              {user.image && <AvatarImage src={user.image} alt="" />}
-              <AvatarFallback>{initials(user.name)}</AvatarFallback>
-            </Avatar>
-          </Button>
+          {placement === 'sidebar' ? (
+            <Button type="button" variant="ghost" className="h-12 w-full justify-start gap-3 px-2" aria-label={`Account: ${user.name}`}>
+              <Avatar className="size-9">
+                {user.image && <AvatarImage src={user.image} alt="" />}
+                <AvatarFallback><UserRound className="size-5" strokeWidth={1.5} aria-hidden /></AvatarFallback>
+              </Avatar>
+              <span className="truncate text-body font-medium">{user.name}</span>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              aria-label={`Account: ${user.name}`}
+              className={cn('group-data-[sidebar=on]/app:lg:hidden', glassTrigger && 'border border-on-cover/25 bg-popover/50 text-foreground shadow-float backdrop-blur-xl hover:bg-popover/70')}
+            >
+              <Avatar className="size-9">
+                {user.image && <AvatarImage src={user.image} alt="" />}
+                <AvatarFallback><UserRound className="size-5" strokeWidth={1.5} aria-hidden /></AvatarFallback>
+              </Avatar>
+            </Button>
+          )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-64">
+        <DropdownMenuContent align={placement === 'sidebar' ? 'start' : 'end'} side={placement === 'sidebar' ? 'top' : 'bottom'} className={cn(
+            'min-w-64',
+            // On a photo (the home page): a see through glass panel, like the round buttons.
+            glass &&
+              'on-cover border-on-cover/20 bg-scrim/35 text-on-cover backdrop-blur-xl backdrop-saturate-150 [&_[data-slot=dropdown-menu-separator]]:bg-on-cover/15 [&_[role=menuitem]:focus]:bg-on-cover/15 [&_[role=menuitem][data-highlighted]]:bg-on-cover/15 [&_.text-muted-foreground]:text-on-cover/70',
+          )}>
           <DropdownMenuLabel className="flex flex-col gap-0.5 normal-case">
             <span className="text-body font-semibold tracking-normal text-foreground">{user.name}</span>
             <span className="text-body-sm tracking-normal break-all text-muted-foreground">{user.email}</span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {preference !== 'system' && (
-            <DropdownMenuItem onSelect={() => setThemePreference('system')}>
-              <MonitorSmartphone aria-hidden />
-              Use device theme
+          {tripId && (
+            <DropdownMenuItem onSelect={() => void navigate({ to: '/trips/$tripId/settings', params: { tripId } })}>
+              <SlidersHorizontal aria-hidden />
+              Trip settings
             </DropdownMenuItem>
           )}
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-label text-muted-foreground">Opening background</DropdownMenuLabel>
-          <DropdownMenuItem onSelect={pickBackground}>
-            <ImagePlus aria-hidden />
-            Choose a photo
+          <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+            <Settings aria-hidden />
+            Settings
           </DropdownMenuItem>
-          {background && (
-            <DropdownMenuItem
-              onSelect={() => {
-                void removeOpeningBackground(user.id)
-                  .then(() => toast('Back to the default background'))
-                  .catch(() => undefined)
-              }}
-            >
-              <ImageMinus aria-hidden />
-              Use the default
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setRemindersOpen(true)}>
-            <Bell aria-hidden />
-            Reminders
-          </DropdownMenuItem>
-          {!installed && (
-            <DropdownMenuItem onSelect={startInstall}>
-              <Download aria-hidden />
-              Install app
-            </DropdownMenuItem>
-          )}
           <DropdownMenuItem onSelect={askSignOut}>
             <LogOut aria-hidden />
             Sign out
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        {/* A centred glass panel on every screen size, like the account menu. */}
+        <DialogContent aria-describedby={undefined} className="max-w-110">
+          <DialogHeader>
+            <DialogTitle>Settings</DialogTitle>
+          </DialogHeader>
+          <DialogBody className="pt-2 pb-6">
+        <ul className="flex flex-col">
+          <SettingRow
+            icon={resolved === 'light' ? Moon : Sun}
+            label={resolved === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+            onClick={toggleTheme}
+          />
+          {preference !== 'system' && (
+            <SettingRow icon={MonitorSmartphone} label="Use device theme" onClick={() => setThemePreference('system')} />
+          )}
+          <SettingRow
+            icon={ImagePlus}
+            label="Opening background"
+            onClick={() => {
+              setSettingsOpen(false)
+              pickBackground()
+            }}
+          />
+          {background && (
+            <SettingRow
+              icon={ImageMinus}
+              label="Use the default background"
+              onClick={() => {
+                void removeOpeningBackground(user.id)
+                  .then(() => toast('Back to the default background'))
+                  .catch(() => undefined)
+              }}
+            />
+          )}
+          {tripId && (
+            <SettingRow
+              icon={mute.muted ? Bell : BellOff}
+              label={mute.muted ? 'Unmute reminders for this trip' : 'Mute reminders for this trip'}
+              onClick={() => {
+                setSettingsOpen(false)
+                void mute.toggle()
+              }}
+            />
+          )}
+          <SettingRow
+            icon={Bell}
+            label="Reminders"
+            onClick={() => {
+              setSettingsOpen(false)
+              setRemindersOpen(true)
+            }}
+          />
+          <SettingRow
+            icon={Trash2}
+            label="Remove all my photos from this device"
+            onClick={() => {
+              setSettingsOpen(false)
+              setRemoveAllOpen(true)
+            }}
+          />
+          {!installed && (
+            <SettingRow
+              icon={Download}
+              label="Install app"
+              onClick={() => {
+                setSettingsOpen(false)
+                startInstall()
+              }}
+            />
+          )}
+        </ul>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
       {picker}
       {installGuide}
       <ReminderSettingsSheet open={remindersOpen} onOpenChange={setRemindersOpen} />
+      <ConfirmDialog
+        open={removeAllOpen}
+        onOpenChange={setRemoveAllOpen}
+        title="Remove all your photos from this device?"
+        body="Every photo and album you keep here is removed, including albums of trips that are gone. This can't be brought back."
+        confirmLabel="Remove everything"
+        destructive
+        onConfirm={() => {
+          setRemoveAllOpen(false)
+          void removeAllForUser(user.id).then(
+            () => toast('Photos removed from this device'),
+            (e) => toast(e instanceof DeviceStorageError ? e.message : DEVICE_SAVE_FAILED),
+          )
+        }}
+      />
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
@@ -157,6 +262,22 @@ export function AccountMenu() {
         onConfirm={() => void signOut()}
       />
     </>
+  )
+}
+
+/** One plain line in Settings: an icon and a label, nothing else. */
+function SettingRow({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onClick}
+        className="press flex min-h-12 w-full items-center gap-4 rounded-lg px-2 text-left text-body hover:bg-on-cover/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <Icon className="size-5 shrink-0 text-on-cover/80" strokeWidth={1.5} aria-hidden />
+        {label}
+      </button>
+    </li>
   )
 }
 

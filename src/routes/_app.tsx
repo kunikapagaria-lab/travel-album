@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Outlet, redirect, useLocation, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { Sidebar } from '@/components/sidebar'
 import { SyncStatus } from '@/components/sync-status'
 import { sessionQuery } from '@/lib/session'
 
@@ -23,6 +24,7 @@ function AppLayout() {
   const { data } = useQuery(sessionQuery)
   const navigate = useNavigate()
   const href = useLocation({ select: (l) => l.href })
+  const hideSidebar = useLocation({ select: (l) => noSidebar(l.pathname) })
   const signedOut = data !== undefined && !data.user
 
   // The server said the session is gone (expired, or signed out elsewhere).
@@ -31,9 +33,19 @@ function AppLayout() {
   }, [signedOut, href, navigate])
 
   return (
-    <>
-      <Outlet />
+    <div data-sidebar={hideSidebar ? 'off' : 'on'} className="group/app">
+      {/* From 1024px the sidebar (16rem) sits at the left and the page takes the rest (spec 0018, AC-12 to AC-14). */}
+      <div className={hideSidebar ? 'no-sidebar' : 'lg:pl-(--sidebar-w)'}>
+        <Outlet />
+      </div>
+      {!hideSidebar && <Sidebar />}
       <SyncStatus />
-    </>
+    </div>
   )
+}
+
+/** Full screen pages have no sidebar: the new trip flow and Albums (spec 0018, AC-16). */
+function noSidebar(pathname: string): boolean {
+  const path = pathname.replace(/\/$/, '')
+  return path === '/trips/new' || path === '/albums'
 }

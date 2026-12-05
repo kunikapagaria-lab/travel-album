@@ -31,9 +31,6 @@ import type { ContactView } from '../../shared/schema/contact-api'
 import type { ItemView } from '../../shared/schema/item-api'
 import type { Category } from '../../shared/schema/trip'
 
-/** Sticky offset under the day chips bar (keep in step with DayChips' height). */
-export const PLAN_STICKY_TOP = 'top-[calc(env(safe-area-inset-top)+3.75rem)]'
-
 type PlanSectionProps = {
   id: string
   /** "Day 3" or "Not scheduled". */
@@ -116,15 +113,15 @@ export function PlanSection(props: PlanSectionProps) {
   }
 
   return (
-    <section id={id} aria-labelledby={headingId} className="flex scroll-mt-[calc(env(safe-area-inset-top)+4rem)] flex-col gap-3">
-      <div className={cn('sticky z-10 mx-bleed flex items-center gap-2 bg-background/95 px-gutter py-2 backdrop-blur-sm', PLAN_STICKY_TOP)}>
+    <section id={id} aria-labelledby={headingId} className="flex scroll-mt-4 flex-col gap-3">
+      <div className={'flex items-center gap-2'}>
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 id={headingId} className="flex flex-wrap items-baseline gap-x-3">
-            <span className="text-display-sm">{heading}</span>
-            {subheading && <span className="text-body-sm font-medium text-muted-foreground">{subheading}</span>}
+            <span className="text-body font-semibold">{heading}</span>
+            {subheading && <span className="text-body-sm text-muted-foreground">{subheading}</span>}
             {isToday && <span className="text-label text-primary">Today</span>}
           </h2>
-          {title && <p className="truncate text-heading">{title}</p>}
+          {title && <p className="truncate text-body-sm font-medium">{title}</p>}
         </div>
         {props.onAddContact && (
           <Button variant="ghost" size="icon" aria-label={`Add a contact for ${heading}`} onClick={props.onAddContact} disabled={!online}>
@@ -136,7 +133,7 @@ export function PlanSection(props: PlanSectionProps) {
             <Pencil strokeWidth={1.5} aria-hidden />
           </Button>
         )}
-        <Button variant="secondary" size="icon" aria-label={`Add to ${heading}`} onClick={onAdd} disabled={!online}>
+        <Button variant="ghost" size="icon" aria-label={`Add to ${heading}`} onClick={onAdd} disabled={!online}>
           <Plus aria-hidden />
         </Button>
       </div>
@@ -151,7 +148,7 @@ export function PlanSection(props: PlanSectionProps) {
         </ul>
       )}
 
-      <div className="rounded-xl bg-card px-3 shadow-card sm:px-4">
+      <div>
         {empty ? (
           <p className="py-5 text-center text-body text-muted-foreground">{props.emptyText}</p>
         ) : (
@@ -167,7 +164,7 @@ export function PlanSection(props: PlanSectionProps) {
               },
             }}
           >
-            <ol className="flex flex-col">
+            <ol className="flex flex-col divide-y divide-border">
               {continuing.map(({ item, part }) => (
                 <li key={`${item.id}-${part.n}`} className="group/timeline">
                   <ItemRow
@@ -285,7 +282,7 @@ function ItemRow({ item, timeLabel, handle, categories, currency, online, onOpen
       }
       meta={meta || undefined}
       trailing={
-        <div className="-mt-1 flex shrink-0 items-center">
+        <div className="flex shrink-0 items-center">
           {handle}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

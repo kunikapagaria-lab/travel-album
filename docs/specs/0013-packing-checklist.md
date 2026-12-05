@@ -1,7 +1,7 @@
 # 0013. Packing checklist
 
 **Date**: 2026-12-02
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 
@@ -216,13 +216,13 @@ Index `{ tripId: 1, ownerId: 1 }` (spec 0002), added to `server/indexes.ts`. Lim
 
 Skateboard: the first slice is a list you can already use end to end, then it gets faster and richer.
 
-1. [ ] Data and server: `shared/schema/packing.ts` (document and privacy map) and `shared/schema/packing-api.ts` (requests and `PackingItemView`), register `packingItems` in `COLLECTIONS`, add `LIMITS.packingItems`, add the index in `server/indexes.ts`, and the server module `server/packing/packing.ts` (list, idempotent create with the 300 limit, patch with assignee and tick rules, delete) with routes in `server/routes/packing.ts` mounted under `/trips/:id`. Every write raises the revision. Satisfies **AC-7**, **AC-10**, **AC-13**, **AC-14**, **AC-19**
-2. [ ] Sync and cleanup: add `packing` to `SyncedTrip` and `fullTrip` in `server/sync/sync.ts`; in `removeMemberCleanup` delete the leaver's personal items and clear them as assignee on shared items (bump the revision when anything changed); confirm trip delete walks the new collection; delete `shared/templates.ts`. Satisfies **AC-15**, **AC-16**, **AC-18**
-3. [ ] App data: `src/lib/packing.ts` (query `['packing', tripId]`, create, patch, delete with Undo, grouping and ordering helpers, section matching), register the query in `src/lib/offline-cache.ts` and the sync writes and cleanup in `src/lib/sync.ts`, and register the mutations with the offline queue like items and contacts. Satisfies **AC-17**, **AC-18**
-4. [ ] First usable page: the "Packing" pill and route `/trips/$tripId/packing`, Shared and Mine tabs, the count line, section headings, rows with checkbox and text, the Packed section, the quick add box with the section picker, empty, loading and error states, the lock note. Satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-6**, **AC-20**
-5. [ ] Item sheet: edit text, section and assignee, delete with Undo, and the "Assigned to me" chip. Satisfies **AC-5**, **AC-9**, **AC-10**, **AC-11**
-6. [ ] Paste a list (`POST /packing/bulk` and the sheet) and Untick all (`POST /packing/untick` with its confirm). Satisfies **AC-8**, **AC-12**, **AC-13**
-7. [ ] Tests and route checks: `scripts/check-packing.ts` (create, idempotent create, bulk, limits, assignee rules, privacy matrix, leaver cleanup, trip delete) and unit tests for section ordering and matching, paste parsing, and the offline replay of packing changes. Satisfies **AC-8**, **AC-13**, **AC-14**, **AC-15**, **AC-16**, **AC-17**, **AC-19**
+1. [x] Data and server: `shared/schema/packing.ts` (document and privacy map) and `shared/schema/packing-api.ts` (requests and `PackingItemView`), register `packingItems` in `COLLECTIONS`, add `LIMITS.packingItems`, add the index in `server/indexes.ts`, and the server module `server/packing/packing.ts` (list, idempotent create with the 300 limit, patch with assignee and tick rules, delete) with routes in `server/routes/packing.ts` mounted under `/trips/:id`. Every write raises the revision. Satisfies **AC-7**, **AC-10**, **AC-13**, **AC-14**, **AC-19**
+2. [x] Sync and cleanup: add `packing` to `SyncedTrip` and `fullTrip` in `server/sync/sync.ts`; in `removeMemberCleanup` delete the leaver's personal items and clear them as assignee on shared items (bump the revision when anything changed); confirm trip delete walks the new collection; delete `shared/templates.ts`. Satisfies **AC-15**, **AC-16**, **AC-18**
+3. [x] App data: `src/lib/packing.ts` (query `['packing', tripId]`, create, patch, delete with Undo, grouping and ordering helpers, section matching), register the query in `src/lib/offline-cache.ts` and the sync writes and cleanup in `src/lib/sync.ts`, and register the mutations with the offline queue like items and contacts. Satisfies **AC-17**, **AC-18**
+4. [x] First usable page: the "Packing" pill and route `/trips/$tripId/packing`, Shared and Mine tabs, the count line, section headings, rows with checkbox and text, the Packed section, the quick add box with the section picker, empty, loading and error states, the lock note. Satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-6**, **AC-20**
+5. [x] Item sheet: edit text, section and assignee, delete with Undo, and the "Assigned to me" chip. Satisfies **AC-5**, **AC-9**, **AC-10**, **AC-11**
+6. [x] Paste a list (`POST /packing/bulk` and the sheet) and Untick all (`POST /packing/untick` with its confirm). Satisfies **AC-8**, **AC-12**, **AC-13**
+7. [x] Tests and route checks: `scripts/check-packing.ts` (create, idempotent create, bulk, limits, assignee rules, privacy matrix, leaver cleanup, trip delete) and unit tests for section ordering and matching, paste parsing, and the offline replay of packing changes. Satisfies **AC-8**, **AC-13**, **AC-14**, **AC-15**, **AC-16**, **AC-17**, **AC-19**
 
 ## Consequences
 

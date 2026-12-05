@@ -4,6 +4,8 @@ import type { BookingView } from './booking-api.js'
 import type { ContactView } from './contact-api.js'
 import type { ItemView } from './item-api.js'
 import type { PackingItemView } from './packing-api.js'
+import type { MoneyView } from './money-api.js'
+import type { TodoView } from './todos-api.js'
 import type { TripCard, TripView } from './trip-api.js'
 
 /**
@@ -25,6 +27,10 @@ export interface SyncedTrip {
   contacts: ContactView[]
   /** Shared items plus the caller's own, never anyone else's (spec 0013, AC-14, AC-18). */
   packing: PackingItemView[]
+  /** Shared tasks plus the caller's own, never anyone else's (spec 0014, AC-14, AC-18). */
+  todos: TodoView[]
+  /** The budget lives on `trip`; expenses and payments are group level, the same for every member (spec 0015, AC-23). */
+  money: MoneyView
   rev: number
 }
 

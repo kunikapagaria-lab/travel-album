@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { AccountMenu } from '@/components/account-menu'
-import { ReminderBell } from '@/components/reminder-bell'
 import { AppShell } from '@/components/app-shell'
 import { ErrorState } from '@/components/empty-state'
 import { NoTrips, useNewTrip } from '@/components/new-trip'
 import { PageHeader } from '@/components/page-header'
+import { TopPill } from '@/components/top-pill'
 import { NewTripCard, TripPhotoCard } from '@/components/trip-photo-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { gridOrder } from '@/lib/trip-home'
@@ -59,17 +58,13 @@ function AllTripsPage() {
 
   return (
     <AppShell
+      wide
       header={
         <PageHeader
-          back={<Link to="/trips" />}
+          switcher={<TopPill current="trips" />}
+          bare
           display="All trips"
           title={trips.data ? `${trips.data.length} ${trips.data.length === 1 ? 'trip' : 'trips'}` : 'Your trips'}
-          actions={
-            <>
-              <ReminderBell />
-              <AccountMenu />
-            </>
-          }
         />
       }
     >

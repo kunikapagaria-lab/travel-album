@@ -48,6 +48,67 @@ export const searchIndexQuery = queryOptions({
   ...forever,
 })
 
+/** One city: its name and country code. */
+export type CityEntry = [name: string, countryCode: string]
+
+/** Which city file holds names starting like this, or null until two letters are typed. Matches `shardOf` in the build script. */
+export function cityShard(text: string): string | null {
+  const key = foldText(text).replace(/[^a-z0-9]/g, '').slice(0, 2)
+  return key.length === 2 ? key : null
+}
+
+export const citiesQuery = (shard: string) =>
+  queryOptions({
+    queryKey: ['places', 'cities', shard],
+    queryFn: async (): Promise<CityEntry[]> => {
+      const res = await fetch(`/places/cities/${shard}.json`)
+      // No file means no city starts with those letters (the dev server answers with the app page).
+      if (res.status === 404 || !res.headers.get('content-type')?.includes('json')) return []
+      if (!res.ok) throw new Error(`Couldn't load cities (${res.status})`)
+      return (await res.json()) as CityEntry[]
+    },
+    ...forever,
+  })
+
+export interface Suggestion {
+  /** What is stored on the trip, e.g. "Manali, India". */
+  value: string
+  name: string
+  /** The country, for states and cities. */
+  where: string | null
+  kind: 'country' | 'state' | 'city'
+}
+
+/** Countries and states first, then cities starting with the text; no value twice; at most `max`. */
+export function suggestPlaces(
+  index: readonly SearchEntry[],
+  cities: readonly CityEntry[],
+  countryName: (code: string) => string,
+  text: string,
+  max = 12,
+): Suggestion[] {
+  const q = foldText(text)
+  if (!q) return []
+  const out: Suggestion[] = []
+  const seen = new Set<string>()
+  const add = (name: string, code: string, kind: Suggestion['kind']) => {
+    const country = countryName(code)
+    const value = kind === 'country' ? name : placeLabel(name, country)
+    if (out.length >= max || seen.has(value.toLowerCase())) return
+    seen.add(value.toLowerCase())
+    out.push({ value, name, where: kind === 'country' ? null : country, kind })
+  }
+  const top = searchPlaces(index, text, max)
+  // Leave room for cities when many states match.
+  for (const [name, code, kind] of top.slice(0, Math.ceil(max / 2))) add(name, code, kind === 'c' ? 'country' : 'state')
+  const matching = cities.filter(([name]) => foldText(name).startsWith(q))
+  // An exact name goes first, so "Goa" or "Paris" is not buried.
+  matching.sort((a, b) => Number(foldText(b[0]) === q) - Number(foldText(a[0]) === q) || a[0].length - b[0].length)
+  for (const [name, code] of matching) add(name, code, 'city')
+  for (const [name, code, kind] of top.slice(Math.ceil(max / 2))) add(name, code, kind === 'c' ? 'country' : 'state')
+  return out
+}
+
 /** Accents and case ignored (AC-17): "Réunion" matches "reunion". */
 export function foldText(s: string): string {
   return s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()

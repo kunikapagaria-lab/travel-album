@@ -3,8 +3,11 @@ import { ZodError, type ZodType } from 'zod'
 import { applyBookingPatch, newBookingDoc, toBookingView } from '../../server/domain/bookings.js'
 import { applyItemPatch, keyAtEnd, newItemDoc, toItemView } from '../../server/domain/items.js'
 import { applyPackingPatch, newPackingDoc } from '../../server/domain/packing.js'
+import { applyExpensePatch, assertCanChange, newExpenseDoc, newSettlementDoc } from '../../server/domain/money.js'
+import { applyTodoPatch, newTodoDoc } from '../../server/domain/todos.js'
 import { keysAtEnd, lastKeyOf, keyAtEnd as packingKeyAtEnd } from '../../shared/packing-rules.js'
 import { LIMITS } from '../../shared/limits.js'
+import { canDeleteSettlement } from '../../shared/spend.js'
 import { newTripDoc, toTripCard, toTripView, type Profiles } from '../../server/domain/trip-view.js'
 import { ApiError } from '../../server/errors.js'
 import {
@@ -22,6 +25,28 @@ import {
   patchItemInput,
   toContactView,
   toPackingView,
+  bulkTodoInput,
+  createExpenseInput,
+  createSettlementInput,
+  patchExpenseInput,
+  toExpenseView,
+  toSettlementView,
+  type CreateExpenseInput,
+  type CreateSettlementInput,
+  type ExpenseDoc,
+  type ExpenseView,
+  type MoneyView,
+  type PatchExpenseInput,
+  type SettlementView,
+  createTodoInput,
+  patchTodoInput,
+  toTodoView,
+  type BulkTodoInput,
+  type CreateTodoInput,
+  type PatchTodoInput,
+  type TodoDoc,
+  type TodoList,
+  type TodoView,
   type BookingDoc,
   type BookingView,
   type ContactDoc,
@@ -277,6 +302,150 @@ export function applyUntickPacking(qc: QueryClient, tripId: string, list: Packin
   )
 }
 
+// ---------------------------------------------------------------- to dos (spec 0014)
+
+const todoDocOf = (tripId: string, v: TodoView, userId: string): TodoDoc => {
+  const { id, list, doneByName: _name, ...rest } = v
+  return { _id: id, tripId, ownerId: list === 'shared' ? null : userId, ...rest }
+}
+
+const todosNow = (qc: QueryClient, tripId: string) => qc.getQueryData<TodoView[]>(['todos', tripId]) ?? []
+
+function todoLimitCheck(onList: readonly TodoView[], list: TodoList, adding: number) {
+  const room = Math.max(0, LIMITS.todos - onList.length)
+  if (adding <= room) return
+  const message =
+    adding === 1
+      ? `${list === 'shared' ? 'The shared list' : 'Your list'} already has ${LIMITS.todos} tasks`
+      : `You can add ${room} more ${room === 1 ? 'task' : 'tasks'} to this list; your paste has ${adding}`
+  throw new ApiRequestError(409, 'conflict', message)
+}
+
+export function applyCreateTodo(qc: QueryClient, tripId: string, input: CreateTodoInput) {
+  const view = checked(() => {
+    const i = parse(createTodoInput, input)
+    const items = todosNow(qc, tripId)
+    const onList = items.filter((x) => x.list === i.list)
+    if (items.some((x) => x.id === i.id)) return items.find((x) => x.id === i.id)!
+    todoLimitCheck(onList, i.list, 1)
+    const userId = me().id
+    return toTodoView(newTodoDoc(i, tripId, userId, memberIdsOf(tripOf(qc, tripId), userId), packingKeyAtEnd(lastKeyOf(onList)), nowIso()))
+  })
+  upsertIn<TodoView>(qc, ['todos', tripId], view)
+}
+
+export function applyBulkTodos(qc: QueryClient, tripId: string, input: BulkTodoInput) {
+  const views = checked(() => {
+    const i = parse(bulkTodoInput, input)
+    const items = todosNow(qc, tripId)
+    const onList = items.filter((x) => x.list === i.list)
+    const fresh = i.items.filter((n) => !items.some((x) => x.id === n.id))
+    todoLimitCheck(onList, i.list, fresh.length)
+    const userId = me().id
+    const memberIds = memberIdsOf(tripOf(qc, tripId), userId)
+    const keys = keysAtEnd(lastKeyOf(onList), fresh.length)
+    const now = nowIso()
+    return fresh.map((n, k) => toTodoView(newTodoDoc({ id: n.id, list: i.list, text: n.text, assigneeId: null }, tripId, userId, memberIds, keys[k]!, now)))
+  })
+  qc.setQueryData<TodoView[]>(['todos', tripId], (old) => [...(old ?? []), ...views])
+}
+
+export function applyUpdateTodo(qc: QueryClient, tripId: string, todoId: string, patch: PatchTodoInput) {
+  const old = todosNow(qc, tripId).find((x) => x.id === todoId)
+  if (!old) return
+  const view = checked(() => {
+    const p = parse(patchTodoInput, patch)
+    const userId = me().id
+    return toTodoView(applyTodoPatch(todoDocOf(tripId, old, userId), p, userId, memberIdsOf(tripOf(qc, tripId), userId), nowIso()))
+  })
+  upsertIn<TodoView>(qc, ['todos', tripId], view)
+}
+
+export function applyReopenTodos(qc: QueryClient, tripId: string, list: TodoList) {
+  const userId = me().id
+  const now = nowIso()
+  qc.setQueryData<TodoView[]>(['todos', tripId], (old) =>
+    old?.map((x) => (x.list === list && x.done ? { ...x, done: false, doneBy: null, updatedAt: now, updatedBy: userId } : x)),
+  )
+}
+
+// ---------------------------------------------------------------- money (spec 0015)
+
+const MONEY_KEY = (tripId: string) => ['money', tripId] as const
+const EMPTY_MONEY: MoneyView = { expenses: [], settlements: [], formerMembers: [] }
+const moneyNow = (qc: QueryClient, tripId: string): MoneyView => qc.getQueryData<MoneyView>(MONEY_KEY(tripId)) ?? EMPTY_MONEY
+const setMoney = (qc: QueryClient, tripId: string, fn: (m: MoneyView) => MoneyView) =>
+  qc.setQueryData<MoneyView>(MONEY_KEY(tripId), (old) => fn(old ?? EMPTY_MONEY))
+
+const expenseDocOf = (tripId: string, v: ExpenseView): ExpenseDoc => {
+  const { id, ...rest } = v
+  return { _id: id, tripId, ...rest }
+}
+
+const roleHere = (qc: QueryClient, tripId: string) => tripOf(qc, tripId)?.myRole ?? 'editor'
+
+export function applyCreateExpense(qc: QueryClient, tripId: string, input: CreateExpenseInput) {
+  const view = checked(() => {
+    const i = parse(createExpenseInput, input)
+    const money = moneyNow(qc, tripId)
+    const same = money.expenses.find((x) => x.id === i.id)
+    if (same) return same
+    if (money.expenses.length >= LIMITS.expenses) {
+      throw new ApiRequestError(409, 'conflict', `This trip already has ${LIMITS.expenses} expenses`)
+    }
+    const userId = me().id
+    return toExpenseView(newExpenseDoc(i, tripId, userId, memberIdsOf(tripOf(qc, tripId), userId), nowIso()))
+  })
+  setMoney(qc, tripId, (m) => ({ ...m, expenses: [...m.expenses.filter((x) => x.id !== view.id), view] }))
+}
+
+export function applyUpdateExpense(qc: QueryClient, tripId: string, expenseId: string, patch: PatchExpenseInput) {
+  const old = moneyNow(qc, tripId).expenses.find((x) => x.id === expenseId)
+  if (!old) return
+  const view = checked(() => {
+    const p = parse(patchExpenseInput, patch)
+    const userId = me().id
+    const doc = expenseDocOf(tripId, old)
+    assertCanChange(doc, userId, roleHere(qc, tripId))
+    return toExpenseView(applyExpensePatch(doc, p, userId, memberIdsOf(tripOf(qc, tripId), userId), nowIso()))
+  })
+  setMoney(qc, tripId, (m) => ({ ...m, expenses: [...m.expenses.filter((x) => x.id !== view.id), view] }))
+}
+
+export function applyDeleteExpense(qc: QueryClient, tripId: string, expenseId: string) {
+  const old = moneyNow(qc, tripId).expenses.find((x) => x.id === expenseId)
+  if (old) checked(() => assertCanChange(old, me().id, roleHere(qc, tripId)))
+  setMoney(qc, tripId, (m) => ({ ...m, expenses: m.expenses.filter((x) => x.id !== expenseId) }))
+}
+
+export function applyCreateSettlement(qc: QueryClient, tripId: string, input: CreateSettlementInput) {
+  const view: SettlementView = checked(() => {
+    const i = parse(createSettlementInput, input)
+    const money = moneyNow(qc, tripId)
+    const same = money.settlements.find((x) => x.id === i.id)
+    if (same) return same
+    if (money.settlements.length >= LIMITS.settlements) {
+      throw new ApiRequestError(409, 'conflict', `This trip already has ${LIMITS.settlements} payments recorded`)
+    }
+    const userId = me().id
+    const known = [...memberIdsOf(tripOf(qc, tripId), userId), ...money.formerMembers.map((f) => f.userId)]
+    return toSettlementView(newSettlementDoc(i, tripId, userId, roleHere(qc, tripId), known, nowIso()))
+  })
+  setMoney(qc, tripId, (m) => ({ ...m, settlements: [...m.settlements.filter((x) => x.id !== view.id), view] }))
+}
+
+export function applyDeleteSettlement(qc: QueryClient, tripId: string, settlementId: string) {
+  const old = moneyNow(qc, tripId).settlements.find((x) => x.id === settlementId)
+  if (old) {
+    checked(() => {
+      if (!canDeleteSettlement(old, me().id, roleHere(qc, tripId))) {
+        throw new ApiError('forbidden', 'Only the people in this payment, whoever recorded it or the trip owner can delete it')
+      }
+    })
+  }
+  setMoney(qc, tripId, (m) => ({ ...m, settlements: m.settlements.filter((x) => x.id !== settlementId) }))
+}
+
 // ---------------------------------------------------------------- trips
 
 function profilesFor(trip: TripView | null): Profiles {
@@ -287,12 +456,15 @@ function profilesFor(trip: TripView | null): Profiles {
   return map
 }
 
+const PENDING_INVITE = 'x'.repeat(43)
+
 /** A new trip shows at once on home and as its own page (owner, default categories, initial stage). */
 export function applyCreateTrip(qc: QueryClient, input: CreateTripInput) {
   const { view, card } = checked(() => {
     const parsed = parse(createTripInput, input)
     // The server fills in a picked place photo; offline the trip starts on its gradient.
-    const doc = newTripDoc(parsed, me().id, 'pending', nowIso(), null)
+    // The real invite link comes from the server; this placeholder only has to pass the doc's 43 character rule.
+    const doc = newTripDoc(parsed, me().id, PENDING_INVITE, nowIso(), null)
     const profiles = profilesFor(null)
     return { view: { ...toTripView(doc, profiles, me().id), inviteToken: null }, card: toTripCard(doc, profiles) }
   })

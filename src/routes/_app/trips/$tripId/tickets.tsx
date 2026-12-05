@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { ChevronDown, ChevronRight, Plus, Ticket } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import * as React from 'react'
 import { useContactEditor } from '@/components/contact-editor'
 import { BookingContacts, ContactsSection } from '@/components/contact-sections'
-import { EmptyState, ErrorState } from '@/components/empty-state'
+import { ErrorState } from '@/components/empty-state'
 import { ListGroup, ListRow } from '@/components/list-row'
 import { SectionHeader } from '@/components/section-header'
 import { TicketCard } from '@/components/ticket-card'
@@ -133,21 +133,24 @@ function TicketsTab() {
   }
 
   if (groups.total === 0) {
+    const noContacts = contacts.data !== undefined && contacts.data.length === 0
     return (
       <>
         {title}
-        <EmptyState
-          icon={Ticket}
-          title="No bookings yet"
-          description="Add flights, trains, hotels and tickets by hand. The whole group sees them, with the booking reference one tap away."
-          action={
-            <Button onClick={flows.openCreate}>
-              Add your first booking
+        {/* Nothing yet: one line of two small buttons, no big box. */}
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={flows.openCreate}>
+            <Plus aria-hidden />
+            Add booking
+          </Button>
+          {noContacts && (
+            <Button variant="outline" onClick={() => editor.openNew()} disabled={!online}>
+              <Plus aria-hidden />
+              Add contact
             </Button>
-          }
-          className="rounded-xl bg-card py-10 shadow-card"
-        />
-        {contactsSection}
+          )}
+        </div>
+        {!noContacts && contactsSection}
         {flows.element}
         {editor.element}
       </>

@@ -4,10 +4,13 @@ import {
   type AttachmentDoc,
   type BookingDoc,
   type ContactDoc,
+  type ExpenseDoc,
   type ItemDoc,
   type NotificationDoc,
   type PackingItemDoc,
   type ReminderSettingsDoc,
+  type SettlementDoc,
+  type TodoDoc,
   type TripDoc,
   type TripScopedName,
 } from '../shared/schema/index.js'
@@ -22,6 +25,9 @@ export interface DocsByCollection {
   contacts: ContactDoc
   notifications: NotificationDoc
   packingItems: PackingItemDoc
+  todos: TodoDoc
+  expenses: ExpenseDoc
+  settlements: SettlementDoc
   /** Not trip scoped: one document per person, `_id` is the user id (spec 0012). */
   reminderSettings: ReminderSettingsDoc
 }
@@ -46,6 +52,9 @@ export const bookings = collection('bookings')
 export const attachments = collection('attachments')
 export const contacts = collection('contacts')
 export const packingItems = collection('packingItems')
+export const todos = collection('todos')
+export const expenses = collection('expenses')
+export const settlements = collection('settlements')
 /** Read records and settings are private to their owner: routes always filter by the session user (spec 0012). */
 export const notificationReads = collection('notifications')
 export const reminderSettings = collection('reminderSettings')

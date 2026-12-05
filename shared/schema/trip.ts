@@ -36,6 +36,7 @@ export const budget = z.object({
   total: money.optional(),
   byCategory: z.partialRecord(spendCategory, money),
 })
+export type Budget = z.infer<typeof budget>
 
 /**
  * Cover presets (spec 0003). Append only: removing or renaming a key needs a data

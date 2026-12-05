@@ -1,9 +1,12 @@
 import { attachmentDoc, attachmentPrivacy } from './attachment.js'
 import { bookingDoc, bookingPrivacy } from './booking.js'
 import { contactDoc, contactPrivacy } from './contact.js'
+import { expenseDoc, expensePrivacy } from './expense.js'
 import { itemDoc, itemPrivacy } from './item.js'
 import { packingItemDoc, packingItemPrivacy } from './packing.js'
 import { notificationDoc, notificationPrivacy } from './reminder-settings.js'
+import { settlementDoc, settlementPrivacy } from './settlement.js'
+import { todoDoc, todoPrivacy } from './todos.js'
 import { tripDoc, tripPrivacy } from './trip.js'
 
 export * from './attachment.js'
@@ -11,14 +14,19 @@ export * from './booking.js'
 export * from './booking-api.js'
 export * from './contact.js'
 export * from './contact-api.js'
+export * from './expense.js'
 export * from './item.js'
 export * from './item-api.js'
 export * from './packing.js'
 export * from './packing-api.js'
+export * from './money-api.js'
 export * from './photo.js'
 export * from './reminder-settings.js'
+export * from './settlement.js'
 export * from './span.js'
 export * from './sync-api.js'
+export * from './todos.js'
+export * from './todos-api.js'
 export * from './trip.js'
 export * from './travel.js'
 export * from './trip-api.js'
@@ -31,10 +39,10 @@ export * from './trip-api.js'
  * Later releases add their collections here, with the core shapes fixed in
  * spec 0002 (none of them changes a Release 1 field):
  * - packingItems (R4, built in spec 0013): tripId, ownerId?, text, section?, assigneeId?, packed, packedBy?, sortKey. Trip scoped, personal.
- * - todos (R4): tripId, ownerId?, text, notes, dueDay?, assigneeId?, done, doneBy?, sortKey. Trip scoped, personal.
+ * - todos (R4, built in spec 0014): tripId, ownerId?, text, assigneeId?, done, doneBy?, sortKey. Trip scoped, personal. No notes or due day.
  * - packingTemplates: dropped (spec 0013). Never created.
- * - expenses (R5): tripId, title, amount, category, paidBy, day, notes, splitMode, shares[]. Trip scoped.
- * - settlements (R5): tripId, fromUserId, toUserId, amount, settledAt. Trip scoped.
+ * - expenses (R5, built in spec 0015): tripId, title, amount, category, paidBy, day, notes, splitMode, shares[]. Trip scoped.
+ * - settlements (R5, built in spec 0015): tripId, fromUserId, toUserId, amount, settledAt. Trip scoped.
  * - sharedItineraries (R7): tripId, slug?, publishedAt?, publishedBy?, hiddenItemIds, hiddenBookingIds, showCosts, snapshot?. Trip scoped.
  * - notifications (R3, built in spec 0012 as read records): ownerId, tripId, type, data, dedupeKey, createdAt, readAt. Trip scoped, personal.
  * - reminderSettings (R3, spec 0012): one document per person, _id = userId. Not trip scoped; cleaned up by the trip cascade.
@@ -48,6 +56,9 @@ export const COLLECTIONS = {
   contacts: { schema: contactDoc, privacy: contactPrivacy, tripScoped: true, personal: false },
   notifications: { schema: notificationDoc, privacy: notificationPrivacy, tripScoped: true, personal: true },
   packingItems: { schema: packingItemDoc, privacy: packingItemPrivacy, tripScoped: true, personal: true },
+  todos: { schema: todoDoc, privacy: todoPrivacy, tripScoped: true, personal: true },
+  expenses: { schema: expenseDoc, privacy: expensePrivacy, tripScoped: true, personal: false },
+  settlements: { schema: settlementDoc, privacy: settlementPrivacy, tripScoped: true, personal: false },
 } as const
 
 export type CollectionName = keyof typeof COLLECTIONS

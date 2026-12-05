@@ -4,7 +4,7 @@ import { countAffectedItems, newTripDoc, toTripCard, toTripView, type Profiles }
 import { ApiError } from '../server/errors.js'
 import { createTripInput, patchTripInput, tripFields, type TripCard } from '../shared/schema/index.js'
 import { formatDayRange, formatShortDay, tripStatusText } from '../shared/time.js'
-import { changedFields, groupTrips, nameMatches, shareText, withDraft } from '../src/lib/trip-form.js'
+import { changedFields, groupTrips, shareText, withDraft } from '../src/lib/trip-form.js'
 import { EDITOR, makeItem, makeTrip, OWNER, STRANGER } from './fixtures.js'
 
 const TODAY = '2026-11-30'
@@ -119,14 +119,15 @@ describe('trip views (AC-1, AC-4, AC-15)', () => {
     expect(card.members.map((m) => m.name)).toEqual(['Asha', 'Ravi', 'Unknown member', 'Unknown member'])
     expect(Object.keys(card)).not.toContain('inviteToken')
   })
-  it('the view carries your role, the stage, the invite token and the day details (spec 0006), never budget', () => {
+  it('the view carries your role, the stage, the invite token and the day details (spec 0006), and the budget from spec 0015', () => {
     const view = toTripView(trip, profiles, EDITOR, now)
     expect(view.myRole).toBe('editor')
     expect(view.stage).toBe('live')
     expect(view.inviteToken).toBe(trip.inviteToken)
     expect(view.members.map((m) => [m.name, m.role])).toEqual([['Asha', 'owner'], ['Ravi', 'editor']])
     expect(view.days).toEqual(trip.days)
-    expect(Object.keys(view)).not.toContain('budget')
+    expect(view.budget).toBeNull()
+    expect(toTripView({ ...trip, budget: { total: '5000.00', byCategory: { food: '800.00' } } }, profiles, EDITOR, now).budget).toEqual({ total: '5000.00', byCategory: { food: '800.00' } })
     expect(Object.keys(view)).not.toContain('formerMembers')
   })
   it('a stranger cannot get a view', () => {
@@ -171,10 +172,5 @@ describe('home groups (AC-1)', () => {
 describe('invite and delete details (AC-7, AC-12)', () => {
   it('the share text names the trip', () => {
     expect(shareText('Goa')).toBe('Join our trip Goa on Trip Album')
-  })
-  it('delete matches the name ignoring end spaces and letter case', () => {
-    expect(nameMatches('  kerala WITH friends ', 'Kerala with friends')).toBe(true)
-    expect(nameMatches('Kerala', 'Kerala with friends')).toBe(false)
-    expect(nameMatches('', 'Kerala with friends')).toBe(false)
   })
 })

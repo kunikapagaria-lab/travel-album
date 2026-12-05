@@ -15,7 +15,9 @@ import {
 import { currentUser, jsonBody } from '../validate.js'
 import { bookingRoutes } from './bookings.js'
 import { contactRoutes } from './contacts.js'
+import { moneyRoutes } from './money.js'
 import { packingRoutes } from './packing.js'
+import { todoRoutes } from './todos.js'
 import { planRoutes } from './plan.js'
 
 /**
@@ -70,3 +72,5 @@ export const tripRoutes = new Hono<AppEnv>()
   // Trip contacts (spec 0009).
   .route('/:id', contactRoutes)
   .route('/:id', packingRoutes)
+  .route('/:id', todoRoutes)
+  .route('/:id', moneyRoutes)

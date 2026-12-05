@@ -21,6 +21,8 @@ const SAVED_ROOTS = new Set([
   'bookings',
   'contacts',
   'packing',
+  'todos',
+  'money',
   'syncRevs',
   // Reminder settings and the reminders you have read (spec 0012).
   'reminder-settings',

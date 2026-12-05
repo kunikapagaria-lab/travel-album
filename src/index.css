@@ -13,17 +13,19 @@
   --background: oklch(0.985 0.004 80);
   --background-end: oklch(0.985 0.004 80);
   --foreground: oklch(0.21 0.01 260);
-  --card: oklch(1 0 0);
+  /* Glass surfaces (see the Glass note in design.md): see through, blurred by the rules below. */
+  --card: oklch(1 0 0 / 58%);
   --card-foreground: oklch(0.21 0.01 260);
-  --popover: oklch(1 0 0);
+  --popover: oklch(1 0 0 / 82%);
   --popover-foreground: oklch(0.21 0.01 260);
-  --muted: oklch(0.955 0.005 80);
+  --muted: oklch(0.3 0.02 220 / 8%);
   --muted-foreground: oklch(0.47 0.01 260);
-  --border: oklch(0.21 0.01 260 / 9%);
+  --border: oklch(0.21 0.01 260 / 12%);
   --input: oklch(0.62 0.01 260);
-  --primary: oklch(0.51 0.09 186);
+  /* No accent colour: primary is plain ink; filled primary surfaces are glass (rules below). */
+  --primary: oklch(0.25 0 0);
   --primary-foreground: oklch(0.99 0 0);
-  --ring: oklch(0.51 0.09 186);
+  --ring: oklch(0.25 0 0);
   --cream: oklch(0.93 0.035 80);
   --cream-foreground: oklch(0.22 0.02 60);
   --destructive: oklch(0.55 0.2 27);
@@ -47,6 +49,11 @@
 
   /* Layout. */
   --gutter: 1rem;
+  /* In app pages sit in a centred column this wide; backgrounds still run edge to edge. */
+  --page-max: 46rem;
+  /* The laptop sidebar takes this much from the left; 0 on a phone (spec 0018). */
+  --sidebar-w: 0px;
+  --page-pad: max(var(--gutter), calc((100vw - var(--sidebar-w) - var(--page-max)) / 2));
   --pill-nav-height: 56px;
   --pill-nav-gap: 16px;
   --pill-nav-clearance: calc(var(--pill-nav-height) + var(--pill-nav-gap) + 24px + env(safe-area-inset-bottom));
@@ -60,18 +67,18 @@
   --background: oklch(0.21 0.008 260);
   --background-end: oklch(0.17 0.008 260);
   --foreground: oklch(0.97 0.004 260);
-  --card: oklch(0.26 0.008 260);
+  --card: oklch(1 0 0 / 8%);
   --card-foreground: oklch(0.97 0.004 260);
-  --popover: oklch(0.28 0.008 260);
+  --popover: oklch(0.2 0.01 260 / 72%);
   --popover-foreground: oklch(0.97 0.004 260);
-  --muted: oklch(0.3 0.008 260);
+  --muted: oklch(1 0 0 / 11%);
   --muted-foreground: oklch(0.74 0.01 260);
-  --border: oklch(1 0 0 / 10%);
+  --border: oklch(1 0 0 / 14%);
   /* Tuned from the spec's 0.52 so input outlines pass 3:1 on cards and sheets. */
   --input: oklch(0.58 0.01 260);
-  --primary: oklch(0.74 0.11 182);
-  --primary-foreground: oklch(0.2 0.03 190);
-  --ring: oklch(0.74 0.11 182);
+  --primary: oklch(0.95 0 0);
+  --primary-foreground: oklch(0.2 0 0);
+  --ring: oklch(0.95 0 0);
   --destructive: oklch(0.7 0.17 25);
   --destructive-foreground: oklch(0.2 0.03 25);
   --success: oklch(0.32 0.05 150);
@@ -97,6 +104,7 @@
 @media (min-width: 1024px) {
   :root {
     --gutter: 2.5rem;
+    --sidebar-w: 16rem;
   }
 }
 @media (min-width: 1440px) {
@@ -138,10 +146,10 @@
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
 
-  --radius-sm: 0.75rem;
-  --radius-md: 1rem;
-  --radius-lg: 1.25rem;
-  --radius-xl: 1.5rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
 
   --shadow-card: var(--shadow-card);
   --shadow-float: var(--shadow-float);
@@ -230,9 +238,27 @@
 @utility px-gutter {
   padding-inline: var(--gutter);
 }
+/* The side padding of an in app page: the gutter on a phone, a centred column on a wide screen. */
+@utility px-page {
+  padding-inline: var(--page-pad);
+}
+/* Pulls a bar out through `px-page` so it runs edge to edge. */
+@utility mx-page-bleed {
+  margin-inline: calc(var(--page-pad) * -1);
+}
 /* Pulls a bar out through the page gutters so it runs edge to edge (sticky bars on Plan, spec 0006). */
 @utility mx-bleed {
   margin-inline: calc(var(--gutter) * -1);
+}
+/* A wider column for Trips, All trips and Albums (spec 0018, AC-14). Redeclares both: a custom property is worked out where it is declared. */
+@utility page-wide {
+  --page-max: 72rem;
+  --page-pad: max(var(--gutter), calc((100vw - var(--sidebar-w) - 72rem) / 2));
+}
+/* No sidebar here (new trip, the wheel): the column centres in the whole window. */
+@utility no-sidebar {
+  --sidebar-w: 0px;
+  --page-pad: max(var(--gutter), calc((100vw - var(--page-max)) / 2));
 }
 /* Bottom clearance so nothing hides behind the floating pill bar. */
 @utility pb-pill-nav {
@@ -273,7 +299,25 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: linear-gradient(to bottom, var(--background), var(--background-end));
+    /* A soft mesh of teal, dusk blue and warm glow: it is what the glass surfaces blur. */
+    background:
+      radial-gradient(60% 50% at 12% 8%, oklch(0.85 0 0 / 45%), transparent 70%),
+      radial-gradient(50% 45% at 92% 28%, oklch(0.88 0 0 / 38%), transparent 70%),
+      radial-gradient(60% 50% at 70% 100%, oklch(0.9 0 0 / 40%), transparent 70%),
+      linear-gradient(to bottom, var(--background), var(--background-end));
+  }
+  .dark body::before {
+    background:
+      radial-gradient(60% 50% at 12% 8%, oklch(0.42 0 0 / 55%), transparent 70%),
+      radial-gradient(50% 45% at 92% 28%, oklch(0.38 0 0 / 40%), transparent 70%),
+      radial-gradient(60% 50% at 70% 100%, oklch(0.36 0 0 / 35%), transparent 70%),
+      linear-gradient(to bottom, var(--background), var(--background-end));
+  }
+  /* Glass: cards, menus, sheets and dialogs blur what is behind them. */
+  .bg-card,
+  .bg-popover {
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
   }
 
   /* One focus style everywhere: a 2px ring, keyboard focus only. */
@@ -289,6 +333,53 @@
   [role='button']:not([aria-disabled='true']) {
     cursor: pointer;
   }
+}
+
+/*
+ * Every box looks like the plan card: a thin border, tight corners, no shadow.
+ * Unlayered on purpose, so it wins over the rounded and shadow utilities. Pill
+ * controls (inputs, tabs) are rounded-full and photo cards are not `bg-card`,
+ * so neither changes.
+ */
+.bg-card.rounded-xl,
+.bg-card.rounded-lg {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+/*
+ * Filled primary surfaces (main buttons, selected tabs and switches between
+ * pages) are clear glass, not a colour. Switches and checkboxes keep a solid
+ * fill, so on and off stay easy to tell apart.
+ */
+.bg-primary:not([role='switch']):not([role='checkbox']),
+[aria-current='page'][class*='aria-[current=page]:bg-primary'] {
+  background-color: color-mix(in oklab, var(--foreground) 14%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 24%, transparent);
+  color: var(--foreground);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+.bg-primary:not([role='switch']):not([role='checkbox']):hover {
+  background-color: color-mix(in oklab, var(--foreground) 22%, transparent);
+}
+.bg-primary:not([role='switch']):not([role='checkbox']) .text-primary-foreground {
+  color: var(--foreground);
+}
+
+/*
+ * "Lines" look (Money): no boxes, only a line under each block. Unlayered, so it
+ * wins over the card and glass rules above.
+ */
+.lines .bg-card {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* Sonner stretches toasts full width below 600px; keep them a centered pill everywhere. */
@@ -318,12 +409,6 @@
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
-    animation: none !important;
-  }
-  /* vaul animates its drawer itself with inline transitions, so override it by name. */
-  [data-vaul-drawer],
-  [data-vaul-overlay] {
-    transition: none !important;
     animation: none !important;
   }
 }

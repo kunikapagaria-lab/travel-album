@@ -32,15 +32,16 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 10 | Today view & trip stages | Release 1 | done |
 | 11 | Install & offline use | Release 2 | done |
 | 12 | Reminders & notifications | Release 3 | done |
-| 13 | Packing checklist | Release 4 | in-progress |
-| 14 | To do list | Release 4 | planned |
-| 15 | Budget & expenses | Release 5 | planned |
-| 16 | Trip album on your device | Release 6 | planned |
-| 17 | Album backup export | Release 6 | planned |
+| 13 | Packing checklist | Release 4 | done |
+| 14 | To do list | Release 4 | done |
+| 15 | Budget & expenses | Release 5 | done |
+| 16 | Trip album on your device | Release 6 | in-progress |
+| 17 | Album backup export | Release 6 | in-progress |
 | 18 | Completed trip summary | Release 6 | planned |
 | 19 | Shareable itinerary link | Release 7 | planned |
 | 20 | Itinerary PDF | Release 7 | planned |
 | 21 | Trip home redesign | Release 1 | done |
+| 22 | Navigation redesign | Release 1 | in-progress |
 
 ## Foundations
 
@@ -161,6 +162,18 @@ One photo led journey: an opening screen with your next trip, trips as sideways 
   - [x] Your own cover and opening background on the device, and the `design.md` update (AC-5, AC-25, AC-26)
 Spec [0008](../specs/0008-trip-home-redesign/index.md) · code in `shared/schema/photo.ts`, `server/photos/`, `server/routes/place-photos.ts`, `src/components/cover.tsx`, `src/components/trip-carousel.tsx`, `src/components/trip-photo-card.tsx`, `src/components/photo-stack.tsx`, `src/components/cover-sheet.tsx`, `src/lib/trip-home.ts`, `src/lib/place-photos.ts`, `src/routes/_app/trips/index.tsx`, `src/routes/_app/trips/all.tsx`, `scripts/check-place-photos.ts`, `scripts/build-places.ts`, `public/places/`, `public/scenery/`, `src/routes/index.tsx`, `src/routes/_app/trips/new.tsx`, `src/components/destination-wheel.tsx`, `src/components/photo-backdrop.tsx`, `src/components/place-search-sheet.tsx`, `src/lib/places.ts`, `src/lib/device-db.ts`, `src/lib/scenery.ts`, `tests/trip-home.test.ts`
 
+### 22. Navigation redesign · in-progress
+Six clear trip tabs (Today, Plan, Tickets, Prep, Money, Album), trip settings behind a dots menu, one Trips page with a Trips | Albums switch, and on a laptop a left sidebar with a centred page column.
+**Done when:** the trip has the six tabs on a phone, Packing and To do sit together under Prep, Settings opens from the dots menu, Trips and Albums switch from the top of the page, a laptop shows a sidebar instead of the pill bar, and every old link still opens the right screen.
+- [x] Design it (spec): `/architect navigation redesign`
+- [ ] Build it: `/develop navigation redesign`
+  - [x] Tabs and routes on a phone: one tab list, Money rename, redirects for old paths (AC-1, AC-2, AC-6, AC-7, AC-18)
+  - [x] Prep: Packing then To do on one page with anchors (AC-4, AC-5)
+  - [x] Settings page and the dots menu (AC-3, AC-8, AC-9)
+  - [x] Trips | Albums switch (AC-10, AC-11)
+  - [ ] Laptop sidebar and centred column, then route checks and tests (AC-12 to AC-17, AC-19 to AC-21)
+Spec [0018](../specs/0018-navigation-redesign.md) · code in `src/lib/trip-nav.ts`, `src/components/sidebar.tsx`, `src/components/pill-nav.tsx`, `src/components/app-shell.tsx`, `src/routes/_app.tsx`, `src/routes/_app/trips/$tripId.tsx`, `src/routes/_app/trips/$tripId/prep.tsx`, `src/routes/_app/trips/$tripId/money.tsx`, `src/routes/_app/trips/$tripId/settings.tsx`, `src/routes/_app/trips/index.tsx`, `src/routes/_app/albums.tsx`, `src/index.css`
+
 ## Release 2: Works offline, installs like an app
 
 ### 11. Install & offline use · done
@@ -191,42 +204,70 @@ Spec [0012](../specs/0012-reminders-notifications.md) · code in `shared/reminde
 
 ## Release 4: Checklists & to dos
 
-### 13. Packing checklist · in-progress
+### 13. Packing checklist · done
 A shared trip list plus a personal list for each person, in a new Packing tab. Items can be given to someone ("Ravi brings the speaker"), grouped by section, added fast by typing or pasting a list, and ticked off into a Packed section. Everything works offline. No templates (dropped when this was designed).
 **Done when:** you can add and tick items on shared and personal lists, give a shared item to a companion, personal items stay private, and it all works offline.
 - [x] Design it (spec): `/architect packing checklist`
-- [ ] Build it: `/develop packing checklist`
-  - [ ] Data and server: schema, privacy, limit, routes, idempotent create, tick and assign rules (AC-7, AC-10, AC-13, AC-14, AC-19)
-  - [ ] Sync, leaver cleanup and trip delete, remove the templates stub (AC-15, AC-16, AC-18)
-  - [ ] App data and offline queue wiring (AC-17, AC-18)
-  - [ ] First usable page: Packing tab, Shared and Mine, add box, tick, Packed section (AC-1, AC-2, AC-3, AC-4, AC-6, AC-20)
-  - [ ] Item sheet, delete with Undo, Assigned to me (AC-5, AC-9, AC-10, AC-11)
-  - [ ] Paste a list, Untick all, tests and route checks (AC-8, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-19)
-Spec [0013](../specs/0013-packing-checklist.md)
+- [x] Build it: `/develop packing checklist`
+  - [x] Data and server: schema, privacy, limit, routes, idempotent create, tick and assign rules (AC-7, AC-10, AC-13, AC-14, AC-19)
+  - [x] Sync, leaver cleanup and trip delete, remove the templates stub (AC-15, AC-16, AC-18)
+  - [x] App data and offline queue wiring (AC-17, AC-18)
+  - [x] First usable page: Packing tab, Shared and Mine, add box, tick, Packed section (AC-1, AC-2, AC-3, AC-4, AC-6, AC-20)
+  - [x] Item sheet, delete with Undo, Assigned to me (AC-5, AC-9, AC-10, AC-11)
+  - [x] Paste a list, Untick all, tests and route checks (AC-8, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-19)
+Spec [0013](../specs/0013-packing-checklist.md) · code in `shared/schema/packing.ts`, `shared/schema/packing-api.ts`, `shared/packing-rules.ts`, `server/domain/packing.ts`, `server/packing/packing.ts`, `server/routes/packing.ts`, `server/sync/sync.ts`, `server/trips/cascade.ts`, `src/lib/packing.ts`, `src/lib/packing-rules.ts`, `src/lib/optimistic.ts`, `src/components/packing-parts.tsx`, `src/routes/_app/trips/$tripId/packing.tsx`, `scripts/check-packing.ts`, `tests/packing.test.ts`, `tests/packing-offline.test.ts`
 
-### 14. To do list
-Trip tasks with a due date and who's doing them ("buy travel insurance", "web check in"). Due tasks send a reminder.
-**Done when:** you can add, assign, and tick tasks, overdue tasks stand out, and a reminder arrives on the due date.
-- [ ] Build it: `/develop to do list`
+### 14. To do list · done
+Trip tasks on a shared list and a private list, with who's doing them ("buy travel insurance", "book the cab"). Add fast by typing or pasting, tick into a Done section, give a shared task to a companion. Works offline. No due dates and no reminders (dropped when this was designed).
+**Done when:** you can add, assign, and tick tasks on shared and personal lists, personal tasks stay private, and it all works offline.
+- [x] Design it (spec): `/architect to do list`
+- [x] Build it: `/develop to do list`
+  - [x] Data and server: schema, privacy, limit, routes, idempotent create, tick and assign rules (AC-7, AC-10, AC-13, AC-14, AC-19)
+  - [x] Sync, leaver cleanup and trip delete (AC-15, AC-16, AC-18)
+  - [x] App data and offline queue wiring (AC-17, AC-18)
+  - [x] First usable page: To do pill, Shared and Mine, add box, tick, Done section, six item bar at 360px (AC-1, AC-2, AC-3, AC-4, AC-6, AC-20, AC-21)
+  - [x] Task sheet, delete with Undo, Assigned to me, paste a list, Reopen all done, tests and route checks (AC-5, AC-8 to AC-13, AC-14 to AC-17, AC-19)
+Spec [0014](../specs/0014-todo-list.md) · code in `shared/schema/todos.ts`, `shared/schema/todos-api.ts`, `server/domain/todos.ts`, `server/todos/todos.ts`, `server/routes/todos.ts`, `server/sync/sync.ts`, `server/trips/cascade.ts`, `src/lib/todos.ts`, `src/lib/todo-rules.ts`, `src/lib/optimistic.ts`, `src/components/todo-parts.tsx`, `src/components/pill-nav.tsx`, `src/routes/_app/trips/$tripId/todos.tsx`, `scripts/check-todos.ts`, `tests/todos.test.ts`, `tests/todos-offline.test.ts`
 
 ## Release 5: Budget & expenses
 
-### 15. Budget & expenses · needs a decision
-A planned budget for the trip and by category (stay, travel, food, activities), quick expense entry during the trip with who paid and who it's split between, and a settle up view of who owes whom. One currency per trip.
+### 15. Budget & expenses · done
+A planned budget for the trip and by category (stay, travel, food, activities, shopping, other), quick expense entry during the trip with who paid and who it's split between, and a settle up view of the fewest payments that make everyone even. One currency per trip. Lives in a Budget row inside More, with Expenses, Budget and Settle up tabs.
 **Done when:** you can set a budget, log a split expense in a few taps, see planned vs spent by category, and see a correct who owes whom list that you can mark as settled.
-- [ ] Design it (spec): `/architect budget & expenses`
+- [x] Design it (spec): `/architect budget & expenses`
+- [x] Build it: `/develop budget & expenses`
+  - [x] Shared rules, records, server routes, rights, limits and currency lock (AC-4, AC-5, AC-6, AC-7, AC-10, AC-12 to AC-15, AC-17 to AC-19, AC-21, AC-24)
+  - [x] Sync, leaver and trip delete handling, app data and offline queue wiring (AC-20, AC-22, AC-23)
+  - [x] First usable page: Budget row in More, Expenses tab, Log expense sheet with the equal split (AC-1, AC-2, AC-3, AC-25)
+  - [x] Split controls, edit and delete with Undo (AC-4, AC-7, AC-8)
+  - [x] Budget tab, set budget, Settle up tab, tests and route checks (AC-9 to AC-16, AC-5 to AC-8, AC-17 to AC-24)
+Spec [0015](../specs/0015-budget-expenses.md) · code in `shared/balances.ts`, `shared/spend.ts`, `shared/schema/expense.ts`, `shared/schema/settlement.ts`, `shared/schema/money-api.ts`, `server/domain/money.ts`, `server/money/money.ts`, `server/routes/money.ts`, `server/sync/sync.ts`, `server/items/items.ts`, `src/lib/money.ts`, `src/lib/optimistic.ts`, `src/components/money-parts.tsx`, `src/components/budget-parts.tsx`, `src/routes/_app/trips/$tripId/budget.tsx`, `src/routes/_app/trips/$tripId/more.tsx`, `scripts/check-money.ts`, `tests/money.test.ts`, `tests/money-offline.test.ts`
 
 ## Release 6: The album
 
-### 16. Trip album on your device · needs a decision
-Add photos from your gallery or camera. They're stored only on your device, never uploaded, and grouped by day and itinerary item, with captions, favorites, and a cover photo. Each person's album is their own.
-**Done when:** photos you add stay on your device after closing the app, show grouped by day and place, companions never see them, and the app asks the browser to keep the storage permanently.
-- [ ] Design it (spec): `/architect trip album on your device`
+### 16. Trip album on your device · in-progress
+Add photos from your gallery to an Album tab on each trip. They're shrunk and stored only on your device, never uploaded, grouped by trip day (read from the date inside each photo), and can be linked to an itinerary item or booking, with captions, favorites, hand ordering, a cover photo that is also your own trip cover, and a storage line that says whether the browser will keep them. Each person's album is their own. Albums of trips you left stay on the device until you delete them.
+**Done when:** photos you add stay on your device after closing the app, show grouped by day and place, companions never see them, the album works with no signal, and the app asks the browser to keep the storage permanently and shows whether it is protected.
+- [x] Design it (spec): `/architect trip album on your device`
+- [x] Build it: `/develop trip album on your device`
+  - [x] Device store and pure rules: Dexie version 3 tables, day, order and duplicate rules, tests (AC-9, AC-12, AC-17, AC-22, AC-23)
+  - [x] Add pipeline: exifr date, shrink and thumbnail, batch limits, interrupted and storage full handling, persist request (AC-8, AC-10 to AC-14)
+  - [x] First usable page: Album pill (360px check), day sections, grid, add flow, storage line (AC-1 to AC-5, AC-7, AC-28, AC-29)
+  - [x] Viewer, organising, cover and share: swipe viewer, caption, favorite, move, attach, select, reorder, cover, share (AC-6, AC-15 to AC-21)
+  - [x] Entry points, `/albums` and trip gone: Today and item and booking buttons, past trip albums, remove all, accounts and offline (AC-7, AC-21, AC-23 to AC-27)
+Spec [0016](../specs/0016-trip-album-on-device.md) · code in `src/lib/device-store.ts`, `src/lib/device-db.ts`, `src/lib/album-rules.ts`, `src/lib/album.ts`, `src/components/album-parts.tsx`, `src/components/photo-viewer.tsx`, `src/routes/_app/trips/$tripId/album.tsx`, `src/routes/_app/albums.tsx`, `src/routes/_app/trips/$tripId/more.tsx`, `src/routes/_app/trips/$tripId/index.tsx`, `src/routes/_app/trips/-item-parts.tsx`, `src/routes/_app/trips/-booking-parts.tsx`, `src/components/account-menu.tsx`, `tests/album-rules.test.ts`
 
-### 17. Album backup export
+### 17. Album backup export · in-progress
 Download a trip's album as a ZIP (photos plus captions), so a trip is never lost if the browser clears storage.
 **Done when:** you can export an album to a ZIP that opens on a computer with photos organized by day.
+- [x] Design it (spec): `/architect album backup export`
 - [ ] Build it: `/develop album backup export`
+  - [x] Pure rules and tests: safe names, day folders, part plan, index page, captions and manifest text (AC-4 to AC-9, AC-12)
+  - [x] First usable page: Export button and sheet, one ZIP built in the browser and saved (AC-1 to AC-3, AC-13, AC-20)
+  - [x] Parts for big albums: part planner, parts list, Saved and Save again (AC-10, AC-11, AC-14)
+  - [x] Failures and limits: unreadable photo, out of room, no changes while building (AC-17 to AC-19)
+  - [ ] Last exported line, accessibility, real phone test with a large album, tests (AC-15, AC-16, AC-21). Line and sheet are built; a check in a real browser and the large album phone test are still to do
+Spec [0017](../specs/0017-album-backup-export.md) · code in `src/lib/export-rules.ts`, `src/lib/export-build.ts`, `src/lib/album-export.ts`, `src/lib/album.ts`, `src/lib/device-store.ts`, `src/components/export-parts.tsx`, `src/components/album-parts.tsx`, `src/routes/_app/trips/$tripId/album.tsx`, `tests/export-rules.test.ts`, `tests/album-export.test.ts`
 
 ### 18. Completed trip summary
 When a trip ends, a summary page shows the album cover, trip highlights, total spent by category, and the final settle up.
@@ -252,6 +293,7 @@ Out of scope for now, kept here so the plan stays honest.
 - **Map view**: all trip places on a map · needs a decision
 - **Weather alerts**: forecast for the day's places · needs a decision
 - **Auto photo import**: suggest photos by trip date and location · needs a decision
+- **Restore album from ZIP**: read an exported ZIP (its `manifest.json`) back into the app · needs a decision · from spec 0017
 - **Password reset email**: needs an email service · from spec 0004 · needs a decision
 - **Sign in audit log**: a record of sign ins, if the group grows · from spec 0004 · needs a decision
 - **Activity feed**: who changed what in the trip

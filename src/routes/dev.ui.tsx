@@ -57,7 +57,7 @@ import { type ThemePreference, useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { COVER_PRESETS, type CoverPreset } from '../../shared/schema/trip'
 
-const TABS = ['plan', 'tickets', 'more'] as const
+const TABS = ['plan', 'tickets', 'prep', 'money', 'album'] as const
 type Tab = (typeof TABS)[number]
 
 /**
@@ -78,7 +78,9 @@ const NAV_ITEMS: PillNavItem[] = [
   { label: 'Today', icon: NAV_ICONS.today, to: '/dev/ui', search: {}, activeOptions: { exact: true, includeSearch: true } },
   { label: 'Plan', icon: NAV_ICONS.plan, to: '/dev/ui', search: { tab: 'plan' }, activeOptions: { exact: true, includeSearch: true } },
   { label: 'Tickets', icon: NAV_ICONS.tickets, to: '/dev/ui', search: { tab: 'tickets' }, activeOptions: { exact: true, includeSearch: true } },
-  { label: 'More', icon: NAV_ICONS.more, to: '/dev/ui', search: { tab: 'more' }, activeOptions: { exact: true, includeSearch: true } },
+  { label: 'Prep', icon: NAV_ICONS.prep, to: '/dev/ui', search: { tab: 'prep' }, activeOptions: { exact: true, includeSearch: true } },
+  { label: 'Money', icon: NAV_ICONS.money, to: '/dev/ui', search: { tab: 'money' }, activeOptions: { exact: true, includeSearch: true } },
+  { label: 'Album', icon: NAV_ICONS.album, to: '/dev/ui', search: { tab: 'album' }, activeOptions: { exact: true, includeSearch: true } },
 ]
 
 function ShowcasePage() {

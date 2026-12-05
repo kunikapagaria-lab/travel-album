@@ -22,6 +22,7 @@ export function placeImage(photo: CoverPhoto | null | undefined): CoverImage | n
 export function coverSrc(image: CoverImage): { src: string; srcSet?: string } {
   if (image.kind !== 'place') return { src: image.url }
   const base = image.photo.baseUrl
+  if (image.photo.provider === 'wikimedia') return { src: base }
   return {
     src: photoUrl(base, 1080),
     srcSet: WIDTHS.map((w) => `${photoUrl(base, w)} ${w}w`).join(', '),

@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import * as React from 'react'
 import { v7 as uuidv7 } from 'uuid'
+import { AttachedPhotos } from '@/components/album-parts'
 import { ItemSheet, type DayOption } from '@/components/item-sheet'
 import { toast } from '@/components/ui/sonner'
 import { reloadContacts } from '@/lib/contacts'
-import { useOnline } from '@/lib/hooks'
-import { useAddCategory, useCreateItem, useDeleteItem, useUpdateItem } from '@/lib/items'
+import { useCreateItem, useDeleteItem, useUpdateItem } from '@/lib/items'
 import { changedItemFields, emptyForm, fieldsFromForm, formFromItem, restoreInput, type ItemFormValues } from '@/lib/plan'
 import { errorText } from '@/lib/trips'
 import type { ItemView } from '../../../../shared/schema/item-api'
@@ -23,11 +23,9 @@ const UNDO_MS = 6000
  */
 export function useItemFlows(trip: TripView) {
   const queryClient = useQueryClient()
-  const online = useOnline()
   const create = useCreateItem(trip.id)
   const update = useUpdateItem(trip.id)
   const del = useDeleteItem(trip.id)
-  const addCategory = useAddCategory(trip.id)
 
   const [sheet, setSheet] = React.useState<ItemSheetState | null>(null)
   const [open, setOpen] = React.useState(false)
@@ -87,17 +85,15 @@ export function useItemFlows(trip: TripView) {
       mode={sheet.mode}
       initial={sheet.initial}
       days={days}
-      categories={trip.categories}
       currency={trip.currency}
-      online={online}
       onSave={save}
       onSaveAsNew={saveAsNew}
       onDelete={sheet.mode === 'edit' ? () => deleteItem(sheet.item) : undefined}
-      onAddCategory={async (name, icon) => {
-        const id = uuidv7()
-        await addCategory.mutateAsync({ id, name, icon })
-        return { id, name, icon }
-      }}
+      photos={
+        sheet.mode === 'edit' ? (
+          <AttachedPhotos trip={trip} link={{ itemId: sheet.item.id }} day={sheet.item.startDay} onNavigate={() => setOpen(false)} />
+        ) : undefined
+      }
     />
   )
 

@@ -1,21 +1,21 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute, Link, Outlet } from '@tanstack/react-router'
-import { Lock, MapPinOff } from 'lucide-react'
+import { createFileRoute, Link, Navigate, Outlet, useLocation } from '@tanstack/react-router'
+import { ArrowLeft, Lock, MapPinOff } from 'lucide-react'
 import * as React from 'react'
+import { AccountMenu } from '@/components/account-menu'
+import { DeleteTripButton } from '@/components/delete-trip-button'
 import { AppShell } from '@/components/app-shell'
-import { AvatarStack } from '@/components/avatar-stack'
 import { EmptyState, ErrorState } from '@/components/empty-state'
-import { Hero } from '@/components/hero'
-import { PillNav, type PillNavItem } from '@/components/pill-nav'
-import { ReminderBell } from '@/components/reminder-bell'
-import { ThemeToggle } from '@/components/theme-toggle'
+import { PillNav } from '@/components/pill-nav'
+import { TripBackdrop, TripHero } from '@/components/trip-deck/trip-hero'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { coverTransitionName, useTripCover } from '@/lib/cover-image'
-import { NAV_ICONS } from '@/lib/icons'
+import { useAlbum } from '@/lib/album'
+import { coverTransitionName } from '@/lib/cover-image'
+import { useUserId } from '@/lib/device-db'
+import { tripTabs } from '@/lib/trip-nav'
 import { errorText, forgetTrip, isLostAccess, tripQuery } from '@/lib/trips'
 import type { TripView } from '../../../../shared/schema/trip-api'
-import { formatDayRange } from '../../../../shared/time'
 
 export const Route = createFileRoute('/_app/trips/$tripId')({
   loader: ({ context, params }) => void context.queryClient.prefetchQuery(tripQuery(params.tripId)),
@@ -24,7 +24,7 @@ export const Route = createFileRoute('/_app/trips/$tripId')({
 
 /**
  * The trip page (spec 0005, AC-4, AC-13): the cover header and the pill bar
- * around the Today, Plan, Tickets and More tabs. Losing access (removed,
+ * around the six tabs (spec 0018). Losing access (removed,
  * left, deleted) replaces the whole page with a plain explanation.
  */
 function TripLayout() {
@@ -37,21 +37,11 @@ function TripLayout() {
     if (lost) forgetTrip(queryClient, tripId)
   }, [lost, queryClient, tripId])
 
-  const nav = React.useMemo<PillNavItem[]>(
-    () => [
-      { label: 'Today', icon: NAV_ICONS.today, to: '/trips/$tripId', params: { tripId }, activeOptions: { exact: true } },
-      { label: 'Plan', icon: NAV_ICONS.plan, to: '/trips/$tripId/plan', params: { tripId } },
-      { label: 'Tickets', icon: NAV_ICONS.tickets, to: '/trips/$tripId/tickets', params: { tripId } },
-      { label: 'More', icon: NAV_ICONS.more, to: '/trips/$tripId/more', params: { tripId } },
-    ],
-    [tripId],
-  )
-
-  if (lost) return <LostAccess status={lost} />
+  if (lost) return <LostAccess status={lost} tripId={tripId} />
 
   if (trip.isPending) {
     return (
-      <AppShell statusStrip={false} header={<Skeleton className="min-h-[44vh] w-full rounded-none" />}>
+      <AppShell statusStrip={false} header={<Skeleton className="min-h-[28vh] w-full rounded-none" />}>
         <div role="status" aria-label="Loading the trip" className="flex flex-col gap-3 pt-8">
           <Skeleton className="h-40 rounded-xl" />
           <Skeleton className="h-56 rounded-xl" />
@@ -77,43 +67,57 @@ function TripLayout() {
   }
 
   const t = trip.data
-  return <TripFrame t={t} nav={nav} />
+  return <TripFrame t={t} />
 }
 
-function TripFrame({ t, nav }: { t: TripView; nav: PillNavItem[] }) {
-  const image = useTripCover(t.id, t.coverPhoto)
-  const range = formatDayRange(t.startDay, t.endDay)
+function TripFrame({ t }: { t: TripView }) {
+  const finished = t.stage === 'completed'
+  const tabs = React.useMemo(() => tripTabs(t.id, finished), [t.id, finished])
+  const atStart = useLocation({ select: (l) => l.pathname.replace(/\/$/, '') === `/trips/${t.id}` })
+  // There is no separate front page: a trip opens on its plan (today's day once it has started), a finished one on its photos.
+  if (atStart) return <Navigate to={finished ? '/trips/$tripId/album' : '/trips/$tripId/plan'} params={{ tripId: t.id }} replace />
+  const hero = { ...t, memberCount: t.members.length }
   return (
-    <AppShell
-      statusStrip={false}
-      className="pt-8"
-      header={
-        <Hero
-          cover={t.cover}
-          image={image}
-          viewTransitionName={coverTransitionName(t.id)}
-          size="header"
-          back={<Link to="/trips" />}
-          topBar={
-            <>
-              <ReminderBell onCover />
-              <ThemeToggle variant="cream" />
-            </>
-          }
-          headline={t.name}
-          line={[range, ...t.destinations].join(' · ')}
-        >
-          <AvatarStack names={t.members.map((m) => m.name)} surface="cover" className="pt-1" />
-        </Hero>
-      }
-      nav={<PillNav items={nav} label={`${t.name} sections`} />}
-    >
-      <Outlet />
-    </AppShell>
+    // Looks like the opened card (spec 0018 follow up): the cover melts into its own blurred colours.
+    <div className="dark deck-page text-foreground">
+      <TripBackdrop trip={hero} fixed />
+      <AppShell
+        statusStrip={false}
+        className="gap-4 pt-4"
+        header={
+          <header className="relative">
+            <TripHero trip={hero} viewTransitionName={coverTransitionName(t.id)} />
+            <div className="absolute inset-x-0 top-0 flex items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+              <Link to="/trips" aria-label="Back" className="immersive-back !static">
+                <ArrowLeft aria-hidden className="size-5" />
+              </Link>
+              <div className="flex-1" />
+              {t.myRole === 'owner' && <DeleteTripButton trip={t} />}
+              <AccountMenu glass />
+            </div>
+          </header>
+        }
+        nav={<PillNav items={tabs} label={`${t.name} sections`} />}
+      >
+        <Outlet />
+      </AppShell>
+    </div>
   )
 }
 
-function LostAccess({ status }: { status: number }) {
+/** After a trip is gone, your album of it is still on this device: say so and link to it (spec 0016, AC-25). */
+function GonePhotos({ tripId }: { tripId: string }) {
+  const userId = useUserId()
+  const album = useAlbum(userId, tripId)
+  if (!album.data) return null
+  return (
+    <Button asChild variant="outline">
+      <Link to="/albums">Your photos of this trip are still on this device</Link>
+    </Button>
+  )
+}
+
+function LostAccess({ status, tripId }: { status: number; tripId: string }) {
   const gone = status === 404
   return (
     <main id="main" className="grid min-h-dvh place-items-center px-gutter">
@@ -127,9 +131,12 @@ function LostAccess({ status }: { status: number }) {
             : 'You may have left or been removed. To join again, ask someone in the trip for the current invite link.'
         }
         action={
-          <Button asChild>
-            <Link to="/trips">Go to my trips</Link>
-          </Button>
+          <span className="flex flex-col items-center gap-3">
+            <Button asChild>
+              <Link to="/trips">Go to my trips</Link>
+            </Button>
+            <GonePhotos tripId={tripId} />
+          </span>
         }
       />
     </main>

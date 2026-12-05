@@ -24,6 +24,8 @@ type BookingDetailsSheetProps = {
   onDelete: () => void
   /** Extra content under the fields, e.g. the linked contacts (spec 0009, AC-9). */
   extra?: React.ReactNode
+  /** The Photos row (spec 0016, AC-21). */
+  photos?: React.ReactNode
 }
 
 /**
@@ -31,7 +33,7 @@ type BookingDetailsSheetProps = {
  * the reference in large type and a copy button, then times, places, price,
  * travellers and notes, then the files (AC-9). Edit and Delete at the bottom.
  */
-export function BookingDetailsSheet({ open, onOpenChange, booking: b, members, currency, tripEndDay, online, onEdit, onDelete, extra }: BookingDetailsSheetProps) {
+export function BookingDetailsSheet({ open, onOpenChange, booking: b, members, currency, tripEndDay, online, onEdit, onDelete, extra, photos }: BookingDetailsSheetProps) {
   const config = typeConfig(b.type)
   const venue = bookingVenue(b)
   const names = travellerNames(b, members)
@@ -91,6 +93,8 @@ export function BookingDetailsSheet({ open, onOpenChange, booking: b, members, c
         <BookingFiles booking={b} online={online} tripEndDay={tripEndDay} />
 
         {extra}
+
+        {photos}
 
         {!online && <FormMessage tone="note">Adding or deleting files needs a connection.</FormMessage>}
       </div>

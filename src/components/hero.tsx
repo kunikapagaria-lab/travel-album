@@ -15,6 +15,8 @@ type HeroProps = {
   image?: CoverImage | null
   /** Overrides the credit (e.g. the bundled scenery's own). */
   credit?: React.ComponentProps<typeof PhotoCredit>['credit']
+  /** Leaves the photo credit off this header (the trip page keeps it in Trip settings, under Cover). */
+  hideCredit?: boolean
   /** For the grow transition from a card (spec 0008, AC-10). */
   viewTransitionName?: string
   /** `full` fills the screen (welcome); `header` is the top 44% (trip header). */
@@ -45,6 +47,7 @@ export function Hero({
   cover,
   image,
   credit,
+  hideCredit = false,
   viewTransitionName,
   size = 'header',
   back,
@@ -65,9 +68,9 @@ export function Hero({
       priority
       style={viewTransitionName ? { viewTransitionName } : undefined}
       className={cn(
-        'flex w-full flex-col px-gutter pt-[calc(env(safe-area-inset-top)+0.75rem)]',
+        'flex w-full flex-col px-page pt-[calc(env(safe-area-inset-top)+0.75rem)]',
         // Full screen: the text block sits about two thirds down, not pinned to the bottom edge.
-        size === 'full' ? 'min-h-dvh pb-[calc(env(safe-area-inset-bottom)+14dvh)]' : 'min-h-[44vh] pb-8',
+        size === 'full' ? 'min-h-dvh pb-[calc(env(safe-area-inset-bottom)+14dvh)]' : 'min-h-[28vh] pb-5',
         className,
       )}
     >
@@ -86,16 +89,18 @@ export function Hero({
         <div className="flex-1" />
         {topBar}
       </div>
-      <div className="flex flex-1 flex-col justify-end gap-4 pt-16">
+      <div className={cn('flex flex-1 flex-col justify-end', size === 'full' ? 'gap-4 pt-16' : 'gap-2 pt-6')}>
         <Heading className="max-w-[14ch] text-display-xl text-balance">{headline}</Heading>
         {line && <p className="max-w-[32ch] text-body-sm uppercase tracking-[0.04em] text-on-cover">{line}</p>}
         {action && <div className="flex flex-wrap gap-3 pt-2">{action}</div>}
         {children}
       </div>
-      <PhotoCredit
-        credit={credit ?? coverCredit(image)}
-        className="absolute right-[max(0.75rem,env(safe-area-inset-right))] bottom-3 max-w-[calc(100%-1.5rem)]"
-      />
+      {!hideCredit && (
+        <PhotoCredit
+          credit={credit ?? coverCredit(image)}
+          className="absolute right-[max(0.75rem,env(safe-area-inset-right))] bottom-3 max-w-[calc(100%-1.5rem)]"
+        />
+      )}
     </Cover>
   )
 }

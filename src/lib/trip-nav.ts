@@ -1,0 +1,29 @@
+import type { LinkOptions } from '@tanstack/react-router'
+import type { LucideIcon } from 'lucide-react'
+import { NAV_ICONS } from '@/lib/icons'
+
+/** One trip tab: a router link plus its label and icon (spec 0018, AC-1). */
+export type TripTab = LinkOptions & { label: string; icon: LucideIcon }
+
+/**
+ * The trip tabs, defined once. There is no separate Today: Plan opens on the day that matters. The phone pill bar and the laptop sidebar
+ * both read this list, so they can never disagree. Settings is not a tab.
+ * A finished trip shows only Album and Itinerary.
+ */
+export function tripTabs(tripId: string, finished = false): TripTab[] {
+  const params = { tripId }
+  // A finished trip is only its photos and its plan: Album first, then Itinerary.
+  if (finished) {
+    return [
+      { label: 'Album', icon: NAV_ICONS.album, to: '/trips/$tripId/album', params },
+      { label: 'Itinerary', icon: NAV_ICONS.plan, to: '/trips/$tripId/plan', params },
+    ]
+  }
+  return [
+    { label: 'Plan', icon: NAV_ICONS.plan, to: '/trips/$tripId/plan', params },
+    { label: 'Tickets', icon: NAV_ICONS.tickets, to: '/trips/$tripId/tickets', params },
+    { label: 'Prep', icon: NAV_ICONS.prep, to: '/trips/$tripId/prep', params },
+    { label: 'Money', icon: NAV_ICONS.money, to: '/trips/$tripId/money', params },
+    { label: 'Album', icon: NAV_ICONS.album, to: '/trips/$tripId/album', params },
+  ]
+}

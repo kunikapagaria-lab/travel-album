@@ -1,7 +1,7 @@
-import { Plus, UsersRound } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import * as React from 'react'
 import { ContactRow } from '@/components/contact-row'
-import { EmptyState, ErrorState } from '@/components/empty-state'
+import { ErrorState } from '@/components/empty-state'
 import { ListGroup } from '@/components/list-row'
 import { SectionHeader } from '@/components/section-header'
 import { Button } from '@/components/ui/button'
@@ -52,21 +52,8 @@ export function ContactsSection({
   } else if (!contacts.data) {
     body = <ErrorState message={errorText(contacts.error)} onRetry={() => void contacts.refetch()} retrying={contacts.isFetching} />
   } else if (contacts.data.length === 0) {
-    body = (
-      <EmptyState
-        as="h3"
-        icon={UsersRound}
-        title="No contacts yet"
-        description="Drivers, hotels, guides and emergency numbers for the trip."
-        action={
-          <Button onClick={onAdd} disabled={!online}>
-            <Plus aria-hidden />
-            Add contact
-          </Button>
-        }
-        className="rounded-xl bg-card py-10 shadow-card"
-      />
-    )
+    // Nothing yet: the section header's "Add contact" button is all it takes.
+    body = null
   } else {
     body = groups.map((g) => (
       <div key={g.role} className="flex flex-col gap-1">
@@ -89,12 +76,10 @@ export function ContactsSection({
         id={headingId}
         title={hasContacts ? `Contacts · ${contacts.data!.length}` : 'Contacts'}
         action={
-          hasContacts ? (
-            <Button variant="ghost" onClick={onAdd} disabled={!online}>
-              <Plus aria-hidden />
-              Add contact
-            </Button>
-          ) : undefined
+          <Button variant="ghost" onClick={onAdd} disabled={!online}>
+            <Plus aria-hidden />
+            Add contact
+          </Button>
         }
       />
       {body}

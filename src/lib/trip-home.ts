@@ -55,26 +55,14 @@ export function openingHeadline(cards: readonly TripCard[], today: string = toda
   return `${t.name} in ${n} days`
 }
 
-export const OPENING_LIST_SIZE = 5
-
-/** The opening screen's names: live, upcoming by start, then past latest first; at most 5 (AC-3). */
-export function openingList(cards: readonly TripCard[]): { shown: TripCard[]; more: number } {
-  const ordered = gridOrder(cards)
-  return { shown: ordered.slice(0, OPENING_LIST_SIZE), more: Math.max(0, ordered.length - OPENING_LIST_SIZE) }
-}
-
-/** The wheel's Recent row: distinct destinations, newest trip first, at most 8 (AC-15). */
-export function recentPlaces(cards: readonly TripCard[], max = 8): string[] {
-  const seen = new Set<string>()
-  const out: string[] = []
-  for (const card of [...cards].sort((a, b) => b.startDay.localeCompare(a.startDay))) {
-    for (const place of card.destinations) {
-      const key = place.trim().toLowerCase()
-      if (!key || seen.has(key)) continue
-      seen.add(key)
-      out.push(place)
-      if (out.length >= max) return out
-    }
-  }
-  return out
+/**
+ * Whether a trip matches what was typed so far. Matches parts of words, in any
+ * case, in the name or any place; every typed word must be found somewhere.
+ * An empty query matches every trip.
+ */
+export function matchesTrip(card: Pick<TripCard, 'name' | 'destinations'>, query: string): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return true
+  const haystack = [card.name, ...card.destinations].join(' ').toLowerCase()
+  return words.every((w) => haystack.includes(w))
 }

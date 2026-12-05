@@ -14,7 +14,7 @@ import {
   tripScope,
 } from '../membership.js'
 import { tripHasCosts } from '../items/items.js'
-import { checkPickPlace, resolveCoverPhoto } from '../photos/place-photos.js'
+import { checkPickPlace, defaultCoverPhoto, resolveCoverPhoto } from '../photos/place-photos.js'
 import { newInviteToken } from '../tokens.js'
 import { bestEffort } from '../storage/index.js'
 import { deleteTripCascade } from './cascade.js'
@@ -78,6 +78,9 @@ export async function createTrip(
   if (input.coverPhoto) {
     checkPickPlace(input.coverPhoto, input.destinations)
     coverPhoto = await resolveCoverPhoto(input.coverPhoto)
+  } else {
+    // No photo picked: the top photo of the first destination that has one, so a cover is a place by default.
+    coverPhoto = await defaultCoverPhoto(input.destinations)
   }
   const doc = newTripDoc(input, userId, newInviteToken(), nowIso(), coverPhoto)
   try {

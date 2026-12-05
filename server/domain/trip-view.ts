@@ -1,6 +1,6 @@
 import { v7 as uuidv7 } from 'uuid'
 import type { CoverPhoto } from '../../shared/schema/photo.js'
-import type { CreateTripInput, MemberView, TripCard, TripView } from '../../shared/schema/trip-api.js'
+import { capitalizeFirst, type CreateTripInput, type MemberView, type TripCard, type TripView } from '../../shared/schema/trip-api.js'
 import { DEFAULT_CATEGORIES, tripDoc, type TripDoc } from '../../shared/schema/trip.js'
 import { tripStage } from '../../shared/time.js'
 import { ApiError } from '../errors.js'
@@ -53,7 +53,7 @@ export type Profiles = ReadonlyMap<string, { name: string; email: string | null;
 export function toTripCard(trip: TripDoc, profiles: Profiles, now: Date = new Date()): TripCard {
   return {
     id: trip._id,
-    name: trip.name,
+    name: capitalizeFirst(trip.name),
     destinations: trip.destinations,
     startDay: trip.startDay,
     endDay: trip.endDay,
@@ -77,7 +77,7 @@ export function toTripView(trip: TripDoc, profiles: Profiles, viewerId: string, 
   if (!me) throw new ApiError('forbidden', 'You are not a member of this trip')
   return {
     id: trip._id,
-    name: trip.name,
+    name: capitalizeFirst(trip.name),
     destinations: trip.destinations,
     startDay: trip.startDay,
     endDay: trip.endDay,
@@ -91,6 +91,7 @@ export function toTripView(trip: TripDoc, profiles: Profiles, viewerId: string, 
     stage: tripStage(trip, now),
     members,
     myRole: me.role,
+    budget: trip.budget ?? null,
     updatedAt: trip.updatedAt,
   }
 }

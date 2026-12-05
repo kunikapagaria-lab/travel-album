@@ -1,6 +1,5 @@
 import { Check, type LucideIcon } from 'lucide-react'
 import * as React from 'react'
-import { IconCircle } from '@/components/icon-circle'
 import { PublicMark } from '@/components/public-mark'
 import { categoryIcon } from '@/lib/icons'
 import { cn } from '@/lib/utils'
@@ -36,60 +35,47 @@ type TimelineRowProps = {
 
 /** One entry in a day: time, category icon, title, place. Rows inside a Timeline are joined by a line. */
 export function TimelineRow({ startAt, endAt, timeLabel, icon, iconComponent, title, place, meta, publicLevel, done, now, trailing, className }: TimelineRowProps) {
+  const Icon = iconComponent ?? categoryIcon(icon)
   return (
-    <div
-      className={cn(
-        'grid grid-cols-[4rem_2.5rem_1fr] gap-x-3 py-3 sm:grid-cols-[4.5rem_2.5rem_1fr]',
-        now && '-mx-2 rounded-lg bg-muted px-2 sm:-mx-3 sm:px-3',
-        className,
-      )}
-    >
-      <div className="flex flex-col items-end pt-2 text-right">
+    <div className={cn('flex min-h-12 items-center gap-3 py-2', now && '-mx-2 rounded-md bg-muted px-2', className)}>
+      <div className="w-10 shrink-0 text-right text-[0.75rem] leading-4 tabular-nums sm:w-12">
         {startAt ? (
           <>
-            <time dateTime={startAt} className={cn('text-data', done && 'text-muted-foreground')}>
+            <time dateTime={startAt} className={cn('block font-medium', done && 'text-muted-foreground')}>
               {formatTimeIst(startAt)}
             </time>
             {endAt && (
-              <span className="text-body-sm text-muted-foreground">
-                to <time dateTime={endAt}>{formatTimeIst(endAt)}</time>
-              </span>
+              <time dateTime={endAt} className="block text-muted-foreground">
+                {formatTimeIst(endAt)}
+              </time>
             )}
           </>
         ) : (
-          <span className="text-body-sm font-medium text-muted-foreground">{timeLabel ?? 'Any time'}</span>
+          <span className="block text-muted-foreground">{timeLabel ?? 'Any time'}</span>
         )}
       </div>
-      <div className="relative flex justify-center">
-        {/* Connector to the next row (hidden on the last one). */}
-        <span
-          aria-hidden
-          className="absolute top-12 -bottom-5 left-1/2 w-px -translate-x-1/2 bg-border group-last/timeline:hidden"
-        />
-        <span className="relative">
-          <IconCircle icon={iconComponent ?? categoryIcon(icon)} className={cn(done && 'text-muted-foreground')} />
-          {done && (
-            <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-background">
-              <Check className="size-3" strokeWidth={3} aria-hidden />
-            </span>
-          )}
-        </span>
-      </div>
-      <div className="flex min-w-0 items-start gap-2 pt-1.5">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="flex items-center gap-2">
-            <span className={cn('text-heading', done && 'text-muted-foreground')}>
-              {title}
-              {done && <span className="sr-only"> (done)</span>}
-            </span>
-            <PublicMark level={publicLevel} className="ml-1" />
-            {now && <span className="text-label text-primary">Now</span>}
-          </div>
-          {place && <span className="truncate text-body text-muted-foreground">{place}</span>}
-          {meta && <span className="text-body-sm text-muted-foreground">{meta}</span>}
+      {/* A thin rule in place of the old round icon: the icon sits plainly beside the title. */}
+      <span aria-hidden className={cn('w-px self-stretch', done ? 'bg-primary' : 'bg-border')} />
+      <Icon aria-hidden strokeWidth={1.5} className={cn('size-4 shrink-0', done ? 'text-primary' : 'text-muted-foreground')} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center gap-2">
+          <span
+            className={cn(
+              'line-clamp-2 min-w-0 text-[0.875rem] leading-5 font-medium break-words [&>button]:line-clamp-2 [&>button]:text-left',
+              done && 'text-muted-foreground',
+            )}
+          >
+            {title}
+            {done && <span className="sr-only"> (done)</span>}
+          </span>
+          {done && <Check aria-hidden className="size-3.5 shrink-0 text-primary" strokeWidth={2.5} />}
+          <PublicMark level={publicLevel} />
+          {now && <span className="text-label text-primary">Now</span>}
         </div>
-        {trailing}
+        {place && <span className="flex min-w-0 text-[0.75rem] leading-4 text-muted-foreground [&_svg]:size-3">{place}</span>}
+        {meta && <span className="truncate text-[0.75rem] leading-4 text-muted-foreground">{meta}</span>}
       </div>
+      {trailing}
     </div>
   )
 }

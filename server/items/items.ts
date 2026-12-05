@@ -206,11 +206,15 @@ export async function addCategory(tripId: string, userId: string, input: z.outpu
 /** Has any item a rough cost, or any booking a price? Then the currency is locked (spec 0006 AC-10, spec 0007 AC-12). */
 export async function tripHasCosts(trip: TripDoc, userId: string): Promise<boolean> {
   const scope = tripScope(userId, trip)
-  const [items, bookings] = await Promise.all([
+  const [items, bookings, expenses, settlements] = await Promise.all([
     scope.countDocuments('items', { estimatedCost: { $ne: null } }),
     scope.countDocuments('bookings', { price: { $ne: null } }),
+    scope.countDocuments('expenses'),
+    scope.countDocuments('settlements'),
   ])
-  return items + bookings > 0
+  // A budget, an expense or a payment locks it too (spec 0015, AC-21).
+  const hasBudget = Boolean(trip.budget && (trip.budget.total || Object.keys(trip.budget.byCategory).length > 0))
+  return items + bookings + expenses + settlements > 0 || hasBudget
 }
 
 async function reloadTrip(tripId: string): Promise<TripDoc> {

@@ -9,6 +9,8 @@ import { CAPS } from '../primitives.js'
  */
 
 export const UNSPLASH_IMAGE_ORIGIN = 'https://images.unsplash.com/'
+/** Wikimedia Commons images: the keyless source used when there is no Unsplash key. */
+export const WIKIMEDIA_IMAGE_ORIGIN = 'https://upload.wikimedia.org/'
 
 const httpsUrl = z.url({ protocol: /^https$/ }).max(2000)
 
@@ -19,9 +21,12 @@ export const photoCredit = z.object({
 })
 
 export const coverPhoto = z.object({
-  provider: z.literal('unsplash'),
+  provider: z.enum(['unsplash', 'wikimedia']),
   photoId: z.string().min(1).max(64),
-  baseUrl: httpsUrl.refine((u) => u.startsWith(UNSPLASH_IMAGE_ORIGIN), 'must be an Unsplash image'),
+  baseUrl: httpsUrl.refine(
+    (u) => u.startsWith(UNSPLASH_IMAGE_ORIGIN) || u.startsWith(WIKIMEDIA_IMAGE_ORIGIN),
+    'must be an Unsplash or Wikimedia image',
+  ),
   /** Placeholder colour while the image loads. Lives in data, so the tokens rule holds for components. */
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   width: z.number().int().positive(),
@@ -70,6 +75,8 @@ export const UNSPLASH_HOME = withUtm('https://unsplash.com/')
  * the device pixel ratio, capped at 2400 (AC-11). `aspect` crops to w:h.
  */
 export function photoUrl(baseUrl: string, width: number, aspect?: number): string {
+  // Wikimedia only serves set sizes, so its saved thumbnail is used as it is (the page crops it).
+  if (baseUrl.startsWith(WIKIMEDIA_IMAGE_ORIGIN)) return baseUrl
   const w = Math.max(64, Math.min(2400, Math.ceil(width)))
   const params = new URLSearchParams({ w: String(w), fit: 'crop', crop: 'entropy', auto: 'format', q: '75' })
   if (aspect && Number.isFinite(aspect) && aspect > 0) params.set('h', String(Math.round(w / aspect)))

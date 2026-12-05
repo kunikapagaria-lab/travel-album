@@ -110,13 +110,15 @@ async function applySync(qc: QueryClient, res: SyncResponse, waitingAtStart: Set
   for (const c of res.changed) {
     const id = c.trip.id
     if (busy(id)) continue
-    const keys = [['trip', id], ['items', id], ['bookings', id], ['contacts', id], ['packing', id]] as const
+    const keys = [['trip', id], ['items', id], ['bookings', id], ['contacts', id], ['packing', id], ['todos', id], ['money', id]] as const
     await Promise.all(keys.map((queryKey) => qc.cancelQueries({ queryKey, exact: true })))
     qc.setQueryData(['trip', id], c.trip)
     qc.setQueryData(['items', id], c.items)
     qc.setQueryData(['bookings', id], c.bookings)
     qc.setQueryData(['contacts', id], c.contacts)
     qc.setQueryData(['packing', id], c.packing)
+    qc.setQueryData(['todos', id], c.todos)
+    qc.setQueryData(['money', id], c.money)
     fresh[id] = c.rev
   }
   qc.setQueryData<Revs>(SYNC_REVS_KEY, (old) => ({ ...old, ...fresh }))
@@ -151,7 +153,7 @@ export async function removeTripFromPhone(qc: QueryClient, id: string, opts: { t
     const { [id]: _drop, ...rest } = old
     return rest
   })
-  for (const root of ['items', 'bookings', 'contacts', 'packing']) qc.removeQueries({ queryKey: [root, id], exact: true })
+  for (const root of ['items', 'bookings', 'contacts', 'packing', 'todos', 'money']) qc.removeQueries({ queryKey: [root, id], exact: true })
   // Someone looking at the trip right now: reload it, so the "no longer in this trip" screen shows.
   const tripQuery = qc.getQueryCache().find({ queryKey: ['trip', id], exact: true })
   if (tripQuery && tripQuery.getObserversCount() > 0) void qc.invalidateQueries({ queryKey: ['trip', id], exact: true })

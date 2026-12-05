@@ -1,6 +1,5 @@
 import { Plus } from 'lucide-react'
 import * as React from 'react'
-import { AvatarStack } from '@/components/avatar-stack'
 import { Cover } from '@/components/cover'
 import { Chip } from '@/components/ui/chip'
 import { coverTransitionName, useTripCover } from '@/lib/cover-image'
@@ -23,9 +22,9 @@ type TripPhotoCardProps = {
 }
 
 /**
- * A trip as a big photo card (spec 0008, AC-6, AC-8): the cover photo edge to
- * edge, a stage badge, the name in serif, dates and members on the fade.
- * No credit on cards (AC-12).
+ * A trip as a photo card (spec 0008, AC-6, AC-8): the cover photo edge to edge,
+ * a stage badge, the name in serif and the dates. The Trips deck draws its own
+ * cards (see trip-deck).
  */
 export function TripPhotoCard({ card, link, shape = 'tall', sizes, transition = true, className }: TripPhotoCardProps) {
   const image = useTripCover(card.id, card.coverPhoto)
@@ -36,31 +35,18 @@ export function TripPhotoCard({ card, link, shape = 'tall', sizes, transition = 
       image={image}
       sizes={sizes}
       style={transition ? { viewTransitionName: coverTransitionName(card.id) } : undefined}
-      className={cn(
-        'flex size-full flex-col justify-end rounded-xl p-5',
-        shape === 'tall' ? 'aspect-[3/4]' : 'aspect-[4/5]',
-      )}
+      className={cn('flex size-full flex-col justify-end rounded-xl p-5', shape === 'tall' ? 'aspect-[3/4]' : 'aspect-[4/5]')}
     >
       <Chip variant="cream" className="absolute top-4 left-4">
         {stageBadge(card, today)}
       </Chip>
       <span className={cn('text-balance', shape === 'tall' ? 'text-display' : 'text-display-sm')}>{card.name}</span>
       <span className="mt-1 text-body-sm font-medium text-on-cover/90">{formatDayRange(card.startDay, card.endDay, today)}</span>
-      {card.members.length > 0 && (
-        <AvatarStack names={card.members.map((m) => m.name)} total={card.memberCount} surface="cover" className="mt-3" />
-      )}
     </Cover>
   )
-  return React.cloneElement(
-    link as React.ReactElement<{ className?: string; children?: React.ReactNode; 'aria-label'?: string }>,
-    {
-      className: cn(
-        'press block rounded-xl outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring',
-        className,
-      ),
-    },
-    body,
-  )
+  return React.cloneElement(link as React.ReactElement<{ className?: string; children?: React.ReactNode }>, {
+    className: cn('press block rounded-xl outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring', className),
+  }, body)
 }
 
 /** The "New trip" card at the end of the carousel and at the start of the grid. */
@@ -78,8 +64,8 @@ export function NewTripCard({
       type="button"
       onClick={onClick}
       className={cn(
-        'press flex size-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-input text-muted-foreground transition-colors hover:border-primary hover:text-foreground',
-        shape === 'tall' ? 'aspect-[3/4]' : 'aspect-[4/5]',
+        'press flex size-full flex-col items-center justify-center gap-3 border-2 border-dashed border-input text-muted-foreground transition-colors hover:border-primary hover:text-foreground',
+        shape === 'tall' ? 'aspect-[3/4] rounded-2xl' : 'aspect-[4/5] rounded-xl',
         className,
       )}
     >

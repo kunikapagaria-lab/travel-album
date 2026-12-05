@@ -62,13 +62,13 @@ export default defineConfig({
         runtimeCaching: [
           {
             // A country's states load when you open it on the wheel, then stay for offline (spec 0008, AC-24).
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/places/states/'),
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/places/states/') || (sameOrigin && url.pathname.startsWith('/places/cities/')),
             handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'place-states', expiration: { maxEntries: 260 } },
+            options: { cacheName: 'place-states', expiration: { maxEntries: 600 } },
           },
           {
             // Place photos you have seen stay available with no signal (spec 0008, AC-24).
-            urlPattern: ({ url }) => url.origin === 'https://images.unsplash.com',
+            urlPattern: ({ url }) => url.origin === 'https://images.unsplash.com' || url.origin === 'https://upload.wikimedia.org',
             handler: 'CacheFirst',
             options: {
               cacheName: 'unsplash-images',

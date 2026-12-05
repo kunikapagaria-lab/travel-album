@@ -47,7 +47,8 @@ async function listOf(scope: Scope, list: PackingList, userId: string): Promise<
 export async function listPacking(tripId: string, userId: string): Promise<PackingItemView[]> {
   const trip = await requireTripMember(userId, tripId)
   const docs = await tripScope(userId, trip).find('packingItems').toArray()
-  return docs.sort(byKey).map(toPackingView)
+  const former = new Map(trip.formerMembers.map((f) => [f.userId, f.name]))
+  return docs.sort(byKey).map((d) => toPackingView(d, former))
 }
 
 /** An item that already exists under this id: the same one again (a retry or Undo), or a conflict. */
@@ -132,7 +133,7 @@ export async function createPackingBulk(
   // Built here from the session (tripId, owner), never from the request, so no scope check is skipped.
   await packingItems.insertMany(docs)
   await bumpRev(trip._id)
-  return [...already, ...docs.map(toPackingView)].sort((a, b) => (a.sortKey < b.sortKey ? -1 : 1))
+  return [...already, ...docs.map((d) => toPackingView(d))].sort((a, b) => (a.sortKey < b.sortKey ? -1 : 1))
 }
 
 /** Changes only the fields sent (AC-19). 404 when it was deleted meanwhile, or is not yours. */

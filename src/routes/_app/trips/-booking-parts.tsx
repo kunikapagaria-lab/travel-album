@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import * as React from 'react'
 import { v7 as uuidv7 } from 'uuid'
+import { AttachedPhotos } from '@/components/album-parts'
 import { BookingDetailsSheet } from '@/components/booking-details-sheet'
 import { BookingSheet } from '@/components/booking-sheet'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -140,6 +141,7 @@ export function useBookingFlows(
           onEdit={() => openEdit(shown)}
           onDelete={() => askDelete(shown)}
           extra={options.detailsExtra?.(shown, () => setDetailsOpen(false))}
+          photos={<AttachedPhotos trip={trip} link={{ bookingId: shown.id }} day={shown.startDay} onNavigate={() => setDetailsOpen(false)} />}
         />
       )}
       {form && (

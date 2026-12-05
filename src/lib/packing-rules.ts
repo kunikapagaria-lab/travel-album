@@ -1,7 +1,7 @@
-import type { PackingItemView, PackingList } from '../../shared/schema/packing-api'
-import { MAX_PASTE_ITEMS } from '../../shared/schema/packing-api'
-import { CAPS } from '../../shared/primitives'
-import { LIMITS } from '../../shared/limits'
+import type { PackingItemView, PackingList } from '../../shared/schema/packing-api.js'
+import { MAX_PASTE_ITEMS } from '../../shared/schema/packing-api.js'
+import { CAPS } from '../../shared/primitives.js'
+import { LIMITS } from '../../shared/limits.js'
 
 /**
  * Pure packing screen rules (spec 0013): grouping, section order, the count
@@ -90,15 +90,20 @@ export interface PasteResult {
 /** A leading bullet (`-`, `*`, `•`) and an optional checkbox (`[ ]`, `[x]`). */
 const BULLET = /^\s*(?:(?:[-*]\s+|•\s*))?(?:\[[ xX]?\]\s*)?/
 
+/** One text per non empty line of a paste, bullets and checkboxes stripped, trimmed. Shared with the to do list (spec 0014). */
+export function pasteLines(raw: string): string[] {
+  return raw
+    .split(/\r?\n/)
+    .map((l) => l.replace(BULLET, '').trim())
+    .filter((l) => l.length > 0)
+}
+
 /**
  * Turns pasted text into items (AC-8). Nothing is added when a line is too
  * long, there are too many lines, or the list would pass its limit.
  */
 export function parsePaste(raw: string, room: number): PasteResult {
-  const lines = raw
-    .split(/\r?\n/)
-    .map((l) => l.replace(BULLET, '').trim())
-    .filter((l) => l.length > 0)
+  const lines = pasteLines(raw)
   if (lines.length === 0) return { lines, problem: null }
   const long = lines.find((l) => l.length > CAPS.listText)
   if (long) return { lines, problem: `This line is over ${CAPS.listText} characters: "${long.slice(0, 40)}…"` }

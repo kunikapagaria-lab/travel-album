@@ -21,6 +21,30 @@ export const DEVICE_SAVE_FAILED = "Couldn't save the photo on this device"
 const MAX_SIDE = 2560
 const QUALITY = 0.85
 
+/** Draws a decoded photo at most `maxSide` px on its longest side and encodes it as JPEG. The caller closes the bitmap. */
+export async function encodeJpeg(
+  bitmap: ImageBitmap,
+  maxSide: number,
+  quality: number,
+): Promise<{ blob: Blob; width: number; height: number }> {
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
+  const width = Math.max(1, Math.round(bitmap.width * scale))
+  const height = Math.max(1, Math.round(bitmap.height * scale))
+  if (typeof OffscreenCanvas !== 'undefined') {
+    const canvas = new OffscreenCanvas(width, height)
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, width, height)
+    return { blob: await canvas.convertToBlob({ type: 'image/jpeg', quality }), width, height }
+  }
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, width, height)
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((x) => (x ? resolve(x) : reject(new Error('encode failed'))), 'image/jpeg', quality),
+  )
+  return { blob, width, height }
+}
+
 /** Shrinks a picked photo to at most 2560px on its longest side, as JPEG (AC-5). */
 export async function resizePhoto(file: Blob): Promise<Blob> {
   let bitmap: ImageBitmap
@@ -29,22 +53,8 @@ export async function resizePhoto(file: Blob): Promise<Blob> {
   } catch {
     throw new DeviceStorageError("That file isn't a photo this browser can open")
   }
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
-  const w = Math.max(1, Math.round(bitmap.width * scale))
-  const h = Math.max(1, Math.round(bitmap.height * scale))
   try {
-    if (typeof OffscreenCanvas !== 'undefined') {
-      const canvas = new OffscreenCanvas(w, h)
-      canvas.getContext('2d')!.drawImage(bitmap, 0, 0, w, h)
-      return await canvas.convertToBlob({ type: 'image/jpeg', quality: QUALITY })
-    }
-    const canvas = document.createElement('canvas')
-    canvas.width = w
-    canvas.height = h
-    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, w, h)
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode failed'))), 'image/jpeg', QUALITY),
-    )
+    return (await encodeJpeg(bitmap, MAX_SIDE, QUALITY)).blob
   } finally {
     bitmap.close()
   }
@@ -52,7 +62,7 @@ export async function resizePhoto(file: Blob): Promise<Blob> {
 
 let persistAsked = false
 /** Asks the browser to keep this storage, once, when the first personal photo is saved. */
-function askPersist() {
+export function askPersist() {
   if (persistAsked) return
   persistAsked = true
   void navigator.storage?.persist?.().catch(() => undefined)
@@ -73,10 +83,12 @@ const now = () => new Date().toISOString()
 export async function saveDeviceCover(userId: string, tripId: string, file: Blob): Promise<void> {
   const blob = await resizePhoto(file)
   await write(() => deviceDb().deviceCovers.put({ userId, tripId, blob, updatedAt: now() }))
+  await clearAlbumCover(userId, tripId)
 }
 
 export async function removeDeviceCover(userId: string, tripId: string): Promise<void> {
   await deviceDb().deviceCovers.delete([userId, tripId] as never)
+  await clearAlbumCover(userId, tripId)
 }
 
 export async function saveOpeningBackground(userId: string, file: Blob): Promise<void> {
@@ -151,4 +163,13 @@ export function useOpeningBackgroundUrl(): string | null {
     userId ? async () => (await deviceDb().deviceSettings.get([userId, 'openingBackground'] as never))?.blob : null,
     [userId],
   )
+}
+
+/** Your own trip cover and the album cover are one slot (spec 0016, AC-20): setting or removing one by hand clears the album's choice. */
+async function clearAlbumCover(userId: string, tripId: string): Promise<void> {
+  try {
+    await deviceDb().albums.update([userId, tripId] as never, { coverPhotoId: null })
+  } catch {
+    // No album yet, or storage unavailable: nothing to clear.
+  }
 }

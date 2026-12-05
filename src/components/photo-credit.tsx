@@ -8,8 +8,8 @@ import { cn } from '@/lib/utils'
  */
 export function PhotoCredit({
   credit,
-  homeUrl = UNSPLASH_HOME,
-  source = 'Unsplash',
+  homeUrl,
+  source,
   className,
 }: {
   credit: CoverPhoto['credit'] | null | undefined
@@ -18,6 +18,9 @@ export function PhotoCredit({
   className?: string
 }) {
   if (!credit) return null
+  const wikimedia = credit.photoUrl.startsWith('https://commons.wikimedia.org/')
+  const sourceName = source ?? (wikimedia ? 'Wikimedia Commons' : 'Unsplash')
+  const sourceUrl = homeUrl ?? (wikimedia ? 'https://commons.wikimedia.org/' : UNSPLASH_HOME)
   const link = 'underline decoration-on-cover/50 underline-offset-2 hover:decoration-on-cover rounded-sm'
   return (
     <p
@@ -31,8 +34,8 @@ export function PhotoCredit({
         {credit.name}
       </a>{' '}
       on{' '}
-      <a href={homeUrl} target="_blank" rel="noopener noreferrer" className={link}>
-        {source}
+      <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className={link}>
+        {sourceName}
       </a>
     </p>
   )

@@ -14,12 +14,12 @@ import {
   Coffee,
   Compass,
   Drama,
-  Ellipsis,
   FileText,
   Flag,
   Flower2,
   Footprints,
   Hotel,
+  Images,
   Landmark,
   type LucideIcon,
   Mountain,
@@ -39,6 +39,7 @@ import {
   Trees,
   User,
   UtensilsCrossed,
+  Wallet,
   Wine,
 } from 'lucide-react'
 import type { BookingType } from '../../shared/schema/booking'
@@ -102,13 +103,14 @@ export const CONTACT_ICONS: Record<ContactRole, LucideIcon> = {
   other: User,
 }
 
-/** The trip pill bar. */
+/** The six trip tabs, in the pill bar and the sidebar (spec 0018). */
 export const NAV_ICONS = {
   today: Sun,
   plan: CalendarDays,
   tickets: Ticket,
-  packing: Backpack,
-  more: Ellipsis,
+  prep: Backpack,
+  money: Wallet,
+  album: Images,
 } as const satisfies Record<string, LucideIcon>
 
 /** Shown for any unknown key, instead of failing. */

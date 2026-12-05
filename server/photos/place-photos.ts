@@ -105,3 +105,23 @@ export function checkPickPlace(pick: CoverPhotoPick, destinations: readonly stri
     })
   }
 }
+
+/**
+ * A place photo to start a trip on when nobody picked one: the top photo of the
+ * first destination that has any. Null with no destinations, no Unsplash key,
+ * or an Unsplash problem; a trip never waits on, or fails for, a photo.
+ */
+export async function defaultCoverPhoto(destinations: readonly string[]): Promise<CoverPhoto | null> {
+  for (const place of destinations) {
+    try {
+      const refs = await placePhotoRefs(place)
+      const top = refs?.[0]
+      if (!top) continue
+      const photo = await resolveCoverPhoto({ place, photoId: top.photoId })
+      if (photo) return photo
+    } catch (e) {
+      log('default cover failed', { place: placeKey(place), error: e instanceof Error ? e.message : 'unknown' })
+    }
+  }
+  return null
+}

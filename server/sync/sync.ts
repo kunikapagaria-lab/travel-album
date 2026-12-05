@@ -3,7 +3,9 @@ import { listBookings } from '../bookings/bookings.js'
 import { listContacts } from '../contacts/contacts.js'
 import { ApiError } from '../errors.js'
 import { listItems } from '../items/items.js'
+import { listMoney } from '../money/money.js'
 import { listPacking } from '../packing/packing.js'
+import { listTodos } from '../todos/todos.js'
 import { listMyTrips } from '../membership.js'
 import { revOf } from '../trips/rev.js'
 import { cardsOf, viewOf } from '../trips/trips.js'
@@ -33,14 +35,16 @@ export async function syncTrips(userId: string, input: SyncInput): Promise<SyncR
 /** Everything the phone saves for one trip, with the same per caller projection as the read endpoints. */
 async function fullTrip(trip: TripDoc, userId: string): Promise<SyncedTrip | null> {
   try {
-    const [view, items, bookings, contacts, packing] = await Promise.all([
+    const [view, items, bookings, contacts, packing, todos, money] = await Promise.all([
       viewOf(trip, userId),
       listItems(trip._id, userId),
       listBookings(trip._id, userId),
       listContacts(trip._id, userId),
       listPacking(trip._id, userId),
+      listTodos(trip._id, userId),
+      listMoney(trip._id, userId),
     ])
-    return { trip: view, items, bookings, contacts, packing, rev: revOf(trip) }
+    return { trip: view, items, bookings, contacts, packing, todos, money, rev: revOf(trip) }
   } catch (e) {
     // Removed or deleted between the reads: leave it out now; the next sync lists it in `gone`.
     if (e instanceof ApiError && (e.code === 'forbidden' || e.code === 'not_found')) return null

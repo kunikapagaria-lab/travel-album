@@ -18,11 +18,6 @@ export function withDraft(places: readonly string[], draft: string, max: number)
   return [...places, text]
 }
 
-/** Typed name matches: spaces at the ends and letter case ignored (AC-12). */
-export function nameMatches(typed: string, name: string): boolean {
-  return typed.trim().toLowerCase() === name.trim().toLowerCase()
-}
-
 /** The text that goes with the link in the share sheet (AC-7). */
 export const shareText = (tripName: string) => `Join our trip ${tripName} on Trip Album`
 

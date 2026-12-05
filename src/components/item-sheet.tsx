@@ -1,4 +1,4 @@
-import { Plus, Trash2, TriangleAlert, X } from 'lucide-react'
+import { Trash2, TriangleAlert, X } from 'lucide-react'
 import * as React from 'react'
 import { FormMessage } from '@/components/auth-layout'
 import { TimeField } from '@/components/date-field'
@@ -8,19 +8,13 @@ import { ResponsiveSheet } from '@/components/responsive-sheet'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiRequestError } from '@/lib/api'
-import { CATEGORY_ICON_KEYS, CATEGORY_ICONS, categoryIcon, type CategoryIconKey } from '@/lib/icons'
 import { checkItemForm, sheetFieldErrors, type ItemFormValues } from '@/lib/plan'
 import { errorText } from '@/lib/trips'
-import { cn } from '@/lib/utils'
 import { CAPS } from '../../shared/primitives'
-import type { Category } from '../../shared/schema/trip'
-
-const NONE = '__none'
-const NEW = '__new'
 
 export interface DayOption {
   day: string
@@ -35,25 +29,23 @@ type ItemSheetProps = {
   /** The values when the sheet opened. Edits send only what changed from these. */
   initial: ItemFormValues
   days: readonly DayOption[]
-  categories: readonly Category[]
   currency: string
-  online: boolean
   /** Saves the item. Throws the API error on failure. */
   onSave: (values: ItemFormValues) => Promise<void>
   /** After "Someone deleted this item": create a new item from these values (AC-14). */
   onSaveAsNew: (values: ItemFormValues) => Promise<void>
   onDelete?: () => void
-  /** Adds a category for the whole trip and returns it (AC-9). */
-  onAddCategory: (name: string, icon: CategoryIconKey) => Promise<Category>
+  /** The Photos row of a saved item (spec 0016, AC-21). */
+  photos?: React.ReactNode
 }
 
 /**
  * Add or edit one itinerary item (spec 0006, AC-3, AC-4, AC-9, AC-12, AC-14).
- * Only the title is required. Fields marked with the globe appear on the
+ * Only the title is required; the day is the one you added it from. Fields marked with the globe appear on the
  * shared itinerary later.
  */
 export function ItemSheet(props: ItemSheetProps) {
-  const { open, onOpenChange, mode, initial, days, categories, currency, online } = props
+  const { open, onOpenChange, mode, initial, days, currency } = props
   const formId = React.useId()
   const titleRef = React.useRef<HTMLInputElement>(null)
   const [values, setValues] = React.useState(initial)
@@ -61,7 +53,6 @@ export function ItemSheet(props: ItemSheetProps) {
   const [formError, setFormError] = React.useState<string | null>(null)
   const [saving, setSaving] = React.useState(false)
   const [clash, setClash] = React.useState(false)
-  const [addingCategory, setAddingCategory] = React.useState(false)
 
   // Start fresh every time the sheet opens.
   const [wasOpen, setWasOpen] = React.useState(open)
@@ -73,7 +64,6 @@ export function ItemSheet(props: ItemSheetProps) {
       setFormError(null)
       setSaving(false)
       setClash(false)
-      setAddingCategory(false)
     }
   }
 
@@ -188,78 +178,6 @@ export function ItemSheet(props: ItemSheetProps) {
             value={values.title}
             onChange={(e) => set('title', e.target.value)}
           />
-        </Field>
-
-        {addingCategory ? (
-          <NewCategory
-            online={online}
-            onCancel={() => setAddingCategory(false)}
-            onAdd={async (name, icon) => {
-              const cat = await props.onAddCategory(name, icon)
-              set('categoryId', cat.id)
-              setAddingCategory(false)
-            }}
-          />
-        ) : (
-          <Field label="Category" error={errors.categoryId}>
-            <Select
-              value={values.categoryId || NONE}
-              onValueChange={(v) => (v === NEW ? setAddingCategory(true) : set('categoryId', v === NONE ? '' : v))}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>No category</SelectItem>
-                {categories.map((c) => {
-                  const Icon = categoryIcon(c.icon)
-                  return (
-                    <SelectItem key={c.id} value={c.id}>
-                      <Icon className="size-5" strokeWidth={1.5} aria-hidden />
-                      {c.name}
-                    </SelectItem>
-                  )
-                })}
-                <SelectSeparator />
-                <SelectItem value={NEW}>
-                  <Plus className="size-5" aria-hidden />
-                  New category
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
-        )}
-
-        <Field label="Day" error={errors.startDay}>
-          <Select
-            value={values.startDay || NONE}
-            onValueChange={(v) => {
-              const day = v === NONE ? '' : v
-              setValues((old) => ({
-                ...old,
-                startDay: day,
-                // Keep the last day after the first one.
-                endDay: old.endDay && day && old.endDay > day ? old.endDay : '',
-                multiDay: day ? old.multiDay : false,
-                startTime: day ? old.startTime : '',
-                endTime: day ? old.endTime : '',
-              }))
-              setErrors((old) => ({ ...old, startDay: '', endDay: '', startTime: '', endTime: '' }))
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {days.map((d) => (
-                <SelectItem key={d.day} value={d.day}>
-                  {d.label}
-                </SelectItem>
-              ))}
-              <SelectSeparator />
-              <SelectItem value={NONE}>Not scheduled</SelectItem>
-            </SelectContent>
-          </Select>
         </Field>
 
         {values.startDay && (
@@ -421,6 +339,7 @@ export function ItemSheet(props: ItemSheetProps) {
 
         {formError && <FormMessage>{formError}</FormMessage>}
       </form>
+      {props.photos}
     </ResponsiveSheet>
   )
 }
@@ -431,105 +350,5 @@ function LabelWithMark({ text, level = 'public' }: { text: string; level?: 'publ
       {text}
       <PublicMark level={level} />
     </span>
-  )
-}
-
-/** Inline form for a new trip category: a name and an icon (AC-9). */
-function NewCategory({
-  onCancel,
-  onAdd,
-}: {
-  online: boolean
-  onCancel: () => void
-  onAdd: (name: string, icon: CategoryIconKey) => Promise<void>
-}) {
-  const [name, setName] = React.useState('')
-  const [icon, setIcon] = React.useState<CategoryIconKey>('other')
-  const [error, setError] = React.useState<string | null>(null)
-  const [saving, setSaving] = React.useState(false)
-  const radioName = React.useId()
-  const nameRef = React.useRef<HTMLInputElement>(null)
-  React.useEffect(() => nameRef.current?.focus(), [])
-
-  const add = async () => {
-    if (!name.trim()) {
-      setError('Give the category a name')
-      nameRef.current?.focus()
-      return
-    }
-    setSaving(true)
-    setError(null)
-    try {
-      await onAdd(name.trim(), icon)
-    } catch (e) {
-      setError(e instanceof ApiRequestError && e.fields?.name ? e.fields.name : errorText(e))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-4 rounded-lg border border-input p-4">
-      <p className="text-heading">New category</p>
-      <Field label="Name" error={error ?? undefined}>
-        <Input
-          ref={nameRef}
-          autoComplete="off"
-          maxLength={CAPS.categoryName}
-          placeholder="Nightlife"
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value)
-            setError(null)
-          }}
-          onKeyDown={(e) => {
-            // Enter adds the category instead of submitting the item form.
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              void add()
-            }
-          }}
-        />
-      </Field>
-      <fieldset>
-        <legend className="pb-2 text-body font-medium">Icon</legend>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-1">
-          {CATEGORY_ICON_KEYS.map((key) => {
-            const Icon = CATEGORY_ICONS[key]
-            return (
-              <label key={key} className="press grid cursor-pointer place-items-center py-1">
-                <input
-                  type="radio"
-                  name={radioName}
-                  value={key}
-                  aria-label={key}
-                  checked={icon === key}
-                  onChange={() => setIcon(key)}
-                  className="peer sr-only"
-                />
-                <span
-                  aria-hidden
-                  className={cn(
-                    'grid size-11 place-items-center rounded-full bg-muted text-foreground transition-colors duration-(--duration-fast)',
-                    'peer-checked:bg-primary peer-checked:text-primary-foreground',
-                    'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring',
-                  )}
-                >
-                  <Icon className="size-5" strokeWidth={1.5} />
-                </span>
-              </label>
-            )
-          })}
-        </div>
-      </fieldset>
-      <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={onCancel} disabled={saving}>
-          Cancel
-        </Button>
-        <Button onClick={() => void add()} loading={saving}>
-          Add category
-        </Button>
-      </div>
-    </div>
   )
 }

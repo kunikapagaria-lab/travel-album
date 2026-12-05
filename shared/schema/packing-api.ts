@@ -50,9 +50,15 @@ export const untickPackingInput = z.object({ list: packingList })
 export type UntickPackingInput = z.input<typeof untickPackingInput>
 
 /** An item as its reader sees it: `_id` as `id`, `list` instead of `ownerId`, no `tripId`. */
-export type PackingItemView = Omit<PackingItemDoc, '_id' | 'tripId' | 'ownerId'> & { id: string; list: PackingList }
+export type PackingItemView = Omit<PackingItemDoc, '_id' | 'tripId' | 'ownerId'> & {
+  id: string
+  list: PackingList
+  /** The saved name of the person who ticked it when they have since left the trip (AC-3). Trip views never carry former members, so it comes with the item. */
+  packedByName?: string
+}
 
-export function toPackingView(doc: PackingItemDoc): PackingItemView {
+export function toPackingView(doc: PackingItemDoc, formerNames?: ReadonlyMap<string, string>): PackingItemView {
   const { _id, tripId: _trip, ownerId, ...rest } = doc
-  return { id: _id, list: ownerId === null ? 'shared' : 'mine', ...rest }
+  const former = doc.packedBy ? formerNames?.get(doc.packedBy) : undefined
+  return { id: _id, list: ownerId === null ? 'shared' : 'mine', ...rest, ...(former ? { packedByName: former } : {}) }
 }

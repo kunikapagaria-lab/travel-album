@@ -175,6 +175,14 @@ Textarea is the one control that is not a pill.
 - **Light:** cards get `shadow-card` (very soft); floating things get `shadow-float`.
 - **Focus:** `focus-visible` only, a 2px `--ring` outline with a 2px offset, everywhere. Inside `.on-cover` the ring is cream.
 
+## Glass
+
+Every surface is glass (spec 0018 follow up). The page background is a soft mesh of teal, dusk blue and warm glow (`body::before` in `src/index.css`). `--card`, `--popover` and `--muted` are see through colours, and `.bg-card` and `.bg-popover` blur what is behind them (`blur(20px) saturate(1.5)`). Cards are lightly tinted, menus, sheets, dialogs and the sidebar are more solid so text stays readable. Sticky bars use `bg-background/60 backdrop-blur-xl`. The contrast numbers above were measured on solid surfaces and need a re check on glass.
+
+Boxes (`bg-card` with `rounded-lg` or `rounded-xl`) share one look: a 1px border, `--radius-md` corners and no shadow.
+
+There is no accent colour. `--primary` is plain ink and filled primary surfaces are clear glass; the page glows are grey.
+
 ## Theme switching
 
 - Preference `'system' | 'light' | 'dark'`, stored per device in `localStorage['theme']` (missing or unreadable means system). It never leaves the device.

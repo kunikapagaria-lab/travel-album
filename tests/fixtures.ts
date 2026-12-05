@@ -1,5 +1,5 @@
 import { v7 as uuidv7 } from 'uuid'
-import type { BookingDoc, ContactDoc, ItemDoc, TripDoc } from '../shared/schema/index.js'
+import type { BookingDoc, ContactDoc, ItemDoc, ExpenseDoc, PackingItemDoc, SettlementDoc, TodoDoc, TripDoc } from '../shared/schema/index.js'
 
 /** User IDs look like Better Auth's: an ObjectId as a 24 character hex string (spec 0004). */
 export const OWNER = '665f1c2a9b3e4d5f6a7b8c01'
@@ -89,6 +89,70 @@ export function makeContact(trip: TripDoc, over: Partial<ContactDoc> = {}): Cont
     hasWhatsApp: true,
     notes: '',
     link: null,
+    ...stamps,
+    ...over,
+  }
+}
+
+export function makePacking(trip: TripDoc, over: Partial<PackingItemDoc> = {}): PackingItemDoc {
+  return {
+    _id: uuidv7(),
+    tripId: trip._id,
+    ownerId: null,
+    text: 'Speaker',
+    section: null,
+    assigneeId: null,
+    packed: false,
+    packedBy: null,
+    sortKey: 'a0',
+    ...stamps,
+    ...over,
+  }
+}
+
+export function makeTodo(trip: TripDoc, over: Partial<TodoDoc> = {}): TodoDoc {
+  return {
+    _id: uuidv7(),
+    tripId: trip._id,
+    ownerId: null,
+    text: 'Book the cab',
+    assigneeId: null,
+    done: false,
+    doneBy: null,
+    sortKey: 'a0',
+    ...stamps,
+    ...over,
+  }
+}
+
+export function makeExpense(trip: TripDoc, over: Partial<ExpenseDoc> = {}): ExpenseDoc {
+  return {
+    _id: uuidv7(),
+    tripId: trip._id,
+    title: 'Dinner',
+    amount: '100.00',
+    category: 'food',
+    paidBy: OWNER,
+    day: trip.startDay,
+    notes: '',
+    splitMode: 'equal',
+    shares: [
+      { userId: OWNER, amount: '50.00' },
+      { userId: EDITOR, amount: '50.00' },
+    ],
+    ...stamps,
+    ...over,
+  }
+}
+
+export function makeSettlement(trip: TripDoc, over: Partial<SettlementDoc> = {}): SettlementDoc {
+  return {
+    _id: uuidv7(),
+    tripId: trip._id,
+    fromUserId: EDITOR,
+    toUserId: OWNER,
+    amount: '10.00',
+    settledAt: stamps.createdAt,
     ...stamps,
     ...over,
   }

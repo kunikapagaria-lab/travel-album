@@ -1,7 +1,7 @@
 # 0011. Install and offline use
 
 **Date**: 2026-12-01
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

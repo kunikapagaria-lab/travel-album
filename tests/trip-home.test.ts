@@ -6,8 +6,7 @@ import {
   focusIndex,
   gridOrder,
   openingHeadline,
-  openingList,
-  recentPlaces,
+  matchesTrip,
   stageBadge,
 } from '../src/lib/trip-home.js'
 
@@ -41,22 +40,6 @@ describe('opening headline (spec 0008, AC-2)', () => {
   })
 })
 
-describe('opening list (AC-3)', () => {
-  it('live first, upcoming by start, then past latest first; 5 shown and the rest counted', () => {
-    const cards = [
-      card('Past A', 'completed', '2026-01-01'),
-      card('Past B', 'completed', '2026-06-01'),
-      card('Later', 'planning', '2027-03-01'),
-      card('Live', 'live', '2026-11-30', '2026-12-04'),
-      card('Soon', 'planning', '2026-12-20'),
-      card('Past C', 'completed', '2025-01-01'),
-    ]
-    const { shown, more } = openingList(cards)
-    expect(shown.map((c) => c.name)).toEqual(['Live', 'Soon', 'Later', 'Past B', 'Past A'])
-    expect(more).toBe(1)
-  })
-})
-
 describe('carousel and grid (AC-6, AC-8)', () => {
   const cards = [card('B', 'completed', '2026-06-01'), card('D', 'planning', '2027-01-01'), card('A', 'completed', '2026-01-01'), card('C', 'planning', '2026-12-20')]
   it('carousel runs oldest to newest and opens on the next upcoming trip', () => {
@@ -79,16 +62,6 @@ describe('carousel and grid (AC-6, AC-8)', () => {
   })
 })
 
-describe('recent places (AC-15)', () => {
-  it('distinct places, newest trip first, case ignored, at most 8', () => {
-    const cards = [
-      card('Old', 'completed', '2025-01-01', '2025-01-02', ['Goa, India', 'kerala, india']),
-      card('New', 'planning', '2027-01-01', '2027-01-02', ['Kerala, India', 'France']),
-    ]
-    expect(recentPlaces(cards)).toEqual(['Kerala, India', 'France', 'Goa, India'])
-  })
-})
-
 describe('photo helpers (spec 0008)', () => {
   it('placeKey ignores case and spacing', () => {
     expect(placeKey('  Kerala,   INDIA ')).toBe('kerala, india')
@@ -99,5 +72,22 @@ describe('photo helpers (spec 0008)', () => {
     expect(url.searchParams.get('h')).toBe('1200')
     expect(url.searchParams.get('ixid')).toBe('a')
     expect(url.searchParams.get('fit')).toBe('crop')
+  })
+})
+
+describe('matchesTrip (search as you type)', () => {
+  const t = { name: 'Himachal Road Trip', destinations: ['Manali, Himachal Pradesh', 'Kasol'] }
+  it('matches parts of words in any case', () => {
+    expect(matchesTrip(t, 'him')).toBe(true)
+    expect(matchesTrip(t, 'ROAD')).toBe(true)
+    expect(matchesTrip(t, 'asol')).toBe(true)
+  })
+  it('needs every typed word, in the name or a place', () => {
+    expect(matchesTrip(t, 'road man')).toBe(true)
+    expect(matchesTrip(t, 'road goa')).toBe(false)
+  })
+  it('matches everything when empty', () => {
+    expect(matchesTrip(t, '')).toBe(true)
+    expect(matchesTrip(t, '   ')).toBe(true)
   })
 })

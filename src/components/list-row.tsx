@@ -27,8 +27,8 @@ export function ListRow({ icon, leading, title, meta, trailing, asChild, classNa
       {icon && <IconCircle icon={icon} />}
       {leading}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-body font-medium">{title}</span>
-        {meta && <span className="truncate text-body-sm text-muted-foreground">{meta}</span>}
+        <span className="text-body font-medium break-words">{title}</span>
+        {meta && <span className="text-body-sm break-words text-muted-foreground">{meta}</span>}
       </span>
       {trailing && <span className="flex shrink-0 items-center gap-2 text-muted-foreground">{trailing}</span>}
     </>
