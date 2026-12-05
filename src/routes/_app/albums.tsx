@@ -5,7 +5,6 @@ import * as React from 'react'
 import { AlbumsWheel } from '@/components/albums-wheel'
 import { EmptyState } from '@/components/empty-state'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { refreshAlbum, useAlbums } from '@/lib/album'
 import { tripsQuery } from '@/lib/trips'
 
@@ -49,9 +48,7 @@ function AlbumsPage() {
       </div>
       <h1 className="sr-only">Albums</h1>
       {!albums.ready ? (
-        <div role="status" aria-label="Loading your albums" className="flex flex-col gap-3 pt-6">
-          <Skeleton className="h-24 rounded-xl" />
-        </div>
+        <div role="status" aria-label="Loading your albums" />
       ) : albums.failed ? (
         <p role="alert" className="mt-6 rounded-xl bg-card px-4 py-3 text-body shadow-card">This browser can't keep photos on this device</p>
       ) : (

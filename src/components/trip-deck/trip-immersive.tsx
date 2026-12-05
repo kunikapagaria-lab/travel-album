@@ -1,10 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { TripBackdrop, TripHero } from '@/components/trip-deck/trip-hero'
+import { preloadTripPhotos } from '@/lib/album'
 import { bookingsQuery } from '@/lib/bookings'
+import { coverTransitionName } from '@/lib/cover-image'
+import { useUserId } from '@/lib/device-db'
 import { itemsQuery } from '@/lib/items'
 import { tripQuery } from '@/lib/trips'
 import type { TripCard } from '../../../shared/schema/trip-api'
@@ -13,6 +16,8 @@ const OPEN = { duration: 560, easing: 'cubic-bezier(.22,1,.36,1)' }
 const CLOSE_MS = 380
 const OUT = { duration: 300, easing: 'ease-in', fill: 'forwards' as const }
 const DELAYS = [200, 260, 320, 380]
+/** The longest the picture waits for the page behind it to be ready. */
+const READY_WAIT_MS = 1500
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -50,23 +55,39 @@ export function TripImmersive({ card, origin, onClosed }: { card: TripCard; orig
   const back = React.useRef<HTMLButtonElement>(null)
   const heading = React.useRef<HTMLDivElement>(null)
   const closing = React.useRef(false)
+  const router = useRouter()
+  const userId = useUserId()
+  const ready = React.useRef<Promise<unknown>>(Promise.resolve())
   const blocks = () => Array.from(heading.current?.children ?? []) as HTMLElement[]
 
-  const arrive = React.useCallback(() => {
+  const to = card.stage === 'completed' ? ('/trips/$tripId/album' as const) : ('/trips/$tripId/plan' as const)
+
+  // Swaps in the real page only once its code and data are here, as a crossfade, so nothing blinks.
+  const arrive = React.useCallback(async () => {
+    await Promise.race([ready.current, new Promise((done) => window.setTimeout(done, READY_WAIT_MS))])
     if (closing.current) return
-    const params = { tripId: card.id }
-    void navigate({ to: card.stage === 'completed' ? '/trips/$tripId/album' : '/trips/$tripId/plan', params })
-  }, [card.id, card.stage, navigate])
+    void navigate({ to, params: { tripId: card.id }, viewTransition: !calm() })
+  }, [card.id, to, navigate])
+
+  // Fetched while the picture flies: the page's code, the trip, and what it shows first.
+  // A layout effect, declared first, so it has started before the flight below asks for it.
+  React.useLayoutEffect(() => {
+    ready.current = Promise.allSettled([
+      router.preloadRoute({ to, params: { tripId: card.id } }),
+      queryClient.ensureQueryData(tripQuery(card.id)),
+      card.stage === 'completed'
+        ? userId
+          ? preloadTripPhotos(userId, card.id)
+          : Promise.resolve()
+        : Promise.all([queryClient.ensureQueryData(itemsQuery(card.id)), queryClient.ensureQueryData(bookingsQuery(card.id))]),
+    ])
+  }, [card.id, card.stage, to, userId, router, queryClient])
 
   React.useLayoutEffect(() => {
     const node = dialog.current!
     if (!node.open) node.showModal()
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    // Get the trip page's data on its way, so it is ready when the picture lands.
-    void queryClient.prefetchQuery(tripQuery(card.id))
-    void queryClient.prefetchQuery(itemsQuery(card.id))
-    void queryClient.prefetchQuery(bookingsQuery(card.id))
     const running: Animation[] = []
     const ends = flight(origin, hero.current)
     let live = true
@@ -81,17 +102,19 @@ export function TripImmersive({ card, origin, onClosed }: { card: TripCard; orig
       })
       // The words finish last; hand over to the page once they have.
       void Promise.all(running.map((a) => a.finished)).then(
-        () => live && arrive(),
+        () => {
+          if (live) void arrive()
+        },
         () => undefined,
       )
-    } else arrive()
+    } else void arrive()
     return () => {
       live = false
       running.forEach((a) => a.cancel())
       document.body.style.overflow = overflow
       if (node.open) node.close()
     }
-  }, [origin, card.id, queryClient, arrive])
+  }, [origin, arrive])
 
   /** Flies the picture back to the card, measured now, then closes. */
   const close = async () => {
@@ -123,7 +146,7 @@ export function TripImmersive({ card, origin, onClosed }: { card: TripCard; orig
     >
       <TripBackdrop ref={background} trip={card} />
       <div className="immersive-scroll">
-        <TripHero trip={card} heroRef={hero} frameRef={frame} headingRef={heading} titleAs="h2" />
+        <TripHero trip={card} heroRef={hero} frameRef={frame} headingRef={heading} titleAs="h2" viewTransitionName={coverTransitionName(card.id)} />
       </div>
       <button ref={back} type="button" className="immersive-back" aria-label="Back" onClick={() => void close()}>
         <ArrowLeft aria-hidden className="size-5" />

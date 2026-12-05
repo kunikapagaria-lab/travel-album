@@ -31,6 +31,13 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
   const barRef = React.useRef<HTMLDivElement>(null)
   const [highlight, setHighlight] = React.useState<{ left: number; width: number } | null>(null)
   const locationKey = useRouterState({ select: (s) => s.location.href })
+  // The highlight appears in place the first time and only slides after that.
+  const [slides, setSlides] = React.useState(false)
+  React.useEffect(() => {
+    if (!highlight || slides) return
+    const frame = requestAnimationFrame(() => setSlides(true))
+    return () => cancelAnimationFrame(frame)
+  }, [highlight, slides])
 
   // Measure the active item against the bar after every navigation and on resize.
   React.useLayoutEffect(() => {
@@ -67,7 +74,7 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
           aria-hidden
           className={cn(
             'absolute top-1.5 bottom-1.5 left-0 rounded-full border border-foreground/20 bg-foreground/15 shadow-float backdrop-blur-xl backdrop-saturate-150',
-            'transition-[transform,width] duration-(--duration-base) ease-out',
+            slides && 'transition-[transform,width] duration-(--duration-base) ease-out',
             !highlight && 'opacity-0',
           )}
           style={highlight ? { width: highlight.width, transform: `translateX(${highlight.left}px)` } : undefined}

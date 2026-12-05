@@ -61,12 +61,14 @@ type ThumbProps = {
   rootRef?: (el: HTMLElement | null) => void
   style?: React.CSSProperties
   dragging?: boolean
+  /** Near the top of the grid: draw the picture at once, without waiting to be seen. */
+  eager?: boolean
 }
 
 /** One square thumbnail. Its image link exists only while the tile is within 600px of the screen. */
-export function Thumb({ photo, label, selecting, selected, onPress, onLongPress, sortProps, rootRef, style, dragging }: ThumbProps) {
+export function Thumb({ photo, label, selecting, selected, onPress, onLongPress, sortProps, rootRef, style, dragging, eager = false }: ThumbProps) {
   const ref = React.useRef<HTMLButtonElement | null>(null)
-  const [near, setNear] = React.useState(false)
+  const [near, setNear] = React.useState(eager)
   const url = useBlobUrl(photo.thumb, near)
   const timer = React.useRef<number | undefined>(undefined)
   const fired = React.useRef(false)
@@ -116,7 +118,7 @@ export function Thumb({ photo, label, selecting, selected, onPress, onLongPress,
         dragging && 'z-10 shadow-float',
       )}
     >
-      {url && <img src={url} alt="" draggable={false} className="size-full object-cover" />}
+      {url && <img src={url} alt="" draggable={false} className="size-full animate-in object-cover duration-300 fade-in-0" />}
       {photo.favorite && (
         <span className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-scrim/60 text-on-cover">
           <Heart className="size-3.5 fill-current" aria-hidden />
@@ -156,6 +158,9 @@ function SortableThumb(props: Omit<ThumbProps, 'sortProps' | 'rootRef' | 'style'
   )
 }
 
+/** About as many thumbnails as fill a phone screen. */
+const FIRST_SCREEN = 18
+
 const GRID = 'grid grid-cols-3 gap-1 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'
 
 type GridProps = {
@@ -191,6 +196,7 @@ export function PhotoGrid({ photos, dayName, offset, total, selecting, selected,
     <Tag
       key={p.id}
       photo={p}
+      eager={offset + i < FIRST_SCREEN}
       label={photoLabel(p, offset + i, total, dayName)}
       selecting={selecting}
       selected={selected.has(p.id)}

@@ -350,8 +350,11 @@ export async function removeAllForUser(userId: string): Promise<void> {
 }
 
 /** Reads from the database and follows every change; `ready` is false until the first answer, `failed` when storage is unavailable. */
-export function useDeviceLive<T>(read: (() => Promise<T>) | null, deps: readonly unknown[], empty: T) {
-  const [state, setState] = React.useState<{ data: T; ready: boolean; failed: boolean }>({ data: empty, ready: false, failed: false })
+export function useDeviceLive<T>(read: (() => Promise<T>) | null, deps: readonly unknown[], empty: T, known?: T) {
+  // `known` is the last answer seen, so a screen already visited or preloaded draws at once.
+  const [state, setState] = React.useState<{ data: T; ready: boolean; failed: boolean }>(
+    known === undefined ? { data: empty, ready: false, failed: false } : { data: known, ready: true, failed: false },
+  )
   React.useEffect(() => {
     if (!read) {
       setState({ data: empty, ready: false, failed: false })
@@ -368,18 +371,46 @@ export function useDeviceLive<T>(read: (() => Promise<T>) | null, deps: readonly
 
 const NONE: AlbumPhoto[] = []
 
+/** The last photo list and album list read, per person (and trip). Only a head start: the live query always follows. */
+const photoCache = new Map<string, AlbumPhoto[]>()
+const albumsCache = new Map<string, Album[]>()
+const photoKey = (userId: string, tripId: string) => `${userId}/${tripId}`
+
+const readTripPhotos = async (userId: string, tripId: string) => {
+  const rows = await deviceDb().photos.where('[userId+tripId]').equals([userId, tripId]).toArray()
+  photoCache.set(photoKey(userId, tripId), rows)
+  return rows
+}
+
+/** Reads a trip's photos ahead of opening its Album, so the grid is there on the first frame. */
+export async function preloadTripPhotos(userId: string, tripId: string): Promise<void> {
+  await readTripPhotos(userId, tripId).catch(() => undefined)
+}
+
 /** Your photos of one trip, live. */
 export function useTripPhotos(userId: string | null, tripId: string) {
   return useDeviceLive(
-    userId ? () => deviceDb().photos.where('[userId+tripId]').equals([userId, tripId]).toArray() : null,
+    userId ? () => readTripPhotos(userId, tripId) : null,
     [userId, tripId],
     NONE,
+    userId ? photoCache.get(photoKey(userId, tripId)) : undefined,
   )
 }
 
 /** Every album you have on this device, live. */
 export function useAlbums(userId: string | null) {
-  return useDeviceLive<Album[]>(userId ? () => deviceDb().albums.where('userId').equals(userId).toArray() : null, [userId], [])
+  return useDeviceLive<Album[]>(
+    userId
+      ? async () => {
+          const rows = await deviceDb().albums.where('userId').equals(userId).toArray()
+          albumsCache.set(userId, rows)
+          return rows
+        }
+      : null,
+    [userId],
+    [],
+    userId ? albumsCache.get(userId) : undefined,
+  )
 }
 
 /** The album row of one trip, live. */
@@ -430,7 +461,8 @@ export function useStorageFacts(count: number, refreshKey: unknown): StorageFact
 /** A temporary link to a blob, made while `active` and released after (AC-28). */
 export function useBlobUrl(blob: Blob | null | undefined, active = true): string | null {
   const [url, setUrl] = React.useState<string | null>(null)
-  React.useEffect(() => {
+  // Before the paint, so a tile that is ready never shows empty for a frame.
+  React.useLayoutEffect(() => {
     if (!blob || !active) return setUrl(null)
     const u = URL.createObjectURL(blob)
     setUrl(u)

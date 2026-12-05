@@ -52,7 +52,7 @@ export default defineConfig({
         // Never serve index.html for /api paths, or Google sign in breaks once installed.
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}', 'scenery/*.webp', 'places/countries.json', 'places/search.json'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,webmanifest,woff2}', 'scenery/*.webp', 'places/countries.json', 'places/search.json'],
         // Inter ships every alphabet in one CSS file; precache only the latin font (spec 0003, AC-4).
         // The /dev/ui showcase chunk is never requested in production, so don't precache it either.
         globIgnores: [

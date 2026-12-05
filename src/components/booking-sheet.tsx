@@ -5,6 +5,7 @@ import { FormFiles } from '@/components/booking-files'
 import { DateField, TimeField } from '@/components/date-field'
 import { IconCircle } from '@/components/icon-circle'
 import { ResponsiveSheet } from '@/components/responsive-sheet'
+import { TicketPdfButton } from '@/components/ticket-pdf-button'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field } from '@/components/ui/field'
@@ -66,6 +67,8 @@ export function BookingSheet(props: BookingSheetProps) {
   const [saving, setSaving] = React.useState(false)
   const [clash, setClash] = React.useState(false)
   const [picked, setPicked] = React.useState<PickedFile[]>([])
+  // What reading a PDF ticket filled in, shown above the form.
+  const [ticketNote, setTicketNote] = React.useState<string | null>(null)
 
   // Start fresh every time the sheet opens.
   const [wasOpen, setWasOpen] = React.useState(open)
@@ -74,6 +77,7 @@ export function BookingSheet(props: BookingSheetProps) {
     if (open) {
       setValues(initial)
       setPicked([])
+      setTicketNote(null)
       setErrors({})
       setFormError(null)
       setSaving(false)
@@ -133,7 +137,24 @@ export function BookingSheet(props: BookingSheetProps) {
   if (!values) {
     return (
       <ResponsiveSheet open={open} onOpenChange={onOpenChange} title="Add a booking" description="What kind of booking is it?">
-        <TypeGrid onPick={(type) => setValues(newForm(type))} />
+        <div className="flex flex-col gap-5">
+          <TicketPdfButton
+            newForm={newForm}
+            year={Number(newForm('other').startDay.slice(0, 4)) || new Date().getFullYear()}
+            onFilled={(filled, file, note) => {
+              setValues(filled)
+              setPicked([file])
+              setTicketNote(note)
+            }}
+          />
+          <p className="text-center text-label text-muted-foreground">or choose a type</p>
+          <TypeGrid
+            onPick={(type) => {
+              setTicketNote(null)
+              setValues(newForm(type))
+            }}
+          />
+        </div>
       </ResponsiveSheet>
     )
   }
@@ -198,6 +219,7 @@ export function BookingSheet(props: BookingSheetProps) {
       }
     >
       <form id={formId} noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-6">
+        {ticketNote && <FormMessage tone="note">{ticketNote}</FormMessage>}
         <Field
           label="Title"
           hint={suggestedTitle ? `Leave empty for "${suggestedTitle}".` : undefined}

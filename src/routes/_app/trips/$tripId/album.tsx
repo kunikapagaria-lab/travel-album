@@ -6,7 +6,6 @@ import { AddStatus, AttachSheet, CaptionSheet, MoveSheet, PhotoGrid, useAddPhoto
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { PhotoViewer, type ViewerMeta } from '@/components/photo-viewer'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/components/ui/sonner'
 import {
   attachPhoto,
@@ -155,18 +154,8 @@ function AlbumTab() {
   const captionTarget = captionId ? byId.get(captionId) : undefined
   const dayChoices = allDays.map((d) => ({ day: d.day, label: dayHeading(d.number, d.day) }))
 
-  if (!photosState.ready && !photosState.failed) {
-    return (
-      <>
-        <h2 className="text-display-sm">Album</h2>
-        <div role="status" aria-label="Loading the album" className="grid grid-cols-3 gap-1 sm:grid-cols-4 md:grid-cols-5">
-          {Array.from({ length: 9 }, (_, i) => (
-            <Skeleton key={i} className="aspect-square rounded-md" />
-          ))}
-        </div>
-      </>
-    )
-  }
+  // The phone answers in a moment: show nothing rather than a placeholder that flashes.
+  if (!photosState.ready && !photosState.failed) return <div role="status" aria-label="Loading the album" />
 
   const empty = photos.length === 0
 

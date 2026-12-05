@@ -1,0 +1,36 @@
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
+
+/** Pages read from a ticket; the details are always near the front. */
+const MAX_PAGES = 5
+
+/**
+ * The text of a PDF, line by line, read on this device with PDF.js (spec 0019).
+ * Empty for a scanned PDF, which holds only pictures. Loaded only when used.
+ */
+export async function pdfText(file: File): Promise<string> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
+  try {
+    const doc = await task.promise
+    const lines: string[] = []
+    for (let n = 1; n <= Math.min(doc.numPages, MAX_PAGES); n++) {
+      const content = await (await doc.getPage(n)).getTextContent()
+      // Words on the same height make one line, read left to right.
+      const rows = new Map<number, { x: number; text: string }[]>()
+      for (const item of content.items) {
+        if (!('str' in item) || !item.str.trim()) continue
+        const y = Math.round(item.transform[5] / 3)
+        const row = rows.get(y) ?? []
+        row.push({ x: item.transform[4], text: item.str })
+        rows.set(y, row)
+      }
+      for (const [, row] of [...rows].sort((a, b) => b[0] - a[0])) {
+        lines.push(row.sort((a, b) => a.x - b.x).map((w) => w.text).join(' '))
+      }
+    }
+    return lines.join('\n')
+  } finally {
+    await task.destroy()
+  }
+}

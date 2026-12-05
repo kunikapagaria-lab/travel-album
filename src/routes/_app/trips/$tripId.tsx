@@ -40,13 +40,16 @@ function TripLayout() {
   if (lost) return <LostAccess status={lost} tripId={tripId} />
 
   if (trip.isPending) {
+    // The same dark shape as the page that follows, so nothing jumps when the trip arrives.
     return (
-      <AppShell statusStrip={false} header={<Skeleton className="min-h-[28vh] w-full rounded-none" />}>
-        <div role="status" aria-label="Loading the trip" className="flex flex-col gap-3 pt-8">
-          <Skeleton className="h-40 rounded-xl" />
-          <Skeleton className="h-56 rounded-xl" />
+      <main id="main" className="dark deck-page min-h-dvh bg-[#0c0906]">
+        <div role="status" aria-label="Loading the trip" className="immersive-hero">
+          <div className="absolute inset-x-5 bottom-2 flex flex-col gap-3">
+            <Skeleton className="h-10 w-48 rounded-md" />
+            <Skeleton className="h-4 w-56 rounded-sm" />
+          </div>
         </div>
-      </AppShell>
+      </main>
     )
   }
 
