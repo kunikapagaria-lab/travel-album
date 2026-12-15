@@ -31,8 +31,13 @@ type TripDeckProps = {
  */
 export function TripDeck({ cards, initialIndex, trailing, label }: TripDeckProps) {
   const trackRef = React.useRef<HTMLUListElement>(null)
-  const [active, setActive] = React.useState(initialIndex)
+  const returningIndex = React.useMemo(() => {
+    const id = returningTrip()
+    return id ? cards.findIndex((c) => c.id === id) : -1
+  }, [cards])
+  const [active, setActive] = React.useState(() => (returningIndex >= 0 ? returningIndex : initialIndex))
   const [open, setOpen] = React.useState<{ card: TripCard; element: HTMLElement; returning?: boolean } | null>(null)
+  const [awaitingReturn, setAwaitingReturn] = React.useState(() => returningIndex >= 0)
   const count = cards.length + (trailing ? 1 : 0)
   // Changes when the row holds different cards, as a search narrows it.
   const row = `${cards.map((c) => c.id).join()}:${count}`
@@ -111,19 +116,19 @@ export function TripDeck({ cards, initialIndex, trailing, label }: TripDeckProps
   }
 
   return (
-    <div className="deck mx-page-bleed">
+    <div className="deck mx-page-bleed" style={awaitingReturn && !open ? { opacity: 0 } : undefined}>
       <Backdrop cards={cards} active={Math.min(active, cards.length - 1)} />
-      <Heading card={cards[active]} />
+      <Heading card={cards[active]} calmEntry={returningIndex >= 0} />
       <div className="deck-stage">
       <ul ref={trackRef} className="deck-track" aria-label={label} onKeyDown={onKeyDown}>
         {cards.map((card, i) => {
-          const s = clamp(i - initialIndex, -1, 1)
+          const s = clamp(i - (returningIndex >= 0 ? returningIndex : initialIndex), -1, 1)
           return (
             <li
               key={card.id}
               className="deck-slide"
               data-active={i === active || undefined}
-              style={{ '--s': s, '--d': Math.abs(s), zIndex: s === 0 ? 2 : 1 } as React.CSSProperties}
+              style={{ '--s': s, '--d': Math.abs(s), zIndex: s === 0 ? 2 : 1, ...(returningIndex >= 0 ? { animation: 'none' } : undefined) } as React.CSSProperties}
             >
               <DeckCard
                 card={card}
@@ -154,6 +159,7 @@ export function TripDeck({ cards, initialIndex, trailing, label }: TripDeckProps
           returning={open.returning}
           onClosed={() => {
             clearReturn()
+            setAwaitingReturn(false)
             setOpen(null)
           }}
         />
@@ -214,10 +220,10 @@ function DeckCard({
 }
 
 /** The middle trip's name, dates, places and travellers, above the cards. Nothing is written on the pictures. */
-function Heading({ card }: { card: TripCard | undefined }) {
+function Heading({ card, calmEntry }: { card: TripCard | undefined; calmEntry?: boolean }) {
   const lines = card ? deckLines(card) : ['Pick a place and set the dates']
   return (
-    <div key={card?.id ?? 'new'} className="deck-heading" aria-live="polite">
+    <div className="deck-heading" style={calmEntry ? { animation: 'none' } : undefined} aria-live="polite">
       <strong>{card ? card.name : 'New trip'}</strong>
       {lines.map((line) => (
         <span key={line}>{line}</span>

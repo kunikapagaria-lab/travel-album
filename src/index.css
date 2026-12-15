@@ -266,12 +266,14 @@
 }
 /* Press feedback: buttons and interactive cards shrink a little while pressed. */
 @utility press {
+  will-change: transform;
+  transform: translateZ(0);
   transition-property: transform, background-color, color, opacity, box-shadow;
   transition-duration: var(--duration-fast);
   transition-timing-function: var(--ease-out);
   @media (prefers-reduced-motion: no-preference) {
     &:active:not(:disabled) {
-      transform: scale(0.97);
+      transform: scale(0.97) translateZ(0);
     }
   }
 }
@@ -360,6 +362,7 @@
   color: var(--foreground);
   -webkit-backdrop-filter: blur(20px) saturate(1.5);
   backdrop-filter: blur(20px) saturate(1.5);
+  transform: translateZ(0);
 }
 .bg-primary:not([role='switch']):not([role='checkbox']):hover {
   background-color: color-mix(in oklab, var(--foreground) 22%, transparent);
@@ -433,6 +436,15 @@
  * the trip bar stays on top. Names are given only while this transition runs.
  */
 :root:active-view-transition-type(tab-forward, tab-back) {
+  &::view-transition-group(root) {
+    animation: none;
+  }
+  &::view-transition-old(root) {
+    display: none;
+  }
+  &::view-transition-new(root) {
+    animation: none;
+  }
   #main {
     view-transition-name: trip-tab;
   }
@@ -451,7 +463,8 @@
   &::view-transition-new(trip-tab) {
     height: auto;
     mix-blend-mode: normal;
-    animation: 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+    animation: 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   /* The bar is drawn live, so its highlight glides to the new tab. */
   &::view-transition-group(trip-bar) {

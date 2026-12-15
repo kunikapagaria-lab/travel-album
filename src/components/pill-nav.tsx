@@ -75,7 +75,7 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
         <span
           aria-hidden
           className={cn(
-            'absolute top-1.5 bottom-1.5 left-0 rounded-full border border-foreground/20 bg-foreground/15 shadow-float backdrop-blur-xl backdrop-saturate-150',
+            'absolute top-1.5 bottom-1.5 left-0 rounded-full border border-foreground/20 bg-foreground/15 shadow-float backdrop-blur-xl backdrop-saturate-150 will-change-[transform,width]',
             slides && 'transition-[transform,width] duration-(--duration-base) ease-out',
             !highlight && 'opacity-0',
           )}
@@ -89,7 +89,7 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
                   <Link
                     {...(link as LinkOptions)}
                     viewTransition={tabTransition(items)}
-                    className="press group flex h-11 min-w-11 items-center justify-center gap-2 rounded-full text-foreground hover:bg-muted/70 aria-[current=page]:pr-4 aria-[current=page]:pl-3 aria-[current=page]:text-foreground aria-[current=page]:hover:bg-transparent"
+                    className="group flex h-11 min-w-11 items-center justify-center gap-2 rounded-full text-foreground transition-colors duration-(--duration-fast) hover:bg-muted/70 aria-[current=page]:pr-4 aria-[current=page]:pl-3 aria-[current=page]:text-foreground aria-[current=page]:hover:bg-transparent"
                   >
                     {({ isActive }) => (
                       <>

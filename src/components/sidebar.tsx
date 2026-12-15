@@ -10,7 +10,7 @@ import { tripQuery } from '@/lib/trips'
 import { formatDayRange } from '../../shared/time'
 
 const ITEM =
-  'press flex h-11 items-center gap-3 rounded-full px-4 text-body font-medium text-foreground hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary-foreground aria-[current=page]:hover:bg-primary'
+  'flex h-11 items-center gap-3 rounded-full px-4 text-body font-medium text-foreground transition-colors duration-(--duration-fast) hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary-foreground aria-[current=page]:hover:bg-primary'
 
 /**
  * The laptop sidebar (spec 0018, AC-12, AC-13): from 1024px it replaces the

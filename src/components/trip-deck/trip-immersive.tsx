@@ -23,17 +23,18 @@ const READY_WAIT_MS = 1500
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** The two ends of the flight: the card's box seen from the hero, and the full hero. Null when it can't be measured. */
+/** The two ends of the flight: the card's resting box seen from the hero, and the full hero. Null when it can't be measured. */
 function flight(card: HTMLElement | null, hero: HTMLElement | null): [Keyframe, Keyframe] | null {
-  const from = card?.getBoundingClientRect()
+  // Measure the unscaled slide wrapper when present so :active { scale: 0.975 } doesn't shrink the start box.
+  const box = (card?.parentElement ?? card)?.getBoundingClientRect()
   const to = hero?.getBoundingClientRect()
-  if (!from?.width || !to?.width) return null
+  if (!box?.width || !to?.width) return null
   return [
     {
-      left: `${from.left - to.left}px`,
-      top: `${from.top - to.top}px`,
-      width: `${from.width}px`,
-      height: `${from.height}px`,
+      left: `${box.left - to.left}px`,
+      top: `${box.top - to.top}px`,
+      width: `${box.width}px`,
+      height: `${box.height}px`,
       borderRadius: getComputedStyle(card!).borderTopLeftRadius,
       '--hero-fade': '100%',
     },
@@ -68,6 +69,7 @@ export function TripImmersive({
   const back = React.useRef<HTMLButtonElement>(null)
   const heading = React.useRef<HTMLDivElement>(null)
   const closing = React.useRef(false)
+  const cleanupClose = React.useRef(false)
   const router = useRouter()
   const userId = useUserId()
   const ready = React.useRef<Promise<unknown>>(Promise.resolve())
@@ -75,11 +77,11 @@ export function TripImmersive({
 
   const to = card.stage === 'completed' ? ('/trips/$tripId/album' as const) : ('/trips/$tripId/plan' as const)
 
-  // Swaps in the real page only once its code and data are here, as a crossfade, so nothing blinks.
+  // Swaps in the real page only once its code and data are here, so nothing blinks.
   const arrive = React.useCallback(async () => {
     await Promise.race([ready.current, new Promise((done) => window.setTimeout(done, READY_WAIT_MS))])
     if (closing.current) return
-    void navigate({ to, params: { tripId: card.id }, viewTransition: !calm() })
+    void navigate({ to, params: { tripId: card.id } })
   }, [card.id, to, navigate])
 
   // Fetched while the picture flies: the page's code, the trip, and what it shows first.
@@ -98,6 +100,7 @@ export function TripImmersive({
 
   React.useLayoutEffect(() => {
     const node = dialog.current!
+    cleanupClose.current = false
     if (!node.open) node.showModal()
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -142,7 +145,10 @@ export function TripImmersive({
       live = false
       running.forEach((a) => a.cancel())
       document.body.style.overflow = overflow
-      if (node.open) node.close()
+      if (node.open) {
+        cleanupClose.current = true
+        node.close()
+      }
     }
   }, [origin, arrive, returning])
 
@@ -171,6 +177,10 @@ export function TripImmersive({
         void close()
       }}
       onClose={(e) => {
+        if (cleanupClose.current) {
+          cleanupClose.current = false
+          return
+        }
         if (e.target === e.currentTarget && !e.currentTarget.open) onClosed()
       }}
     >
