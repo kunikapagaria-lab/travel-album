@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { CornerDownRight } from 'lucide-react'
 import * as React from 'react'
 import { AccountMenu } from '@/components/account-menu'
+import { AuthDialog, type AuthMode } from '@/components/auth-dialog'
 import { Cover } from '@/components/cover'
 import { useNewTrip } from '@/components/new-trip'
 import { Button } from '@/components/ui/button'
@@ -88,41 +89,44 @@ const TOP_LINK =
   'press -mr-1.5 inline-flex min-h-11 items-center rounded-sm px-1.5 text-label text-on-cover'
 
 function SignedOutOpening({ search }: { search: AuthSearch }) {
+  const [authMode, setAuthMode] = React.useState<AuthMode | null>(null)
+
   return (
-    <OpeningFrame
-      cover={SCENERY_FALLBACK_COVER}
-      image={SCENERY}
-      topBar={
-        <Link to="/sign-in" search={search} className={TOP_LINK}>
-          <span className="inline-flex items-center gap-1.5 border-b border-on-cover/70 pb-1">
-            <CornerDownRight aria-hidden className="size-3.5" />
-            Sign in
-          </span>
-        </Link>
-      }
-      headline={
-        <>
-          Plan together. Travel light.
-          <br />
-          Keep the <em className="italic">story</em>.
-        </>
-      }
-      line={
-        <>
-          Plan with your group ·<br />
-          Use it on the road ·<br />
-          Keep your album
-        </>
-      }
-      action={
-        <Button asChild variant="cream" className={PILL}>
-          <Link to="/sign-up" search={search}>
+    <>
+      <OpeningFrame
+        cover={SCENERY_FALLBACK_COVER}
+        image={SCENERY}
+        topBar={
+          <button type="button" onClick={() => setAuthMode('sign-in')} className={TOP_LINK}>
+            <span className="inline-flex items-center gap-1.5 border-b border-on-cover/70 pb-1">
+              <CornerDownRight aria-hidden className="size-3.5" />
+              Sign in
+            </span>
+          </button>
+        }
+        headline={
+          <>
+            Plan together. Travel light.
+            <br />
+            Keep the <em className="italic">story</em>.
+          </>
+        }
+        line={
+          <>
+            Plan with your group ·<br />
+            Use it on the road ·<br />
+            Keep your album
+          </>
+        }
+        action={
+          <Button variant="cream" className={PILL} onClick={() => setAuthMode('sign-up')}>
             <CornerDownRight aria-hidden className="size-4" />
             Get started
-          </Link>
-        </Button>
-      }
-    />
+          </Button>
+        }
+      />
+      <AuthDialog mode={authMode} onModeChange={setAuthMode} search={search} />
+    </>
   )
 }
 
