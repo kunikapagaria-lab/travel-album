@@ -44,7 +44,7 @@ export function TripSearchButton({
         size="icon"
         variant="ghost"
         aria-label="Search trips"
-        className={cn(onCover && ON_COVER_CONTROL, glass && 'border border-on-cover/25 bg-popover/50 text-foreground shadow-float backdrop-blur-xl hover:bg-popover/70')}
+        className={cn(onCover && ON_COVER_CONTROL, glass && 'border border-on-cover/25 bg-scrim/70 text-on-cover shadow-float hover:bg-scrim/85')}
         onClick={() => setOpen(true)}
       >
         <Search strokeWidth={1.5} aria-hidden />

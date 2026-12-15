@@ -116,8 +116,9 @@ export function TripDeck({ cards, initialIndex, trailing, label }: TripDeckProps
   }
 
   return (
-    <div className="deck mx-page-bleed" style={awaitingReturn && !open ? { opacity: 0 } : undefined}>
+    <div className="deck mx-page-bleed">
       <Backdrop cards={cards} active={Math.min(active, cards.length - 1)} />
+      <div className="flex flex-1 flex-col" style={awaitingReturn && !open ? { opacity: 0 } : undefined}>
       <Heading card={cards[active]} calmEntry={returningIndex >= 0} />
       <div className="deck-stage">
       <ul ref={trackRef} className="deck-track" aria-label={label} onKeyDown={onKeyDown}>
@@ -151,6 +152,7 @@ export function TripDeck({ cards, initialIndex, trailing, label }: TripDeckProps
       <button type="button" className="deck-arrow" style={{ right: '1rem' }} aria-label="Next trip" disabled={active >= count - 1} onClick={() => go(active + 1)}>
         <ChevronRight aria-hidden />
       </button>
+      </div>
       </div>
       {open && (
         <TripImmersive

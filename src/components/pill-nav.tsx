@@ -46,9 +46,7 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
     const measure = () => {
       const active = bar.querySelector<HTMLElement>('[aria-current="page"]')
       if (!active) return setHighlight(null)
-      const a = active.getBoundingClientRect()
-      const b = bar.getBoundingClientRect()
-      setHighlight({ left: a.left - b.left, width: a.width })
+      setHighlight({ left: active.offsetLeft, width: active.offsetWidth })
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -69,7 +67,7 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
     >
       <div
         ref={barRef}
-        className="relative flex h-(--pill-nav-height) items-center rounded-full border bg-popover/80 p-1.5 shadow-float backdrop-blur-xl backdrop-saturate-150"
+        className="relative flex h-(--pill-nav-height) items-center rounded-full border bg-popover p-1.5 shadow-float"
       >
         <span
           aria-hidden

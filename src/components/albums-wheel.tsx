@@ -37,7 +37,7 @@ export function AlbumsWheel({ albums, userId, goneIds }: { albums: readonly Albu
         <Link
           to="/trips"
           aria-label="Close, back to your trips"
-          className="press grid size-11 place-items-center rounded-full border border-on-cover/25 bg-scrim/30 text-on-cover backdrop-blur-xl hover:bg-scrim/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="press grid size-11 place-items-center rounded-full border border-on-cover/25 bg-scrim/65 text-on-cover hover:bg-scrim/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <X aria-hidden strokeWidth={1.5} />
         </Link>

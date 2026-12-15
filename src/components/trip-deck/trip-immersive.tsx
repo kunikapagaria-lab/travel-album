@@ -12,12 +12,12 @@ import { itemsQuery } from '@/lib/items'
 import { tripQuery } from '@/lib/trips'
 import type { TripCard } from '../../../shared/schema/trip-api'
 
-const OPEN = { duration: 560, easing: 'cubic-bezier(.22,1,.36,1)' }
-const CLOSE_MS = 380
-const OUT = { duration: 300, easing: 'ease-in', fill: 'forwards' as const }
+const OPEN = { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' }
+const CLOSE_MS = 300
+const OUT = { duration: 240, easing: 'ease-in', fill: 'forwards' as const }
 /** Coming back, the words leave first, then the picture flies home and the page behind it clears. */
-const HOME_DELAY = 150
-const DELAYS = [200, 260, 320, 380]
+const HOME_DELAY = 120
+const DELAYS = [140, 190, 240, 290]
 /** The longest the picture waits for the page behind it to be ready. */
 const READY_WAIT_MS = 1500
 
@@ -76,11 +76,11 @@ export function TripImmersive({
 
   const to = card.stage === 'completed' ? ('/trips/$tripId/album' as const) : ('/trips/$tripId/plan' as const)
 
-  // Swaps in the real page only once its code and data are here, as a crossfade, so nothing blinks.
+  // Swaps in the real page only once its code and data are here, without a top-layer ViewTransition jump.
   const arrive = React.useCallback(async () => {
     await Promise.race([ready.current, new Promise((done) => window.setTimeout(done, READY_WAIT_MS))])
     if (closing.current) return
-    void navigate({ to, params: { tripId: card.id }, viewTransition: !calm() })
+    void navigate({ to, params: { tripId: card.id } })
   }, [card.id, to, navigate])
 
   // Fetched while the picture flies: the page's code, the trip, and what it shows first.

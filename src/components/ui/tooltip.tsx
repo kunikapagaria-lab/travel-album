@@ -32,7 +32,7 @@ function TooltipContent({
         sideOffset={sideOffset}
         className={cn(
           'z-50 w-fit max-w-72 origin-(--radix-tooltip-content-transform-origin) rounded-md bg-foreground px-3 py-2 text-body-sm font-medium text-balance text-background',
-          'animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
+          'duration-150 animate-in fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
           className,
         )}
         {...props}

@@ -55,7 +55,7 @@ export function DayChips({ chips, active, onJump, className }: DayChipsProps) {
                 aria-label={c.day === null ? `${c.label}, ${c.sub}` : `${c.label}, ${c.isToday ? 'Today' : c.sub}`}
                 onClick={() => onJump(c.day)}
                 className={cn(
-                  'press relative flex min-h-16 min-w-12 flex-col items-center justify-center gap-2 rounded-sm px-1 pb-3 leading-none',
+                  'relative flex min-h-16 min-w-12 flex-col items-center justify-center gap-2 rounded-sm px-1 pb-3 leading-none',
                   'transition-colors duration-(--duration-fast)',
                   on ? 'text-foreground' : 'text-foreground/70 hover:text-foreground',
                 )}

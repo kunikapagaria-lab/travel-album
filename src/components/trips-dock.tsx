@@ -4,9 +4,9 @@ import { NewTripButton } from '@/components/new-trip-button'
 import { useKeyboardOpen } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
 
-const GLASS = 'border border-on-cover/25 bg-popover/50 shadow-float backdrop-blur-xl backdrop-saturate-150'
+const GLASS = 'border border-on-cover/25 bg-scrim/80 shadow-float'
 const ITEM =
-  'press grid size-12 place-items-center rounded-full text-foreground hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-on-cover aria-[current=page]:text-scrim aria-[current=page]:hover:bg-on-cover'
+  'grid size-12 place-items-center rounded-full text-foreground transition-colors duration-(--duration-fast) hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-on-cover aria-[current=page]:text-scrim aria-[current=page]:hover:bg-on-cover'
 
 /**
  * The bottom dock of the Trips page: a glass pill with Home (this page, marked)

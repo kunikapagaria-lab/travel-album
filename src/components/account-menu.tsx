@@ -124,7 +124,7 @@ export function AccountMenu({
               size="icon"
               variant="ghost"
               aria-label={`Account: ${user.name}`}
-              className={cn('group-data-[sidebar=on]/app:lg:hidden', glassTrigger && 'border border-on-cover/25 bg-popover/50 text-foreground shadow-float backdrop-blur-xl hover:bg-popover/70')}
+              className={cn('group-data-[sidebar=on]/app:lg:hidden', glassTrigger && 'border border-on-cover/25 bg-scrim/65 text-on-cover shadow-float hover:bg-scrim/80')}
             >
               <Avatar className="size-9">
                 {user.image && <AvatarImage src={user.image} alt="" />}
@@ -137,7 +137,7 @@ export function AccountMenu({
             'min-w-64',
             // On a photo (the home page): a see through glass panel, like the round buttons.
             glass &&
-              'on-cover border-on-cover/20 bg-scrim/35 text-on-cover backdrop-blur-xl backdrop-saturate-150 [&_[data-slot=dropdown-menu-separator]]:bg-on-cover/15 [&_[role=menuitem]:focus]:bg-on-cover/15 [&_[role=menuitem][data-highlighted]]:bg-on-cover/15 [&_.text-muted-foreground]:text-on-cover/70',
+              'on-cover border-on-cover/20 bg-scrim/90 text-on-cover [&_[data-slot=dropdown-menu-separator]]:bg-on-cover/15 [&_[role=menuitem]:focus]:bg-on-cover/15 [&_[role=menuitem][data-highlighted]]:bg-on-cover/15 [&_.text-muted-foreground]:text-on-cover/70',
           )}>
           <DropdownMenuLabel className="flex flex-col gap-0.5 normal-case">
             <span className="text-body font-semibold tracking-normal text-foreground">{user.name}</span>

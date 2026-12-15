@@ -78,7 +78,7 @@ function CoverPhotoLayer({ image, sizes, priority }: { image: CoverImage; sizes:
         sizes={srcSet ? sizes : undefined}
         alt=""
         loading={priority ? 'eager' : 'lazy'}
-        decoding="async"
+        decoding={priority ? 'sync' : 'async'}
         fetchPriority={priority ? 'high' : 'auto'}
         draggable={false}
         onLoad={() => setState('loaded')}

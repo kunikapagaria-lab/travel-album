@@ -197,7 +197,7 @@ function AlbumTab() {
         disabled={add.busy || photosState.failed}
         onClick={() => add.open({ day: null })}
         className={cn(
-          'fixed right-gutter bottom-[calc(var(--pill-nav-height)+var(--pill-nav-gap)*2+env(safe-area-inset-bottom))] z-30 size-14 border border-on-cover/25 bg-popover/50 text-primary shadow-float backdrop-blur-xl hover:bg-popover/70',
+          'fixed right-gutter bottom-[calc(var(--pill-nav-height)+var(--pill-nav-gap)*2+env(safe-area-inset-bottom))] z-30 size-14 border border-on-cover/25 bg-scrim/75 text-on-cover shadow-float hover:bg-scrim/90',
           'lg:bottom-8',
           empty && 'static mx-auto mt-16 lg:bottom-auto',
         )}
