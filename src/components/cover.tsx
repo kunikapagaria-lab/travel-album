@@ -59,11 +59,6 @@ export function Cover({
 /** The photo: its placeholder colour first, then the image fades in (AC-11). A failed load leaves the gradient. */
 function CoverPhotoLayer({ image, sizes, priority }: { image: CoverImage; sizes: string; priority: boolean }) {
   const [state, setState] = React.useState<'loading' | 'loaded' | 'failed'>('loading')
-  const ref = React.useRef<HTMLImageElement>(null)
-  // A cached image can finish before React attaches onLoad.
-  React.useEffect(() => {
-    if (ref.current?.complete && ref.current.naturalWidth > 0) setState('loaded')
-  }, [])
   if (state === 'failed') return null
   const { src, srcSet } = coverSrc(image)
   return (
@@ -74,7 +69,10 @@ function CoverPhotoLayer({ image, sizes, priority }: { image: CoverImage; sizes:
       style={image.kind === 'place' ? { backgroundColor: image.photo.color } : undefined}
     >
       <img
-        ref={ref}
+        // A cached image renders visible on first paint instead of flashing opacity-0 until an effect runs.
+        ref={(el) => {
+          if (el?.complete && el.naturalWidth > 0) el.style.opacity = '1'
+        }}
         src={src}
         srcSet={srcSet}
         sizes={srcSet ? sizes : undefined}

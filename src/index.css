@@ -266,14 +266,12 @@
 }
 /* Press feedback: buttons and interactive cards shrink a little while pressed. */
 @utility press {
-  will-change: transform;
-  transform: translateZ(0);
-  transition-property: transform, background-color, color, opacity, box-shadow;
+  transition-property: transform, opacity;
   transition-duration: var(--duration-fast);
   transition-timing-function: var(--ease-out);
   @media (prefers-reduced-motion: no-preference) {
     &:active:not(:disabled) {
-      transform: scale(0.97) translateZ(0);
+      transform: scale(0.97);
     }
   }
 }
@@ -315,8 +313,7 @@
       radial-gradient(60% 50% at 70% 100%, oklch(0.36 0 0 / 35%), transparent 70%),
       linear-gradient(to bottom, var(--background), var(--background-end));
   }
-  /* Glass: cards, menus, sheets and dialogs blur what is behind them. */
-  .bg-card,
+  /* Glass: menus and popovers blur what is behind them (cards stay unblurred for fast scrolling). */
   .bg-popover {
     -webkit-backdrop-filter: blur(20px) saturate(1.5);
     backdrop-filter: blur(20px) saturate(1.5);
@@ -352,17 +349,13 @@
 
 /*
  * Filled primary surfaces (main buttons, selected tabs and switches between
- * pages) are clear glass, not a colour. Switches and checkboxes keep a solid
- * fill, so on and off stay easy to tell apart.
+ * pages) use a crisp tinted fill without backdrop-filter so press scaling never flickers.
  */
 .bg-primary:not([role='switch']):not([role='checkbox']),
 [aria-current='page'][class*='aria-[current=page]:bg-primary'] {
   background-color: color-mix(in oklab, var(--foreground) 14%, transparent);
   border: 1px solid color-mix(in oklab, var(--foreground) 24%, transparent);
   color: var(--foreground);
-  -webkit-backdrop-filter: blur(20px) saturate(1.5);
-  backdrop-filter: blur(20px) saturate(1.5);
-  transform: translateZ(0);
 }
 .bg-primary:not([role='switch']):not([role='checkbox']):hover {
   background-color: color-mix(in oklab, var(--foreground) 22%, transparent);
@@ -430,91 +423,13 @@
   }
 }
 
-/*
- * Moving between a trip's tabs: the old tab slides out and the new one slides in
- * from the side its button is on. Only the content moves; the cover stays and
- * the trip bar stays on top. Names are given only while this transition runs.
- */
-:root:active-view-transition-type(tab-forward, tab-back) {
-  &::view-transition-group(root) {
-    animation: none;
-  }
-  &::view-transition-old(root) {
-    display: none;
-  }
-  &::view-transition-new(root) {
-    animation: none;
-  }
-  #main {
-    view-transition-name: trip-tab;
-  }
-  [data-slot='trip-bar'] {
-    view-transition-name: trip-bar;
-  }
-  /* The cover stays part of the page, under its own title. */
-  .immersive-frame {
-    view-transition-name: none !important;
-  }
-  &::view-transition-group(trip-tab) {
-    animation: none;
-    overflow-x: clip;
-  }
-  &::view-transition-old(trip-tab),
-  &::view-transition-new(trip-tab) {
-    height: auto;
-    mix-blend-mode: normal;
-    will-change: transform, opacity;
-    animation: 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  /* The bar is drawn live, so its highlight glides to the new tab. */
-  &::view-transition-group(trip-bar) {
-    z-index: 1;
-    animation: none;
-  }
-  &::view-transition-old(trip-bar) {
-    display: none;
-  }
-  &::view-transition-new(trip-bar) {
-    animation: none;
-  }
+/* Lightweight GPU fade+rise when switching trip tabs (avoids full-document ViewTransition snapshots). */
+.tab-enter {
+  animation: tab-enter 180ms cubic-bezier(0.2, 0, 0, 1) both;
 }
-:root:active-view-transition-type(tab-forward) {
-  &::view-transition-old(trip-tab) {
-    animation-name: tab-out-left;
-  }
-  &::view-transition-new(trip-tab) {
-    animation-name: tab-in-right;
-  }
-}
-:root:active-view-transition-type(tab-back) {
-  &::view-transition-old(trip-tab) {
-    animation-name: tab-out-right;
-  }
-  &::view-transition-new(trip-tab) {
-    animation-name: tab-in-left;
-  }
-}
-@keyframes tab-out-left {
-  to {
-    opacity: 0;
-    translate: -100% 0;
-  }
-}
-@keyframes tab-out-right {
-  to {
-    opacity: 0;
-    translate: 100% 0;
-  }
-}
-@keyframes tab-in-right {
+@keyframes tab-enter {
   from {
     opacity: 0;
-    translate: 100% 0;
-  }
-}
-@keyframes tab-in-left {
-  from {
-    opacity: 0;
-    translate: -100% 0;
+    transform: translateY(6px);
   }
 }

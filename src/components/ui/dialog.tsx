@@ -5,18 +5,18 @@ import { cn } from '@/lib/utils'
 
 /** Shared by Dialog, AlertDialog and Drawer overlays. */
 export const overlayClass = cn(
-  'fixed inset-0 z-50 bg-scrim/60 backdrop-blur-[2px]',
+  'fixed inset-0 z-50 bg-scrim/65 duration-200',
   'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
 )
 
 /**
- * The centred panel every pop up uses: see through glass over the dimmed page.
+ * The centred panel every pop up uses: dark surface over the dimmed page.
  * `dark` keeps its words and fields light in both themes.
  */
 export const dialogPanelClass = cn(
   'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-140 -translate-x-1/2 -translate-y-1/2 flex-col',
-  'dark rounded-xl border border-foreground/20 bg-scrim/45 text-foreground shadow-float backdrop-blur-xl backdrop-saturate-150 outline-none',
-  'duration-(--duration-slow) ease-out',
+  'dark rounded-xl border border-foreground/20 bg-scrim/95 text-foreground shadow-float outline-none',
+  'duration-200 ease-out',
   'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
   'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
 )

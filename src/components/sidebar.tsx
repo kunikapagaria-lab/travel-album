@@ -5,7 +5,7 @@ import * as React from 'react'
 import { AccountMenu } from '@/components/account-menu'
 import { useNewTrip } from '@/components/new-trip'
 import { Button } from '@/components/ui/button'
-import { tabTransition, tripTabs } from '@/lib/trip-nav'
+import { tripTabs } from '@/lib/trip-nav'
 import { tripQuery } from '@/lib/trips'
 import { formatDayRange } from '../../shared/time'
 
@@ -61,7 +61,7 @@ function TripSection({ tripId }: { tripId: string }) {
       )}
       <nav aria-label={`${trip?.name ?? 'Trip'} sections`} className="flex flex-col gap-1">
         {tabs.map(({ label, icon: Icon, ...link }) => (
-          <Link key={label} {...link} viewTransition={tabTransition(tabs)} className={ITEM}>
+          <Link key={label} {...link} className={ITEM}>
             <Icon className="size-5" strokeWidth={1.5} aria-hidden />
             {label}
           </Link>

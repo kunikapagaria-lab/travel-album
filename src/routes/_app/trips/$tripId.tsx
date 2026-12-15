@@ -101,7 +101,8 @@ function TripFrame({ t }: { t: TripView }) {
   const backToDeck = useBackToDeck(t.id)
   const finished = t.stage === 'completed'
   const tabs = React.useMemo(() => tripTabs(t.id, finished), [t.id, finished])
-  const atStart = useLocation({ select: (l) => l.pathname.replace(/\/$/, '') === `/trips/${t.id}` })
+  const pathname = useLocation({ select: (l) => l.pathname.replace(/\/$/, '') })
+  const atStart = pathname === `/trips/${t.id}`
   // There is no separate front page: a trip opens on its plan (today's day once it has started), a finished one on its photos.
   if (atStart) return <Navigate to={finished ? '/trips/$tripId/album' : '/trips/$tripId/plan'} params={{ tripId: t.id }} replace />
   const hero = { ...t, memberCount: t.members.length }
@@ -127,7 +128,9 @@ function TripFrame({ t }: { t: TripView }) {
         }
         nav={<PillNav items={tabs} label={`${t.name} sections`} />}
       >
-        <Outlet />
+        <div key={pathname} className="tab-enter flex flex-1 flex-col gap-8">
+          <Outlet />
+        </div>
       </AppShell>
     </div>
   )

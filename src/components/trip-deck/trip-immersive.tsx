@@ -36,9 +36,8 @@ function flight(card: HTMLElement | null, hero: HTMLElement | null): [Keyframe, 
       width: `${box.width}px`,
       height: `${box.height}px`,
       borderRadius: getComputedStyle(card!).borderTopLeftRadius,
-      '--hero-fade': '100%',
     },
-    { left: '0px', top: '0px', width: `${to.width}px`, height: `${to.height}px`, borderRadius: '0px', '--hero-fade': '50%' },
+    { left: '0px', top: '0px', width: `${to.width}px`, height: `${to.height}px`, borderRadius: '0px' },
   ]
 }
 
@@ -77,11 +76,11 @@ export function TripImmersive({
 
   const to = card.stage === 'completed' ? ('/trips/$tripId/album' as const) : ('/trips/$tripId/plan' as const)
 
-  // Swaps in the real page only once its code and data are here, so nothing blinks.
+  // Swaps in the real page only once its code and data are here, as a crossfade, so nothing blinks.
   const arrive = React.useCallback(async () => {
     await Promise.race([ready.current, new Promise((done) => window.setTimeout(done, READY_WAIT_MS))])
     if (closing.current) return
-    void navigate({ to, params: { tripId: card.id } })
+    void navigate({ to, params: { tripId: card.id }, viewTransition: !calm() })
   }, [card.id, to, navigate])
 
   // Fetched while the picture flies: the page's code, the trip, and what it shows first.
