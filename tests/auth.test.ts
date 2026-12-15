@@ -36,6 +36,11 @@ describe('safeRedirect (AC-7)', () => {
     'falls back to / for %s',
     (value) => expect(safeRedirect(value)).toBe('/'),
   )
+  it('supports a custom fallback such as /trips', () => {
+    expect(safeRedirect(undefined, '/trips')).toBe('/trips')
+    expect(safeRedirect('//evil.com', '/trips')).toBe('/trips')
+    expect(safeRedirect('/join/abc', '/trips')).toBe('/join/abc')
+  })
 })
 
 describe('auth error messages (AC-3, AC-4, AC-11, AC-14)', () => {

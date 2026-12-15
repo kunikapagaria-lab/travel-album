@@ -28,7 +28,7 @@ export function SignUpForm({ search, initialEmail, onSuccess, onSwitchToSignIn }
   const queryClient = useQueryClient()
   const router = useRouter()
   const online = useOnline()
-  const target = safeRedirect(search.redirect)
+  const target = safeRedirect(search.redirect, '/trips')
   const redirectOnly: AuthSearch = search.redirect ? { redirect: search.redirect } : {}
 
   const [values, setValues] = React.useState<SignUpInput>({ name: '', email: initialEmail ?? '', password: '' })
@@ -67,12 +67,8 @@ export function SignUpForm({ search, initialEmail, onSuccess, onSwitchToSignIn }
         return
       }
       await refreshSession(queryClient)
-      if (onSuccess) {
-        onSuccess()
-        if (target !== '/') router.history.push(target)
-      } else {
-        router.history.push(target)
-      }
+      onSuccess?.()
+      router.history.push(target)
     } catch {
       setFormError(authError(undefined))
       setSubmitting(false)

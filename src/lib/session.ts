@@ -114,10 +114,10 @@ export function refreshSession(queryClient: QueryClient) {
  * Where to go after signing in: `redirect` only when it is a path on this site
  * (AC-7), else home.
  */
-export function safeRedirect(value: unknown): string {
-  if (typeof value !== 'string') return '/'
-  if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return '/'
-  if (value === '/api' || value.startsWith('/api/') || value.startsWith('/api?')) return '/'
+export function safeRedirect(value: unknown, fallback = '/'): string {
+  if (typeof value !== 'string') return fallback
+  if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return fallback
+  if (value === '/api' || value.startsWith('/api/') || value.startsWith('/api?')) return fallback
   return value
 }
 
@@ -133,5 +133,5 @@ export function parseRedirectSearch(search: Record<string, unknown>): AuthSearch
 /** beforeLoad for signed out pages: a signed in person goes on to the target (AC-6). */
 export async function redirectIfSignedIn(queryClient: QueryClient, search: AuthSearch) {
   const s = await queryClient.ensureQueryData(sessionQuery)
-  if (s.user) throw redirect({ href: safeRedirect(search.redirect), replace: true })
+  if (s.user) throw redirect({ href: safeRedirect(search.redirect, '/trips'), replace: true })
 }
