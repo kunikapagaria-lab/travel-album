@@ -1,9 +1,11 @@
 # 0001. Stack and architecture for Trip Album
 
 **Date**: 2026-11-30
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
+
+> Update 2026-12-20: spec [0022](../0022-album-photo-sync/index.md) changes the photo rows below. Dexie stays the working copy on the phone, and photos now also back up to your own account (R2 files plus MongoDB records, private to the owner, 3 GB each). Where this spec says photos "stay only on the device" or that no server code path touches them, read it as "saved on the device first, backed up to the owner's account only".
 
 Trip Album is one TypeScript project: a React app that installs on your phone (a PWA, progressive web app) plus a small Hono API (the server code) that runs as a Vercel Function. Shared trip data lives in MongoDB Atlas, sign in is handled by Better Auth inside the API, and ticket files go to Cloudflare R2 (file storage). Photos never leave your device; they live in the browser's own database (IndexedDB, through Dexie). It keeps everything on free tiers with as few moving parts as possible, so you can build it alone and keep it running without effort.
 

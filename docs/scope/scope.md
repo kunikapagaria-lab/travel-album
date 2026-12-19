@@ -20,7 +20,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 | # | Feature | Phase | Status |
 |---|---------|-------|--------|
-| 1 | Stack & architecture | Foundation | in-progress |
+| 1 | Stack & architecture | Foundation | done |
 | 2 | Coding standards & tooling | Foundation | planned |
 | 3 | Data model & privacy levels | Foundation | done |
 | 4 | Design system & UI foundation | Foundation | done |
@@ -46,7 +46,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## Foundations
 
-### 1. Stack & architecture · in-progress
+### 1. Stack & architecture · done
 Pick the tools for the web app, the installable phone app (PWA), the online database and sync for group data, push notifications, and on device photo storage, then set up a project that runs.
 **Done when:** the choices are written in a spec, and the empty project starts locally, builds, and can be installed on a phone.
 - [x] Decide the stack (spec): `/architect stack & architecture`
