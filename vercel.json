@@ -6,5 +6,5 @@
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
-  "git": { "deploymentEnabled": { "main": true, "*": false } }
+  "git": { "deploymentEnabled": { "master": true, "*": false } }
 }

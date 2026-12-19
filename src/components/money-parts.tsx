@@ -171,6 +171,10 @@ export function ExpenseSheet({ open, onOpenChange, expense, trip, userId, nameOf
   const [amountError, setAmountError] = React.useState<string | null>(null)
   const [saving, setSaving] = React.useState(false)
   const newId = React.useRef(uuidv7())
+  // A fresh id each time the sheet opens, so a retry after an error cannot double-save.
+  React.useEffect(() => {
+    if (open) newId.current = uuidv7()
+  }, [open])
 
   const [wasOpen, setWasOpen] = React.useState(open)
   if (open !== wasOpen) {
@@ -181,7 +185,6 @@ export function ExpenseSheet({ open, onOpenChange, expense, trip, userId, nameOf
       setError(null)
       setAmountError(null)
       setSaving(false)
-      newId.current = uuidv7()
     }
   }
 

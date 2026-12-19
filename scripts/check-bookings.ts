@@ -29,10 +29,10 @@ const { inviteRoutes } = await import('../server/routes/invites.js')
 const { makeBooking, OWNER, EDITOR, STRANGER } = await import('../tests/fixtures.js')
 const { istMoment } = await import('../shared/time.js')
 const { attachmentKey, tripPrefix } = await import('../shared/schema/index.js')
-const { useStorage } = await import('../server/storage/index.js')
+const { useStorage: setStorage } = await import('../server/storage/index.js')
 const { createMemoryStorage } = await import('../server/storage/memory.js')
 const files = createMemoryStorage()
-useStorage(files)
+setStorage(files)
 type AppEnv = import('../server/guard.js').AppEnv
 type TripView = import('../shared/schema/index.js').TripView
 type BookingView = import('../shared/schema/index.js').BookingView
@@ -260,7 +260,7 @@ try {
   await check('AC-15 without R2 set up, file routes say so (500) and booking routes still work', async () => {
     const saved = Object.fromEntries(Object.keys(process.env).filter((k) => k.startsWith('R2_')).map((k) => [k, process.env[k]]))
     for (const k of Object.keys(saved)) delete process.env[k]
-    useStorage(null)
+    setStorage(null)
     try {
       const r = await upload(OWNER)
       assert.equal(r.link.status, 500)
@@ -268,7 +268,7 @@ try {
       assert.equal((await call(OWNER, 'GET', `${base}/bookings`)).status, 200)
     } finally {
       Object.assign(process.env, saved)
-      useStorage(files)
+      setStorage(files)
     }
   })
 
