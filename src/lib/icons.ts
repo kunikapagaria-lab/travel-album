@@ -79,7 +79,6 @@ export const CATEGORY_ICONS = {
   other: Tag,
 } as const satisfies Record<string, LucideIcon>
 export type CategoryIconKey = keyof typeof CATEGORY_ICONS
-export const CATEGORY_ICON_KEYS = Object.keys(CATEGORY_ICONS) as CategoryIconKey[]
 
 /** Full record over BOOKING_TYPES: a new booking type without an icon fails the type check. */
 export const BOOKING_ICONS: Record<BookingType, LucideIcon> = {

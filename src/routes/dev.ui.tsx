@@ -3,8 +3,6 @@ import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { converter, parse, wcagContrast } from 'culori'
 import { Activity, ChevronRight, Ellipsis, Pencil, Plus, Share2, Trash2 } from 'lucide-react'
 import * as React from 'react'
-import { DestinationWheel, type WheelItem } from '@/components/destination-wheel'
-import { GlassPanel } from '@/components/photo-backdrop'
 import { PhotoCredit } from '@/components/photo-credit'
 import { PhotoStack } from '@/components/photo-stack'
 import { NewTripCard, TripPhotoCard } from '@/components/trip-photo-card'
@@ -12,15 +10,12 @@ import type { TripCard } from '../../shared/schema/trip-api'
 import { AppShell } from '@/components/app-shell'
 import { AvatarStack } from '@/components/avatar-stack'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { Countdown } from '@/components/countdown'
 import { Cover } from '@/components/cover'
-import { CoverCard } from '@/components/cover-card'
 import { CoverPicker } from '@/components/cover-picker'
 import { DateField, TimeField } from '@/components/date-field'
 import { EmptyState, ErrorState } from '@/components/empty-state'
 import { Hero } from '@/components/hero'
 import { IconCircle } from '@/components/icon-circle'
-import { IconPicker } from '@/components/icon-picker'
 import { ListGroup, ListRow } from '@/components/list-row'
 import { PageHeader } from '@/components/page-header'
 import { PillNav, type PillNavItem } from '@/components/pill-nav'
@@ -51,11 +46,10 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { api } from '@/lib/api'
-import { COVER_STYLES } from '@/lib/covers'
-import { BOOKING_ICONS, CATEGORY_ICON_KEYS, CATEGORY_ICONS, CONTACT_ICONS, categoryIcon, NAV_ICONS } from '@/lib/icons'
+import { BOOKING_ICONS, CATEGORY_ICONS, CONTACT_ICONS, categoryIcon, NAV_ICONS } from '@/lib/icons'
 import { type ThemePreference, useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
-import { COVER_PRESETS, type CoverPreset } from '../../shared/schema/trip'
+import { type CoverPreset } from '../../shared/schema/trip'
 
 const TABS = ['plan', 'tickets', 'prep', 'money', 'album'] as const
 type Tab = (typeof TABS)[number]
@@ -697,25 +691,9 @@ function CoverSection() {
   const [cover, setCover] = React.useState<CoverPreset>('lagoon')
   return (
     <Section title="Covers">
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-3 sm:gap-4">
-        {COVER_PRESETS.map((key) => (
-          <CoverCard
-            key={key}
-            cover={key}
-            title={COVER_STYLES[key].label}
-            meta={`cover: ${key}`}
-            badge={key === 'dusk' ? <Chip variant="cream">Default</Chip> : undefined}
-            footer={
-              <>
-                <AvatarStack names={['Asha Rao', 'Vikram', 'Neha Shah']} />
-                <span className="text-body-sm text-muted-foreground">4 to 9 Mar</span>
-              </>
-            }
-          />
-        ))}
-        <CoverCard cover="unknown" title="Unknown key" meta="falls back to dusk" />
-        <CoverCard cover={cover} title="Pick a cover" meta={`chosen: ${cover}`} link={<button type="button" onClick={() => setOpen(true)} />} />
-      </div>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Pick a cover ({cover})
+      </Button>
       <CoverPicker open={open} onOpenChange={setOpen} value={cover} onValueChange={setCover} />
     </Section>
   )
@@ -742,8 +720,6 @@ function IconMap({ title, map }: { title: string; map: Record<string, React.Comp
 }
 
 function IconSection() {
-  const [open, setOpen] = React.useState(false)
-  const [icon, setIcon] = React.useState<string>('beach')
   return (
     <Section title="Icons">
       <Card className="gap-6">
@@ -754,14 +730,8 @@ function IconSection() {
         <div className="flex flex-wrap items-center gap-3">
           <IconCircle icon={categoryIcon('zzz')} />
           <span className="text-body-sm text-muted-foreground">Unknown key "zzz" shows the fallback</span>
-          <div className="flex-1" />
-          <IconCircle icon={categoryIcon(icon)} />
-          <Button variant="secondary" onClick={() => setOpen(true)}>
-            Pick an icon ({CATEGORY_ICON_KEYS.length})
-          </Button>
         </div>
       </Card>
-      <IconPicker open={open} onOpenChange={setOpen} value={icon} onValueChange={setIcon} />
     </Section>
   )
 }
@@ -829,16 +799,6 @@ function TravelSection() {
         </div>
       </div>
       <Card className="gap-3">
-        <span className="text-label text-muted-foreground">Countdown (updates every 30s)</span>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-4">
-          <Countdown target={m.now} />
-          <Countdown target={m.soon} />
-          <Countdown target={m.later} />
-          <Countdown target={m.days} />
-          <Countdown target={m.startedAgo} />
-          <Countdown target={m.past} />
-        </div>
-        <Countdown target={m.later} size="data-xl" />
         <span className="text-label text-muted-foreground">Avatar stack</span>
         <div className="flex flex-wrap items-center gap-6">
           <AvatarStack names={['Asha Rao', 'Vikram']} />
@@ -888,11 +848,8 @@ const DEMO_CARD: TripCard = {
   ],
 }
 
-const DEMO_WHEEL: WheelItem[] = ['Goa', 'Himachal Pradesh', 'Karnataka', 'Kerala', 'Ladakh', 'Rajasthan', 'Sikkim'].map((n) => ({ key: n, label: n }))
-
 function PhotoSection() {
   const [index, setIndex] = React.useState(0)
-  const [centred, setCentred] = React.useState('')
   return (
     <Section title="Photo covers, carousel and wheel (spec 0008)">
       <p className="text-body-sm text-muted-foreground">
@@ -904,24 +861,6 @@ function PhotoSection() {
         <NewTripCard onClick={() => undefined} />
       </div>
       <PhotoStack photos={[]} status="offline" index={index} onIndexChange={setIndex} fallbackCover="dusk" />
-      <Cover cover="dusk" className="dark relative h-96 overflow-hidden rounded-xl">
-        <DestinationWheel
-          items={DEMO_WHEEL}
-          initialIndex={3}
-          size="small"
-          label="Demo wheel"
-          onCenterChange={(i) => setCentred(DEMO_WHEEL[i]?.label ?? '')}
-          onActivate={() => undefined}
-          className="h-full"
-        />
-        <p className="absolute right-4 bottom-4 text-label">Centred: {centred}</p>
-      </Cover>
-      <Cover cover="ocean" className="flex min-h-64 items-end rounded-xl p-4">
-        <GlassPanel className="w-full max-w-md">
-          <p className="text-display-sm">Glass panel</p>
-          <p className="text-body">Details over a photo: scrim, blur and a hairline edge.</p>
-        </GlassPanel>
-      </Cover>
       <div className="on-cover flex flex-wrap gap-3 rounded-xl bg-scrim p-4">
         <PhotoCredit credit={{ name: 'NEOM', profileUrl: 'https://unsplash.com/@neom', photoUrl: 'https://unsplash.com/' }} />
       </div>
