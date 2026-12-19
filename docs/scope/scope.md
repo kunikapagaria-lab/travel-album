@@ -38,7 +38,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 16 | Trip album on your device | Release 6 | in-progress |
 | 17 | Album backup export | Release 6 | in-progress |
 | 18 | Completed trip summary | Release 6 | in-progress |
-| 19 | Shareable itinerary link | Release 7 | planned |
+| 19 | Shareable itinerary link | Release 7 | in-progress |
 | 20 | Itinerary PDF | Release 7 | planned |
 | 21 | Trip home redesign | Release 1 | done |
 | 22 | Navigation redesign | Release 1 | in-progress |
@@ -296,10 +296,17 @@ Spec [0023](../specs/0023-completed-trip-summary.md) · code in `src/lib/summary
 
 ## Release 7: Share your itinerary
 
-### 19. Shareable itinerary link · needs a decision
+### 19. Shareable itinerary link · in-progress
 Make a cleaned up, read only copy of the itinerary (days, places, timings, how you got around, tips, optionally rough costs and a few photos) that anyone can open by link without an account. You preview it and hide items before sharing.
 **Done when:** the shared page opens without signing in, shows only public fields, never shows tickets, booking references, numbers, contacts, attachments, or expenses, and reflects what you hid in the preview.
-- [ ] Design it (spec): `/architect shareable itinerary link`
+- [x] Design it (spec): `/architect shareable itinerary link`
+- [ ] Build it: `/develop shareable itinerary link`
+  - [ ] Server: schema field and indexes, owner publish, update and turn off routes, the public data route (AC-3 to AC-7, AC-15 to AC-17, AC-19)
+  - [ ] The public page and a first usable Share page: publish, copy link, turn off (AC-1, AC-3, AC-5, AC-7 to AC-10, AC-13)
+  - [ ] Hide switches, costs switch, live preview, and Changed since you published with Update (AC-2, AC-4, AC-6, AC-11, AC-12)
+  - [ ] Link preview in chat apps (AC-14)
+  - [ ] Trip delete and ownership handover, route checks and tests (AC-18, AC-19)
+Spec [0024](../specs/0024-shareable-itinerary-link.md) · code in `server/public/itinerary.ts` (the snapshot builder, already built)
 
 ### 20. Itinerary PDF · needs a decision
 Download the same cleaned up itinerary as a PDF to send to people.
