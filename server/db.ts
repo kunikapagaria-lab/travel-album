@@ -13,7 +13,7 @@ export const mongoClient = new MongoClient(env.MONGODB_URI, {
   minPoolSize: 0,
   maxIdleTimeMS: 15_000,
   // Fail fast when Atlas is unreachable instead of hanging the request.
-  serverSelectionTimeoutMS: 5_000,
+  serverSelectionTimeoutMS: 8_000,
   appName: 'trip-album',
 })
 
@@ -23,10 +23,38 @@ attachDatabasePool(mongoClient)
 
 export const db: Db = mongoClient.db(env.MONGODB_DB)
 
+/**
+ * After one failed attempt to connect, the driver keeps a closed connection on the client, and every later
+ * operation on this function instance fails with MongoTopologyClosedError until the instance is recycled.
+ * Calling connect() again builds a fresh one, so this is checked at the start of each request.
+ */
+function topologyClosed(): boolean {
+  const topology = (mongoClient as unknown as { topology?: { s?: { state?: string } } }).topology
+  return topology?.s?.state === 'closed'
+}
+
+/** True for the error a closed connection gives. */
+export const isClosedError = (e: unknown) => (e as { name?: string } | null)?.name === 'MongoTopologyClosedError'
+
+/** Reconnects if the driver gave up its connection. Safe to call often and from several requests at once. */
+export async function reviveDb(force = false): Promise<void> {
+  if (!force && !topologyClosed()) return
+  console.warn('Database connection was closed; reconnecting')
+  await mongoClient.connect()
+}
+
 /** Pings the database. Used by the health route. On failure it says what kind of error, and logs the whole error for the host's logs. */
 export async function pingDb(): Promise<{ up: true } | { up: false; reason: string }> {
   try {
-    await db.command({ ping: 1 })
+    await reviveDb().catch(() => undefined)
+    try {
+      await db.command({ ping: 1 })
+    } catch (e) {
+      // Closed after the check above: reconnect and try once more.
+      if (!isClosedError(e)) throw e
+      await reviveDb(true)
+      await db.command({ ping: 1 })
+    }
     return { up: true }
   } catch (e) {
     console.error('Database ping failed:', e)

@@ -4,7 +4,6 @@ import * as React from 'react'
 import { AccountMenu } from '@/components/account-menu'
 import { AppShell } from '@/components/app-shell'
 import { ErrorState } from '@/components/empty-state'
-import { InstallCard } from '@/components/install-card'
 import { NoTrips, useNewTrip } from '@/components/new-trip'
 import { InlineTripSearch } from '@/components/trip-search'
 import { TripsDock } from '@/components/trips-dock'
@@ -64,7 +63,8 @@ function TripsCarouselPage() {
   }
 
   return (
-    <div className="dark deck-page text-foreground">
+    // Exactly the screen high and not scrollable: the cards sit in the middle and nothing moves under your thumb.
+    <div className="dark deck-page h-dvh overflow-hidden overscroll-none text-foreground">
       <AppShell
         wide
         header={
@@ -78,7 +78,6 @@ function TripsCarouselPage() {
       >
           {/* The cards sit around the middle of the screen. */}
         <div className="flex flex-1 flex-col justify-center">{body}</div>
-        <InstallCard />
         {newTripElement}
       </AppShell>
     </div>

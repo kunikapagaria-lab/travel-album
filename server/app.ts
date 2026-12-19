@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { auth } from './auth.js'
+import { isClosedError, reviveDb } from './db.js'
 import { errorResponse, handleError } from './errors.js'
 import { configRoutes } from './routes/config.js'
 import { healthRoutes } from './routes/health.js'
@@ -18,6 +19,11 @@ import { sessionGuard, type AppEnv } from './session.js'
  */
 const app = new Hono<AppEnv>()
   .basePath('/api')
+  // Before anything reads the database: bring back a connection the driver gave up on (see server/db.ts).
+  .use(async (_c, next) => {
+    await reviveDb().catch(() => undefined)
+    await next()
+  })
   .use(sessionGuard)
   .on(['GET', 'POST'], '/auth/*', (c) => auth.handler(c.req.raw))
   .route('/health', healthRoutes)
@@ -30,7 +36,11 @@ const app = new Hono<AppEnv>()
   .route('/notifications', notificationRoutes)
 
 app.notFound((c) => errorResponse(c, 'not_found', `No route for ${c.req.method} ${c.req.path}`))
-app.onError(handleError)
+app.onError(async (err, c) => {
+  // A request that hit a closed connection fails once, and the next one finds it repaired.
+  if (isClosedError(err)) await reviveDb(true).catch(() => undefined)
+  return handleError(err, c)
+})
 
 export type AppType = typeof app
 export default app

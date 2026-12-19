@@ -283,6 +283,8 @@
   html,
   body {
     @apply bg-background text-foreground;
+    /* No stretch or bounce at the top and bottom of a page, and no pull to refresh. */
+    overscroll-behavior: none;
   }
   body {
     @apply text-body antialiased;
