@@ -37,7 +37,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 15 | Budget & expenses | Release 5 | done |
 | 16 | Trip album on your device | Release 6 | in-progress |
 | 17 | Album backup export | Release 6 | in-progress |
-| 18 | Completed trip summary | Release 6 | planned |
+| 18 | Completed trip summary | Release 6 | in-progress |
 | 19 | Shareable itinerary link | Release 7 | planned |
 | 20 | Itinerary PDF | Release 7 | planned |
 | 21 | Trip home redesign | Release 1 | done |
@@ -282,10 +282,16 @@ Your album photos back up to your account and show on every device you sign in o
   - [ ] Existing photos upload on their own, export fetches missing images, update spec 0016 (AC-4, AC-20). Upload and export are built; spec 0016 still needs `/architect`
 Spec [0022](../specs/0022-album-photo-sync/index.md) · code in `server/album/photos.ts`, `server/routes/photos.ts`, `shared/schema/album-photo.ts`, `src/lib/photo-sync.ts`, `src/lib/photo-sync-rules.ts`, `src/lib/photo-outbox.ts`, `src/lib/photo-space.ts`, `src/lib/album.ts`, `src/lib/device-store.ts`, `scripts/check-photos.ts`, `tests/photo-sync-rules.test.ts`
 
-### 18. Completed trip summary
+### 18. Completed trip summary · in-progress
 When a trip ends, a summary page shows the album cover, trip highlights, total spent by category, and the final settle up.
 **Done when:** a completed trip opens to its summary with correct totals and links to the album and itinerary.
+- [x] Design it (spec): `/architect completed trip summary`
 - [ ] Build it: `/develop completed trip summary`
+  - [ ] Pure rules and tests, then the Summary route, tab and redirect for a completed trip (AC-1 to AC-3, AC-6, AC-7)
+  - [ ] Header, trip in numbers, who's going, links and the early end line (AC-4, AC-5, AC-8, AC-12)
+  - [ ] Money part: total, categories, who owes whom (AC-10, AC-11, AC-16)
+  - [ ] Your photos, offline and loading behaviour, 360px and accessibility, tidy specs 0010 and 0018 (AC-9, AC-13 to AC-15, AC-17)
+Spec [0023](../specs/0023-completed-trip-summary.md)
 
 ## Release 7: Share your itinerary
 
