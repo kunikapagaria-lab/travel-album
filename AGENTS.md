@@ -22,6 +22,7 @@ pnpm install
 pnpm dev            # Vite plus the Hono API on Node (Vite proxies /api)
 pnpm build          # tsc -b then vite build
 pnpm typecheck
+pnpm format         # oxfmt rewrites to the code style; pnpm format:check only checks
 pnpm lint
 pnpm test           # vitest run
 pnpm db:indexes     # create MongoDB indexes (idempotent)
@@ -42,9 +43,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md`. The product scope i
 - Everything must stay free: no paid services and no API keys. Reading tickets and photos is rule based, in the browser.
 - Look and feel: minimal, glass, no accent colour, small type, smooth motion. Screen changes share one clock (`--screen-in` and `--screen-ease` in `src/index.css`).
 - Logic lives in plain `*-rules.ts` and `*-parse.ts` files with tests in `tests/`. Keep real tickets and personal data out of the repo and tests.
-- Code style, matched to the existing code and written down in `.editorconfig`: no semicolons, single quotes, two space indent, trailing commas, LF line endings (`.gitattributes` keeps them). There is no formatter yet, so follow the neighbouring file.
+- Code style, matched to the existing code and written down in `.editorconfig`: no semicolons, single quotes, two space indent, trailing commas, LF line endings (`.gitattributes` keeps them). The formatter is oxfmt (`.oxfmtrc.json`, line width 120): run `pnpm format` before you commit, and CI runs `pnpm format:check`.
 - Lint is oxlint (`.oxlintrc.json`). CI fails on errors only, warnings do not fail the build, so keep new code free of new warnings.
-- There is no pre commit hook. Run `pnpm lint`, `pnpm typecheck` and `pnpm test` before you commit, as CI does.
+- There is no pre commit hook. Run `pnpm format`, `pnpm lint`, `pnpm typecheck` and `pnpm test` before you commit, as CI does.
 - Do not commit `.env`.
 
 ## Gotchas

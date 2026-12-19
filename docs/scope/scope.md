@@ -21,7 +21,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | # | Feature | Phase | Status |
 |---|---------|-------|--------|
 | 1 | Stack & architecture | Foundation | done |
-| 2 | Coding standards & tooling | Foundation | planned |
+| 2 | Coding standards & tooling | Foundation | done |
 | 3 | Data model & privacy levels | Foundation | done |
 | 4 | Design system & UI foundation | Foundation | done |
 | 5 | Sign in & accounts | Release 1 | done |
@@ -53,10 +53,10 @@ Pick the tools for the web app, the installable phone app (PWA), the online data
 - [x] Scaffold from the decision: `/develop stack & architecture`
 Spec [0001](../specs/0001-stack-architecture/index.md) · code in `src/`, `server/`, `api/`, `shared/`
 
-### 2. Coding standards & tooling
+### 2. Coding standards & tooling · done
 Record the conventions and tools from the real project, then install lint, formatting, and pre commit checks.
 **Done when:** root `AGENTS.md` matches the real stack, and lint and format run clean.
-- [ ] Capture conventions and tooling choices: `/audit`
+- [x] Capture conventions and tooling choices: `/audit`
 
 ### 3. Data model & privacy levels · done
 The core records every feature builds on: users, trips, trip members, days, itinerary items, bookings, attachments, contacts, checklists, to dos, budget, expenses and splits, plus the on device photo records. Each field carries its privacy level (private, group, public).

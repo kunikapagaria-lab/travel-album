@@ -1,0 +1,9 @@
+{
+  "semi": false,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "printWidth": 120,
+  "tabWidth": 2,
+  "endOfLine": "lf",
+  "ignorePatterns": ["dist", "docs", "public", "node_modules", ".tanstack", "src/routeTree.gen.ts", "pnpm-lock.yaml", "skills-lock.json", ".claude", "src/components/ui"]
+}
