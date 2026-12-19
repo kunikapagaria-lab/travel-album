@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { Sidebar } from '@/components/sidebar'
 import { SyncStatus } from '@/components/sync-status'
 import { useMediaQuery } from '@/lib/hooks'
+import { hidesSidebar } from '@/lib/sidebar-rules'
 import { startPhotoSync } from '@/lib/photo-sync'
 import { sessionQuery } from '@/lib/session'
 
@@ -26,7 +27,7 @@ function AppLayout() {
   const { data } = useQuery(sessionQuery)
   const navigate = useNavigate()
   const href = useLocation({ select: (l) => l.href })
-  const hideSidebar = useLocation({ select: (l) => noSidebar(l.pathname) })
+  const hideSidebar = useLocation({ select: (l) => hidesSidebar(l.pathname) })
   const signedOut = data !== undefined && !data.user
   // The sidebar is only for wide screens. On a phone it is not built at all, which saves rebuilding it on every screen change.
   const wide = useMediaQuery('(min-width: 1024px)')
@@ -54,10 +55,4 @@ function AppLayout() {
       <SyncStatus />
     </div>
   )
-}
-
-/** Full screen pages have no sidebar: the new trip flow and Albums (spec 0018, AC-16). */
-function noSidebar(pathname: string): boolean {
-  const path = pathname.replace(/\/$/, '')
-  return path === '/trips/new' || path === '/albums'
 }

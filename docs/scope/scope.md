@@ -172,7 +172,7 @@ Six clear trip tabs (Today, Plan, Tickets, Prep, Money, Album), trip settings be
   - [x] Prep: Packing then To do on one page with anchors (AC-4, AC-5)
   - [x] Settings page and the dots menu (AC-3, AC-8, AC-9)
   - [x] Trips | Albums switch (AC-10, AC-11)
-  - [ ] Laptop sidebar and centred column, then route checks and tests (AC-12 to AC-17, AC-19 to AC-21)
+  - [ ] Laptop sidebar and centred column, then route checks and tests (AC-12 to AC-17, AC-19 to AC-21). Sidebar, pill bar hiding, column widths and toast offset are in the code and the no sidebar rule has a test; a look on a real laptop is still to do. The trip now has five tabs (no Today), so the spec's "six tabs" wording is out of date
 Spec [0018](../specs/0018-navigation-redesign.md) · code in `src/lib/trip-nav.ts`, `src/components/sidebar.tsx`, `src/components/pill-nav.tsx`, `src/components/app-shell.tsx`, `src/routes/_app.tsx`, `src/routes/_app/trips/$tripId.tsx`, `src/routes/_app/trips/$tripId/prep.tsx`, `src/routes/_app/trips/$tripId/money.tsx`, `src/routes/_app/trips/$tripId/settings.tsx`, `src/routes/_app/trips/index.tsx`, `src/routes/_app/albums.tsx`, `src/index.css`
 
 ## Release 2: Works offline, installs like an app
