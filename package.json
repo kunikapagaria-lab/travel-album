@@ -58,6 +58,7 @@
     "lucide-react": "^1.84.0",
     "mongodb": "^7.9.1",
     "pdfjs-dist": "^6.5.438",
+    "pdfmake": "0.3.16",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -70,11 +71,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@fontsource/noto-sans": "^5.3.1",
+    "@fontsource/noto-sans-devanagari": "^5.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/router-plugin": "^1.170.0",
     "@types/big.js": "^7.0.0",
     "@types/culori": "^4.0.1",
     "@types/node": "^26.6.6",
+    "@types/pdfmake": "^0.3.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vite-pwa/assets-generator": "^2.0.0",

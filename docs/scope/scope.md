@@ -313,12 +313,12 @@ Download the same cleaned up itinerary as a PDF to send to people.
 **Done when:** the PDF matches the shared page's content, reads well on a phone and printed, and contains no private data.
 - [x] Design it (spec): `/architect itinerary PDF`
 - [ ] Build it: `/develop itinerary pdf`
-  - [ ] Add pdfmake and the two fonts, prove Hindi shaping, then a plain PDF from a Download PDF button on the Share page (AC-1 to AC-8, AC-10, AC-14, AC-15)
-  - [ ] Cover photo with credit, and the footer with the date made and page numbers (AC-5, AC-9, AC-13)
-  - [ ] Share sheet with the file, falling back to download (AC-12)
-  - [ ] Note on the Share page for text the fonts cannot draw (AC-11)
+  - [x] Add pdfmake and the two fonts, prove Hindi shaping, then a plain PDF from a Download PDF button on the Share page (AC-1 to AC-8, AC-10, AC-14, AC-15)
+  - [x] Cover photo with credit, and the footer with the date made and page numbers (AC-5, AC-9, AC-13)
+  - [x] Share sheet with the file, falling back to download (AC-12)
+  - [x] Note on the Share page for text the fonts cannot draw (AC-11)
   - [ ] Real phone check and tidy (AC-10, AC-12)
-Spec [0025](../specs/0025-itinerary-pdf.md) · code in `src/lib/pdf-rules.ts`, `src/lib/pdf.ts`, `src/routes/_app/trips/$tripId/share.tsx`, `vite.config.ts`, `tests/pdf-rules.test.ts`
+Spec [0025](../specs/0025-itinerary-pdf.md) · code in `src/lib/pdf-rules.ts`, `src/lib/pdf.ts`, `src/lib/pdf-delivery.ts`, `src/routes/_app/trips/$tripId/share.tsx`, `vite.config.ts`, `tests/pdf-rules.test.ts`, `tests/pdf-delivery.test.ts`
 
 ## Deferred
 Out of scope for now, kept here so the plan stays honest.

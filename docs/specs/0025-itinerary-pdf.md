@@ -1,7 +1,7 @@
 # 0025. Itinerary PDF
 
 **Date**: 2026-12-19
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -173,12 +173,12 @@ The Share page is the only place for the button. The owner has just checked what
 
 Approach: Skateboard (the project default). The first slice is the thinnest whole thing a person could use: tap Download PDF and get a plain, English only file. Cover, footer rules, Hindi and the share sheet come after.
 
-1. Add `pdfmake` and the font files. Package Noto Sans and Noto Sans Devanagari from `@fontsource` into `/pdf-fonts/` in the build (the same way the OCR files are packaged), keep the library chunk and fonts out of the precache and cache them on first use. Then prove in a small test PDF, on a real phone browser, that Latin and Devanagari both draw with correct shaping. If Devanagari does not shape, stop and return to `/architect`, satisfies **AC-11, AC-14**
-2. Add `src/lib/pdf-rules.ts` as pure functions with tests in `tests/pdf-rules.test.ts`: build the document from a `PublicItinerary` (header, days, entries, costs, times), file name, and the script split. Plain first slice, no cover yet, satisfies **AC-2, AC-5, AC-6, AC-7, AC-8, AC-10**
-3. Add `src/lib/pdf.ts` and the Download PDF button on the Share page: lazy load the library and fonts, build the file, download it, with the making state, the failure message, the empty state, the offline message and the live region announcements, satisfies **AC-1, AC-3, AC-4, AC-14, AC-15**
-4. Cover photo with credit line (6 second limit, skipped on failure) and the page footer with the made date and page numbers, satisfies **AC-5, AC-9, AC-13**
-5. The share sheet with the file when the device can share files, falling back to download, reusing the album's share or save pattern in `src/lib/album.ts`, satisfies **AC-12**
-6. The unsupported script note on the Share page (a pure check over the preview text, listing affected entries), satisfies **AC-11**
+1. [x] Add `pdfmake` and the font files. Package Noto Sans and Noto Sans Devanagari from `@fontsource` into `/pdf-fonts/` in the build (the same way the OCR files are packaged), keep the library chunk and fonts out of the precache and cache them on first use. Then prove in a small test PDF, on a real phone browser, that Latin and Devanagari both draw with correct shaping. If Devanagari does not shape, stop and return to `/architect`, satisfies **AC-11, AC-14**
+2. [x] Add `src/lib/pdf-rules.ts` as pure functions with tests in `tests/pdf-rules.test.ts`: build the document from a `PublicItinerary` (header, days, entries, costs, times), file name, and the script split. Plain first slice, no cover yet, satisfies **AC-2, AC-5, AC-6, AC-7, AC-8, AC-10**
+3. [x] Add `src/lib/pdf.ts` and the Download PDF button on the Share page: lazy load the library and fonts, build the file, download it, with the making state, the failure message, the empty state, the offline message and the live region announcements, satisfies **AC-1, AC-3, AC-4, AC-14, AC-15**
+4. [x] Cover photo with credit line (6 second limit, skipped on failure) and the page footer with the made date and page numbers, satisfies **AC-5, AC-9, AC-13**
+5. [x] The share sheet with the file when the device can share files, falling back to download, reusing the album's share or save pattern in `src/lib/album.ts`, satisfies **AC-12**
+6. [x] The unsupported script note on the Share page (a pure check over the preview text, listing affected entries), satisfies **AC-11**
 7. Real phone check (an Android phone and the installed iPhone app): open, select text, share to a chat, print on A4. Update the scope and note in spec 0024's follow up that this feature is built, satisfies **AC-10, AC-12**
 
 ## Consequences

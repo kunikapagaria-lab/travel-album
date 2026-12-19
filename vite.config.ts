@@ -50,6 +50,36 @@ function ocrFiles(): Plugin {
   }
 }
 
+/**
+ * The itinerary PDF's fonts (spec 0025) are served from this site, not a CDN: Noto Sans for English and
+ * Noto Sans Devanagari for Hindi are copied from node_modules to /pdf-fonts/ (in dev and in the build), so
+ * the PDF works offline once it has been made one time.
+ */
+function pdfFonts(): Plugin {
+  const require = createRequire(import.meta.url)
+  const latin = join(dirname(require.resolve('@fontsource/noto-sans/package.json')), 'files')
+  const deva = join(dirname(require.resolve('@fontsource/noto-sans-devanagari/package.json')), 'files')
+  const files: Record<string, string> = {}
+  for (const w of ['400', '700']) {
+    files[`noto-sans-latin-${w}-normal.woff`] = join(latin, `noto-sans-latin-${w}-normal.woff`)
+    files[`noto-sans-devanagari-devanagari-${w}-normal.woff`] = join(deva, `noto-sans-devanagari-devanagari-${w}-normal.woff`)
+  }
+  return {
+    name: 'pdf-fonts',
+    configureServer(server) {
+      server.middlewares.use('/pdf-fonts', (req, res, next) => {
+        const file = files[(req.url ?? '').split('?')[0]!.replace(/^\//, '')]
+        if (!file) return next()
+        res.setHeader('Content-Type', 'font/woff')
+        res.end(readFileSync(file))
+      })
+    },
+    generateBundle() {
+      for (const [name, file] of Object.entries(files)) this.emitFile({ type: 'asset', fileName: `pdf-fonts/${name}`, source: readFileSync(file) })
+    },
+  }
+}
+
 export default defineConfig({
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION),
@@ -60,6 +90,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     ocrFiles(),
+    pdfFonts(),
     VitePWA({
       strategies: 'generateSW',
       registerType: 'prompt',
@@ -96,12 +127,21 @@ export default defineConfig({
           '**/dev.ui-*.js',
           // The photo reader is big and used rarely: cached when first used, not at install.
           'ocr/**',
+          // The PDF maker and its fonts are cached when first used too (spec 0025, AC-14).
+          'pdf-fonts/**',
+          '**/pdfmake-*.js',
         ],
         runtimeCaching: [
           {
             urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/ocr/'),
             handler: 'CacheFirst',
             options: { cacheName: 'ocr', cacheableResponse: { statuses: [200] } },
+          },
+          {
+            // The PDF maker's code and fonts, so a PDF can be made with no signal after the first time (spec 0025, AC-14).
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && (url.pathname.startsWith('/pdf-fonts/') || /\/assets\/pdfmake-[^/]*\.js$/.test(url.pathname)),
+            handler: 'CacheFirst',
+            options: { cacheName: 'pdf', cacheableResponse: { statuses: [200] } },
           },
           {
             // A country's states load when you open it on the wheel, then stay for offline (spec 0008, AC-24).
@@ -111,7 +151,8 @@ export default defineConfig({
           },
           {
             // Place photos you have seen stay available with no signal (spec 0008, AC-24).
-            urlPattern: ({ url }) => url.origin === 'https://images.unsplash.com' || url.origin === 'https://upload.wikimedia.org',
+            // Pictures drawn on a page only. A script's own fetch (the PDF's cover) must not get an opaque cached copy.
+            urlPattern: ({ url, request }) => request.destination === 'image' && (url.origin === 'https://images.unsplash.com' || url.origin === 'https://upload.wikimedia.org'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'unsplash-images',

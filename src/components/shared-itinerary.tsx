@@ -1,7 +1,7 @@
 import { formatMoney } from '@/lib/money'
-import { entryTitle } from '@/lib/share-rules'
+import { entryTimeText, entryTitle } from '@/lib/share-rules'
 import type { PublicEntry, PublicItinerary } from '../../shared/schema/shared-itinerary'
-import { formatDayLabel, formatTimeIst } from '../../shared/time'
+import { formatDayLabel } from '../../shared/time'
 
 /**
  * The days of a shared itinerary (spec 0024). The public page and the owner's
@@ -39,13 +39,8 @@ function DaySection({ index, day, currency }: { index: number; day: PublicItiner
   )
 }
 
-function timeText(e: PublicEntry): string | null {
-  if (!e.startAt) return null
-  return e.endAt ? `${formatTimeIst(e.startAt)} to ${formatTimeIst(e.endAt)}` : formatTimeIst(e.startAt)
-}
-
 function Entry({ entry, currency }: { entry: PublicEntry; currency?: string }) {
-  const time = timeText(entry)
+  const time = entryTimeText(entry)
   const place = entry.kind === 'item' ? entry.placeName : undefined
   return (
     <li className="flex flex-col gap-0.5 px-4 py-3">

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
-import { ArrowLeft, Copy, ExternalLink, Link2Off, Share2 } from 'lucide-react'
+import { ArrowLeft, Copy, Download, ExternalLink, Link2Off, Share2 } from 'lucide-react'
 import { FormMessage } from '@/components/auth-layout'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ErrorState } from '@/components/empty-state'
@@ -12,6 +12,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { toast } from '@/components/ui/sonner'
 import { useOnline } from '@/lib/hooks'
+import { makeItineraryPdf, PdfError, sendPdf } from '@/lib/pdf'
+import { undrawableText } from '@/lib/pdf-rules'
 import { shareUrl } from '@/lib/share-rules'
 import { bookingsQuery } from '@/lib/bookings'
 import { itemsQuery } from '@/lib/items'
@@ -47,6 +49,9 @@ function SharePage() {
   const items = useQuery(itemsQuery(tripId))
   const bookings = useQuery(bookingsQuery(tripId))
   const [confirmOff, setConfirmOff] = React.useState(false)
+  // The PDF is made on this phone from the preview (spec 0025). One at a time, so a second tap does nothing (AC-4).
+  const [makingPdf, setMakingPdf] = React.useState(false)
+  const [pdfNote, setPdfNote] = React.useState('')
 
   const back = (
     <Link
@@ -95,6 +100,26 @@ function SharePage() {
       toast(done)
     } catch (e) {
       toast(errorText(e))
+    }
+  }
+  const undrawable = undrawableText(s.preview)
+  const makePdf = async () => {
+    if (makingPdf) return
+    setMakingPdf(true)
+    setPdfNote('Making the PDF')
+    try {
+      const { blob, fileName } = await makeItineraryPdf(s.preview)
+      const result = await sendPdf(blob, fileName)
+      // Closing the share sheet is a choice, not a failure, so it gets no message.
+      const done = result === 'saved' ? 'The PDF is saved to your downloads' : result === 'shared' ? 'The PDF is shared' : ''
+      setPdfNote(done)
+      if (done) toast(done)
+    } catch (e) {
+      const message = e instanceof PdfError ? e.message : "Couldn't make the PDF. Try again."
+      setPdfNote(message)
+      toast(message)
+    } finally {
+      setMakingPdf(false)
     }
   }
   const copy = async () => {
@@ -222,6 +247,26 @@ function SharePage() {
           ) : (
             <SharedDays days={s.preview.days} currency={s.preview.currency} />
           )}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Button className="self-start" variant="secondary" loading={makingPdf} disabled={s.entryCount === 0} onClick={() => void makePdf()}>
+            <Download aria-hidden className="size-4" />
+            Download PDF
+          </Button>
+          <p className="text-body-sm text-muted-foreground">
+            {s.entryCount === 0
+              ? 'Nothing to share yet.'
+              : 'A copy of this page as it is now, to send as a file. Once you send it, turning off the link will not take it back.'}
+          </p>
+          {undrawable.length > 0 && (
+            <FormMessage tone="note">
+              The PDF can draw English and Hindi. These would show a plain box where a letter cannot be drawn: {undrawable.slice(0, 5).join(', ')}
+              {undrawable.length > 5 ? ` and ${undrawable.length - 5} more` : ''}. You can still download it, or change the words first.
+            </FormMessage>
+          )}
+          <p role="status" className="sr-only">
+            {pdfNote}
+          </p>
         </div>
       </section>
 
