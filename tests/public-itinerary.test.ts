@@ -3,7 +3,18 @@ import { isPublicAt } from '../shared/privacy.js'
 import { SNAPSHOT_SOURCES, SOURCE_MAPS, toPublicItinerary } from '../server/public/itinerary.js'
 import { makeBooking, makeContact, makeItem, makeTrip, OWNER, EDITOR } from './fixtures.js'
 
-const trip = makeTrip()
+const placePhoto = {
+  provider: 'unsplash' as const,
+  photoId: 'abc123',
+  baseUrl: 'https://images.unsplash.com/photo-abc123',
+  color: '#336699',
+  width: 4000,
+  height: 3000,
+  alt: 'Tea hills',
+  place: 'Munnar',
+  credit: { name: 'A. Photographer', profileUrl: 'https://unsplash.com/@a', photoUrl: 'https://unsplash.com/photos/abc123' },
+}
+const trip = makeTrip({ coverPhoto: placePhoto })
 const item = makeItem(trip, { startDay: '2026-12-21', startAt: '2026-12-21T03:00:00.000Z' })
 const spanning = makeItem(trip, { title: 'Houseboat', startDay: '2026-12-22', endDay: '2026-12-23', sortKey: 'a1' })
 const hidden = makeItem(trip, { title: 'Secret surprise', startDay: '2026-12-21' })
@@ -29,6 +40,11 @@ function leaves(value: unknown, path: string[] = [], out: string[][] = []): stri
     const kind = (value as { kind?: string }).kind
     for (const [k, v] of Object.entries(value)) {
       if (k === 'kind') continue
+      // The place photo is one public value with its credit, so it counts as a single leaf.
+      if (k === 'coverPhoto') {
+        out.push([...path, k])
+        continue
+      }
       if (path.at(-1) === 'entries' && kind) leaves(v, [kind, k], out)
       else leaves(v, [...path, k], out)
     }
@@ -69,6 +85,12 @@ describe('AC-5: public itinerary', () => {
     expect(json).not.toContain('travel')
     expect(json).not.toContain('45')
     expect(json).not.toContain('"30"')
+  })
+
+  it('carries the trip place photo with its credit, and never an own photo (spec 0024)', () => {
+    expect(build(false).trip.coverPhoto).toEqual(placePhoto)
+    const none = toPublicItinerary(makeTrip(), [item], [], { hiddenItemIds: [], hiddenBookingIds: [], showCosts: false })
+    expect('coverPhoto' in none.trip).toBe(false)
   })
 
   it('shows costs and currency only when costs are on', () => {

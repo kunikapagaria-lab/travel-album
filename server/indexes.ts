@@ -27,6 +27,11 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   // Money (spec 0015, spec 0002).
   expenses: [{ key: { tripId: 1, day: 1 }, name: 'tripId_day' }],
   settlements: [{ key: { tripId: 1 }, name: 'tripId' }],
+  // Shared itinerary (spec 0024): one record per trip, and one live address per record.
+  sharedItineraries: [
+    { key: { tripId: 1 }, name: 'tripId_unique', unique: true },
+    { key: { slug: 1 }, name: 'slug_unique', unique: true, partialFilterExpression: { slug: { $type: 'string' } } },
+  ],
 
   // Reminders (spec 0012): read records only, one row per reminder you read. They go 90 days after they were written.
   notifications: [

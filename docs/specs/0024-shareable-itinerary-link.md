@@ -1,7 +1,7 @@
 # 0024. Shareable itinerary link
 
 **Date**: 2026-12-19
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -187,16 +187,16 @@ Publish when already published is an Update (keeps `slug`). Publish and Turn off
 
 Approach: Skateboard (the project default). The first slice is the thinnest whole thing a person could use: publish a plain copy and open it by link. Hides, costs, previews and polish come after.
 
-1. Add `publishedRev` to the shared schema and privacy map, add `trip.coverPhoto` to `toPublicItinerary` with a test, and create the indexes (unique `tripId`, sparse unique `slug`) in `pnpm db:indexes`, satisfies **AC-9, AC-11, AC-17, AC-19**
-2. Server share logic in `server/share/` and owner routes `GET`, `POST publish`, `DELETE publish` in `server/routes/share.ts`: owner check, new slug on first publish, same slug on Update, atomic upsert by `tripId`, 409 when empty, satisfies **AC-3, AC-4, AC-5, AC-6, AC-7, AC-19**
-3. The public data route `GET /api/public/itinerary/:slug` outside the sign in guard, with the single lookup, the same 404 for every miss, `noindex` and the 60 second cache, satisfies **AC-15, AC-16, AC-17**
-4. The public page `src/routes/s.$slug.tsx` (outside the signed in area): header, cover with credit, days and entries, the Made with line, the not shared state, 360px and both themes, satisfies **AC-9, AC-10, AC-12, AC-13**
-5. The Share page `src/routes/_app/trips/$tripId/share.tsx` and the dots menu entry for the owner: state, Publish, Copy link, Turn off, the "anyone with the link" note, the offline line, and the redirect for non owners, satisfies **AC-1, AC-3, AC-5, AC-7, AC-8**
-6. The `PUT` route plus the hide switches, the costs switch and the live preview, satisfies **AC-1, AC-2, AC-12**
-7. The "Changed since you published" line and Update button from `publishedRev`, satisfies **AC-4**
-8. Link preview route: a Vercel rewrite for `/s/:slug` to a function that reads the deployed `index.html`, escapes and injects the head tags and `noindex`, and falls back to neutral tags, satisfies **AC-14, AC-15**
-9. Trip delete cascade and ownership handover handling, route checks (`pnpm check:share`) and tests in `tests/share.test.ts`, satisfies **AC-18, AC-19** and the scenarios above
-10. Update the scope and note in specs 0002 and 0020 that the PDF reads the same snapshot, satisfies the scope tidy
+1. [x] Add `publishedRev` to the shared schema and privacy map, add `trip.coverPhoto` to `toPublicItinerary` with a test, and create the indexes (unique `tripId`, sparse unique `slug`) in `pnpm db:indexes`, satisfies **AC-9, AC-11, AC-17, AC-19**
+2. [x] Server share logic in `server/share/` and owner routes `GET`, `POST publish`, `DELETE publish` in `server/routes/share.ts`: owner check, new slug on first publish, same slug on Update, atomic upsert by `tripId`, 409 when empty, satisfies **AC-3, AC-4, AC-5, AC-6, AC-7, AC-19**
+3. [x] The public data route `GET /api/public/itinerary/:slug` outside the sign in guard, with the single lookup, the same 404 for every miss, `noindex` and the 60 second cache, satisfies **AC-15, AC-16, AC-17**
+4. [x] The public page `src/routes/s.$slug.tsx` (outside the signed in area): header, cover with credit, days and entries, the Made with line, the not shared state, 360px and both themes, satisfies **AC-9, AC-10, AC-12, AC-13**
+5. [x] The Share page `src/routes/_app/trips/$tripId/share.tsx` and the dots menu entry for the owner: state, Publish, Copy link, Turn off, the "anyone with the link" note, the offline line, and the redirect for non owners, satisfies **AC-1, AC-3, AC-5, AC-7, AC-8**
+6. [x] The `PUT` route plus the hide switches, the costs switch and the live preview, satisfies **AC-1, AC-2, AC-12**
+7. [x] The "Changed since you published" line and Update button from `publishedRev`, satisfies **AC-4**
+8. [x] Link preview route: a Vercel rewrite for `/s/:slug` to a function that reads the deployed `index.html`, escapes and injects the head tags and `noindex`, and falls back to neutral tags, satisfies **AC-14, AC-15**
+9. [x] Trip delete cascade and ownership handover handling, route checks (`pnpm check:share`) and tests in `tests/share.test.ts`, satisfies **AC-18, AC-19** and the scenarios above
+10. [x] Update the scope and note in specs 0002 and 0020 that the PDF reads the same snapshot, satisfies the scope tidy
 
 ## Consequences
 
@@ -220,6 +220,7 @@ Approach: Skateboard (the project default). The first slice is the thinnest whol
 
 ## Follow-up
 
+- [ ] `changedSincePublish` is worked out by comparing the stored page with a fresh preview, so a changed hide or costs switch counts too. `publishedRev` is still stored as designed but is not read yet. Tell `/architect` if it should be dropped or used.
 - [ ] Share link controls (the Deferred item): a per link switch to allow search engines, and an expiry date, if people ask.
 - [ ] Add rate limiting to the public route if abuse is ever seen.
 - [ ] Spec 0020 (Itinerary PDF) should read the same snapshot and hide choices, so the PDF and the page cannot disagree.

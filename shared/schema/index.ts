@@ -6,6 +6,7 @@ import { itemDoc, itemPrivacy } from './item.js'
 import { packingItemDoc, packingItemPrivacy } from './packing.js'
 import { notificationDoc, notificationPrivacy } from './reminder-settings.js'
 import { settlementDoc, settlementPrivacy } from './settlement.js'
+import { sharedItineraryDoc, sharedItineraryPrivacy } from './shared-itinerary.js'
 import { todoDoc, todoPrivacy } from './todos.js'
 import { tripDoc, tripPrivacy } from './trip.js'
 
@@ -24,6 +25,7 @@ export * from './money-api.js'
 export * from './photo.js'
 export * from './reminder-settings.js'
 export * from './settlement.js'
+export * from './shared-itinerary.js'
 export * from './span.js'
 export * from './sync-api.js'
 export * from './todos.js'
@@ -44,7 +46,7 @@ export * from './trip-api.js'
  * - packingTemplates: dropped (spec 0013). Never created.
  * - expenses (R5, built in spec 0015): tripId, title, amount, category, paidBy, day, notes, splitMode, shares[]. Trip scoped.
  * - settlements (R5, built in spec 0015): tripId, fromUserId, toUserId, amount, settledAt. Trip scoped.
- * - sharedItineraries (R7): tripId, slug?, publishedAt?, publishedBy?, hiddenItemIds, hiddenBookingIds, showCosts, snapshot?. Trip scoped.
+ * - sharedItineraries (R7, built in spec 0024): one record per trip, `_id` is the trip id. Trip scoped.
  * - notifications (R3, built in spec 0012 as read records): ownerId, tripId, type, data, dedupeKey, createdAt, readAt. Trip scoped, personal.
  * - reminderSettings (R3, spec 0012): one document per person, _id = userId. Not trip scoped; cleaned up by the trip cascade.
  * Album photos (spec 0022): albumPhotos and photoUsage, owner only and never trip scoped, so they are not listed here and a trip delete never reaches them. On the device (R6, Dexie): the working copy of photos and albums.
@@ -60,6 +62,7 @@ export const COLLECTIONS = {
   todos: { schema: todoDoc, privacy: todoPrivacy, tripScoped: true, personal: true },
   expenses: { schema: expenseDoc, privacy: expensePrivacy, tripScoped: true, personal: false },
   settlements: { schema: settlementDoc, privacy: settlementPrivacy, tripScoped: true, personal: false },
+  sharedItineraries: { schema: sharedItineraryDoc, privacy: sharedItineraryPrivacy, tripScoped: true, personal: false },
 } as const
 
 export type CollectionName = keyof typeof COLLECTIONS

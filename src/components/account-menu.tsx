@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { Bell, BellOff, Download, type LucideIcon, ImageMinus, ImagePlus, LogOut, MonitorSmartphone, Moon, Settings, SlidersHorizontal, Sun, Trash2, UserRound } from 'lucide-react'
+import { Bell, BellOff, Download, type LucideIcon, ImageMinus, ImagePlus, LogOut, MonitorSmartphone, Moon, Settings, Share2, SlidersHorizontal, Sun, Trash2, UserRound } from 'lucide-react'
 import * as React from 'react'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { useInstallAction } from '@/components/install-card'
@@ -31,6 +31,7 @@ import { usePhotoPicker } from '@/lib/photo-picker'
 import { useInstallPath, useIsInstalled } from '@/lib/install'
 import { clearEverything, waitingChangesCount } from '@/lib/offline-cache'
 import { forgetUser, sessionQuery } from '@/lib/session'
+import { tripQuery } from '@/lib/trips'
 import { setThemePreference, useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -61,6 +62,9 @@ export const AccountMenu = React.memo(function AccountMenu({
   // Inside a trip the menu also reaches that trip's settings and its reminder mute.
   const { tripId } = useParams({ strict: false })
   const mute = useTripMute(tripId ?? '')
+  // Only the owner shares the itinerary (spec 0024, AC-7). The trip is already saved when you are inside it.
+  const trip = useQuery({ ...tripQuery(tripId ?? ''), enabled: !!tripId })
+  const isOwner = trip.data?.myRole === 'owner'
   const [confirmOpen, setConfirmOpen] = React.useState(false)
   const [remindersOpen, setRemindersOpen] = React.useState(false)
   const [settingsOpen, setSettingsOpen] = React.useState(false)
@@ -148,6 +152,12 @@ export const AccountMenu = React.memo(function AccountMenu({
             <DropdownMenuItem onSelect={() => void navigate({ to: '/trips/$tripId/settings', params: { tripId } })}>
               <SlidersHorizontal aria-hidden />
               Trip settings
+            </DropdownMenuItem>
+          )}
+          {tripId && isOwner && (
+            <DropdownMenuItem onSelect={() => void navigate({ to: '/trips/$tripId/share', params: { tripId } })}>
+              <Share2 aria-hidden />
+              Share itinerary
             </DropdownMenuItem>
           )}
           <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>

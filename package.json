@@ -28,6 +28,7 @@
     "check:sync": "tsx scripts/check-sync.ts",
     "check:reminders": "tsx scripts/check-reminders.ts",
     "check:photos": "tsx scripts/check-photos.ts",
+    "check:share": "tsx scripts/check-share.ts",
     "db:backfill-rev": "tsx scripts/backfill-rev.ts"
   },
   "dependencies": {

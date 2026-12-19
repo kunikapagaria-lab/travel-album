@@ -10,41 +10,13 @@ import {
   itemPrivacy,
   tripPrivacy,
   type BookingDoc,
-  type BookingType,
   type ItemDoc,
   type TripDoc,
 } from '../../shared/schema/index.js'
+import type { PublicEntry, PublicItinerary } from '../../shared/schema/shared-itinerary.js'
 import { compareTimeline, dayRange, type TimelineEntry } from '../../shared/time.js'
 
-export type PublicEntry =
-  | {
-      kind: 'item'
-      title: string
-      category?: string
-      startDay: string
-      endDay?: string
-      startAt?: string
-      endAt?: string
-      placeName?: string
-      publicTip?: string
-      estimatedCost?: string
-    }
-  | {
-      kind: 'booking'
-      type: BookingType
-      startDay: string
-      endDay?: string
-      startAt?: string
-      endAt?: string
-      fromName?: string
-      toName?: string
-    }
-
-export interface PublicItinerary {
-  trip: { name: string; destinations: string[]; startDay: string; endDay: string; cover: string }
-  days: { day: string; title?: string; entries: PublicEntry[] }[]
-  currency?: string
-}
+export type { PublicEntry, PublicItinerary }
 
 export interface PublishOptions {
   hiddenItemIds: readonly string[]
@@ -52,7 +24,7 @@ export interface PublishOptions {
   showCosts: boolean
 }
 
-type PublicTrip = Partial<Pick<TripDoc, 'name' | 'destinations' | 'startDay' | 'endDay' | 'cover' | 'currency' | 'categories'>> & {
+type PublicTrip = Partial<Pick<TripDoc, 'name' | 'destinations' | 'startDay' | 'endDay' | 'cover' | 'coverPhoto' | 'currency' | 'categories'>> & {
   days?: Record<string, { title?: string }>
 }
 type PublicItem = Partial<Omit<ItemDoc, 'place'>> & { place?: Partial<Place> }
@@ -120,7 +92,14 @@ export function toPublicItinerary(
   }
 
   return compact({
-    trip: { name: t.name!, destinations: t.destinations ?? [], startDay: t.startDay!, endDay: t.endDay!, cover: t.cover! },
+    trip: compact({
+      name: t.name!,
+      destinations: t.destinations ?? [],
+      startDay: t.startDay!,
+      endDay: t.endDay!,
+      cover: t.cover!,
+      coverPhoto: t.coverPhoto ?? undefined,
+    }),
     days: tripDays.map((day) =>
       compact({
         day,
@@ -143,6 +122,7 @@ export const SNAPSHOT_SOURCES: Record<string, readonly [keyof typeof SOURCE_MAPS
   'trip.startDay': ['trips', ['startDay']],
   'trip.endDay': ['trips', ['endDay']],
   'trip.cover': ['trips', ['cover']],
+  'trip.coverPhoto': ['trips', ['coverPhoto']],
   'days.day': ['trips', ['startDay']],
   'days.title': ['trips', ['days', '*', 'title']],
   currency: ['trips', ['currency']],

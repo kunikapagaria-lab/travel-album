@@ -4,6 +4,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/s/:slug", "destination": "/api" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "git": { "deploymentEnabled": { "master": true, "*": false } }

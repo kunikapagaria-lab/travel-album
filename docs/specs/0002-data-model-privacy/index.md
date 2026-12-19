@@ -383,3 +383,4 @@ Skateboard: the thinnest whole first (a trip, its members and items, checked end
 - [ ] #4 Design system: supply the trip cover preset list and category icons.
 - [ ] Record the data conventions (IDs, days, canonical money, partial updates, privacy maps, `requireTripMember` and `tripScope` as the only access paths) in root `AGENTS.md` via `/audit` or `/sync`.
 - [ ] `mongodb` and `mongodb-query-optimizer` skills are installed but not yet in an `AGENTS.md`; they belong in root `AGENTS.md` (the database touches every server file).
+- [ ] The shared itinerary (spec 0024) is the one public view of a trip. A future itinerary PDF export (scope feature 20) should read the same snapshot and hide choices, so the page and the PDF cannot disagree.

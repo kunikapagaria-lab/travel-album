@@ -10,6 +10,7 @@ import {
   type NotificationDoc,
   type PhotoUsageDoc,
   type PackingItemDoc,
+  type SharedItineraryDoc,
   type ReminderSettingsDoc,
   type SettlementDoc,
   type TodoDoc,
@@ -30,6 +31,7 @@ export interface DocsByCollection {
   todos: TodoDoc
   expenses: ExpenseDoc
   settlements: SettlementDoc
+  sharedItineraries: SharedItineraryDoc
   /** Not trip scoped: one document per person, `_id` is the user id (spec 0012). */
   reminderSettings: ReminderSettingsDoc
   /** Not trip scoped, owner only (spec 0022). Never reached from a trip view. */
@@ -60,6 +62,8 @@ export const packingItems = collection('packingItems')
 export const todos = collection('todos')
 export const expenses = collection('expenses')
 export const settlements = collection('settlements')
+/** Spec 0024. The public read goes by slug and never touches the other trip collections. */
+export const sharedItineraries = collection('sharedItineraries')
 /** Read records and settings are private to their owner: routes always filter by the session user (spec 0012). */
 export const notificationReads = collection('notifications')
 export const reminderSettings = collection('reminderSettings')

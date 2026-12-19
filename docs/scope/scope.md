@@ -301,12 +301,12 @@ Make a cleaned up, read only copy of the itinerary (days, places, timings, how y
 **Done when:** the shared page opens without signing in, shows only public fields, never shows tickets, booking references, numbers, contacts, attachments, or expenses, and reflects what you hid in the preview.
 - [x] Design it (spec): `/architect shareable itinerary link`
 - [ ] Build it: `/develop shareable itinerary link`
-  - [ ] Server: schema field and indexes, owner publish, update and turn off routes, the public data route (AC-3 to AC-7, AC-15 to AC-17, AC-19)
-  - [ ] The public page and a first usable Share page: publish, copy link, turn off (AC-1, AC-3, AC-5, AC-7 to AC-10, AC-13)
-  - [ ] Hide switches, costs switch, live preview, and Changed since you published with Update (AC-2, AC-4, AC-6, AC-11, AC-12)
-  - [ ] Link preview in chat apps (AC-14)
-  - [ ] Trip delete and ownership handover, route checks and tests (AC-18, AC-19)
-Spec [0024](../specs/0024-shareable-itinerary-link.md) · code in `server/public/itinerary.ts` (the snapshot builder, already built)
+  - [x] Server: schema field and indexes, owner publish, update and turn off routes, the public data route (AC-3 to AC-7, AC-15 to AC-17, AC-19)
+  - [x] The public page and a first usable Share page: publish, copy link, turn off (AC-1, AC-3, AC-5, AC-7 to AC-10, AC-13)
+  - [x] Hide switches, costs switch, live preview, and Changed since you published with Update (AC-2, AC-4, AC-6, AC-11, AC-12)
+  - [x] Link preview in chat apps (AC-14)
+  - [x] Trip delete and ownership handover, route checks and tests (AC-18, AC-19)
+Spec [0024](../specs/0024-shareable-itinerary-link.md) · code in `shared/schema/shared-itinerary.ts`, `server/share/share.ts`, `server/routes/share.ts`, `server/routes/public.ts`, `server/public/itinerary.ts`, `server/indexes.ts`, `scripts/check-share.ts`, `tests/public-itinerary.test.ts`, `src/routes/s.$slug.tsx`, `src/routes/_app/trips/$tripId/share.tsx`, `src/lib/share.ts`, `src/lib/share-rules.ts`, `src/components/account-menu.tsx`, `tests/share-rules.test.ts`, `src/components/shared-itinerary.tsx`, `server/share/page-head.ts`, `server/routes/share-page.ts`, `api/index.ts`, `vercel.json`, `tests/share-page.test.ts`
 
 ### 20. Itinerary PDF · needs a decision
 Download the same cleaned up itinerary as a PDF to send to people.

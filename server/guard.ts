@@ -13,7 +13,8 @@ export type AppEnv = { Variables: { user: SessionUser | null } }
 
 /** Paths that answer without a session (AC-15). Everything else under /api needs one. */
 export const PUBLIC_PATHS = ['/api/health', '/api/config']
-const PUBLIC_PREFIXES = ['/api/auth/']
+/** /api/public/ answers anyone: the shared itinerary page (spec 0024). */
+const PUBLIC_PREFIXES = ['/api/auth/', '/api/public/']
 
 export function isPublicPath(path: string): boolean {
   return PUBLIC_PATHS.includes(path) || PUBLIC_PREFIXES.some((p) => path.startsWith(p))

@@ -8,6 +8,7 @@ import { inviteRoutes } from './routes/invites.js'
 import { notificationRoutes } from './routes/notifications.js'
 import { photoRoutes } from './routes/photos.js'
 import { placePhotoRoutes } from './routes/place-photos.js'
+import { publicRoutes } from './routes/public.js'
 import { reminderSettingsRoutes } from './routes/reminder-settings.js'
 import { syncRoutes } from './routes/sync.js'
 import { tripRoutes } from './routes/trips.js'
@@ -36,6 +37,7 @@ const app = new Hono<AppEnv>()
   .route('/photos', photoRoutes)
   .route('/reminder-settings', reminderSettingsRoutes)
   .route('/notifications', notificationRoutes)
+  .route('/public', publicRoutes)
 
 app.notFound((c) => errorResponse(c, 'not_found', `No route for ${c.req.method} ${c.req.path}`))
 app.onError(async (err, c) => {

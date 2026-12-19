@@ -17,6 +17,7 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AppAlbumsRouteImport } from './routes/_app/albums'
 import { Route as DevUiRouteImport } from './routes/dev.ui'
 import { Route as JoinTokenRouteImport } from './routes/join.$token'
+import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as AppTripsIndexRouteImport } from './routes/_app/trips/index'
 import { Route as AppTripsTripIdRouteImport } from './routes/_app/trips/$tripId'
 import { Route as AppTripsAllRouteImport } from './routes/_app/trips/all'
@@ -30,6 +31,7 @@ import { Route as AppTripsTripIdPackingRouteImport } from './routes/_app/trips/$
 import { Route as AppTripsTripIdPlanRouteImport } from './routes/_app/trips/$tripId/plan'
 import { Route as AppTripsTripIdPrepRouteImport } from './routes/_app/trips/$tripId/prep'
 import { Route as AppTripsTripIdSettingsRouteImport } from './routes/_app/trips/$tripId/settings'
+import { Route as AppTripsTripIdShareRouteImport } from './routes/_app/trips/$tripId/share'
 import { Route as AppTripsTripIdSummaryRouteImport } from './routes/_app/trips/$tripId/summary'
 import { Route as AppTripsTripIdTicketsRouteImport } from './routes/_app/trips/$tripId/tickets'
 import { Route as AppTripsTripIdTodosRouteImport } from './routes/_app/trips/$tripId/todos'
@@ -71,6 +73,11 @@ const DevUiRoute = DevUiRouteImport.update({
 const JoinTokenRoute = JoinTokenRouteImport.update({
   id: '/join/$token',
   path: '/join/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SSlugRoute = SSlugRouteImport.update({
+  id: '/s/$slug',
+  path: '/s/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppTripsIndexRoute = AppTripsIndexRouteImport.update({
@@ -138,6 +145,11 @@ const AppTripsTripIdSettingsRoute = AppTripsTripIdSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppTripsTripIdRoute,
 } as any)
+const AppTripsTripIdShareRoute = AppTripsTripIdShareRouteImport.update({
+  id: '/share',
+  path: '/share',
+  getParentRoute: () => AppTripsTripIdRoute,
+} as any)
 const AppTripsTripIdSummaryRoute = AppTripsTripIdSummaryRouteImport.update({
   id: '/summary',
   path: '/summary',
@@ -162,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/albums': typeof AppAlbumsRoute
   '/dev/ui': typeof DevUiRoute
   '/join/$token': typeof JoinTokenRoute
+  '/s/$slug': typeof SSlugRoute
   '/trips/$tripId': typeof AppTripsTripIdRouteWithChildren
   '/trips/all': typeof AppTripsAllRoute
   '/trips/new': typeof AppTripsNewRoute
@@ -174,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/trips/$tripId/plan': typeof AppTripsTripIdPlanRoute
   '/trips/$tripId/prep': typeof AppTripsTripIdPrepRoute
   '/trips/$tripId/settings': typeof AppTripsTripIdSettingsRoute
+  '/trips/$tripId/share': typeof AppTripsTripIdShareRoute
   '/trips/$tripId/summary': typeof AppTripsTripIdSummaryRoute
   '/trips/$tripId/tickets': typeof AppTripsTripIdTicketsRoute
   '/trips/$tripId/todos': typeof AppTripsTripIdTodosRoute
@@ -187,6 +201,7 @@ export interface FileRoutesByTo {
   '/albums': typeof AppAlbumsRoute
   '/dev/ui': typeof DevUiRoute
   '/join/$token': typeof JoinTokenRoute
+  '/s/$slug': typeof SSlugRoute
   '/trips/all': typeof AppTripsAllRoute
   '/trips/new': typeof AppTripsNewRoute
   '/trips': typeof AppTripsIndexRoute
@@ -198,6 +213,7 @@ export interface FileRoutesByTo {
   '/trips/$tripId/plan': typeof AppTripsTripIdPlanRoute
   '/trips/$tripId/prep': typeof AppTripsTripIdPrepRoute
   '/trips/$tripId/settings': typeof AppTripsTripIdSettingsRoute
+  '/trips/$tripId/share': typeof AppTripsTripIdShareRoute
   '/trips/$tripId/summary': typeof AppTripsTripIdSummaryRoute
   '/trips/$tripId/tickets': typeof AppTripsTripIdTicketsRoute
   '/trips/$tripId/todos': typeof AppTripsTripIdTodosRoute
@@ -213,6 +229,7 @@ export interface FileRoutesById {
   '/_app/albums': typeof AppAlbumsRoute
   '/dev/ui': typeof DevUiRoute
   '/join/$token': typeof JoinTokenRoute
+  '/s/$slug': typeof SSlugRoute
   '/_app/trips/$tripId': typeof AppTripsTripIdRouteWithChildren
   '/_app/trips/all': typeof AppTripsAllRoute
   '/_app/trips/new': typeof AppTripsNewRoute
@@ -225,6 +242,7 @@ export interface FileRoutesById {
   '/_app/trips/$tripId/plan': typeof AppTripsTripIdPlanRoute
   '/_app/trips/$tripId/prep': typeof AppTripsTripIdPrepRoute
   '/_app/trips/$tripId/settings': typeof AppTripsTripIdSettingsRoute
+  '/_app/trips/$tripId/share': typeof AppTripsTripIdShareRoute
   '/_app/trips/$tripId/summary': typeof AppTripsTripIdSummaryRoute
   '/_app/trips/$tripId/tickets': typeof AppTripsTripIdTicketsRoute
   '/_app/trips/$tripId/todos': typeof AppTripsTripIdTodosRoute
@@ -240,6 +258,7 @@ export interface FileRouteTypes {
     | '/albums'
     | '/dev/ui'
     | '/join/$token'
+    | '/s/$slug'
     | '/trips/$tripId'
     | '/trips/all'
     | '/trips/new'
@@ -252,6 +271,7 @@ export interface FileRouteTypes {
     | '/trips/$tripId/plan'
     | '/trips/$tripId/prep'
     | '/trips/$tripId/settings'
+    | '/trips/$tripId/share'
     | '/trips/$tripId/summary'
     | '/trips/$tripId/tickets'
     | '/trips/$tripId/todos'
@@ -265,6 +285,7 @@ export interface FileRouteTypes {
     | '/albums'
     | '/dev/ui'
     | '/join/$token'
+    | '/s/$slug'
     | '/trips/all'
     | '/trips/new'
     | '/trips'
@@ -276,6 +297,7 @@ export interface FileRouteTypes {
     | '/trips/$tripId/plan'
     | '/trips/$tripId/prep'
     | '/trips/$tripId/settings'
+    | '/trips/$tripId/share'
     | '/trips/$tripId/summary'
     | '/trips/$tripId/tickets'
     | '/trips/$tripId/todos'
@@ -290,6 +312,7 @@ export interface FileRouteTypes {
     | '/_app/albums'
     | '/dev/ui'
     | '/join/$token'
+    | '/s/$slug'
     | '/_app/trips/$tripId'
     | '/_app/trips/all'
     | '/_app/trips/new'
@@ -302,6 +325,7 @@ export interface FileRouteTypes {
     | '/_app/trips/$tripId/plan'
     | '/_app/trips/$tripId/prep'
     | '/_app/trips/$tripId/settings'
+    | '/_app/trips/$tripId/share'
     | '/_app/trips/$tripId/summary'
     | '/_app/trips/$tripId/tickets'
     | '/_app/trips/$tripId/todos'
@@ -316,6 +340,7 @@ export interface RootRouteChildren {
   WelcomeRoute: typeof WelcomeRoute
   DevUiRoute: typeof DevUiRoute
   JoinTokenRoute: typeof JoinTokenRoute
+  SSlugRoute: typeof SSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -374,6 +399,13 @@ declare module '@tanstack/react-router' {
       path: '/join/$token'
       fullPath: '/join/$token'
       preLoaderRoute: typeof JoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/s/$slug': {
+      id: '/s/$slug'
+      path: '/s/$slug'
+      fullPath: '/s/$slug'
+      preLoaderRoute: typeof SSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/trips/': {
@@ -467,6 +499,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTripsTripIdSettingsRouteImport
       parentRoute: typeof AppTripsTripIdRoute
     }
+    '/_app/trips/$tripId/share': {
+      id: '/_app/trips/$tripId/share'
+      path: '/share'
+      fullPath: '/trips/$tripId/share'
+      preLoaderRoute: typeof AppTripsTripIdShareRouteImport
+      parentRoute: typeof AppTripsTripIdRoute
+    }
     '/_app/trips/$tripId/summary': {
       id: '/_app/trips/$tripId/summary'
       path: '/summary'
@@ -500,6 +539,7 @@ interface AppTripsTripIdRouteChildren {
   AppTripsTripIdPlanRoute: typeof AppTripsTripIdPlanRoute
   AppTripsTripIdPrepRoute: typeof AppTripsTripIdPrepRoute
   AppTripsTripIdSettingsRoute: typeof AppTripsTripIdSettingsRoute
+  AppTripsTripIdShareRoute: typeof AppTripsTripIdShareRoute
   AppTripsTripIdSummaryRoute: typeof AppTripsTripIdSummaryRoute
   AppTripsTripIdTicketsRoute: typeof AppTripsTripIdTicketsRoute
   AppTripsTripIdTodosRoute: typeof AppTripsTripIdTodosRoute
@@ -515,6 +555,7 @@ const AppTripsTripIdRouteChildren: AppTripsTripIdRouteChildren = {
   AppTripsTripIdPlanRoute: AppTripsTripIdPlanRoute,
   AppTripsTripIdPrepRoute: AppTripsTripIdPrepRoute,
   AppTripsTripIdSettingsRoute: AppTripsTripIdSettingsRoute,
+  AppTripsTripIdShareRoute: AppTripsTripIdShareRoute,
   AppTripsTripIdSummaryRoute: AppTripsTripIdSummaryRoute,
   AppTripsTripIdTicketsRoute: AppTripsTripIdTicketsRoute,
   AppTripsTripIdTodosRoute: AppTripsTripIdTodosRoute,
@@ -551,6 +592,7 @@ const rootRouteChildren: RootRouteChildren = {
   WelcomeRoute: WelcomeRoute,
   DevUiRoute: DevUiRoute,
   JoinTokenRoute: JoinTokenRoute,
+  SSlugRoute: SSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

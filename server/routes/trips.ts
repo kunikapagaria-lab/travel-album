@@ -19,6 +19,7 @@ import { moneyRoutes } from './money.js'
 import { packingRoutes } from './packing.js'
 import { todoRoutes } from './todos.js'
 import { planRoutes } from './plan.js'
+import { shareRoutes } from './share.js'
 
 /**
  * /api/trips (spec 0005). Every route below checks membership on the server
@@ -74,3 +75,5 @@ export const tripRoutes = new Hono<AppEnv>()
   .route('/:id', packingRoutes)
   .route('/:id', todoRoutes)
   .route('/:id', moneyRoutes)
+  // The shared itinerary, owner only (spec 0024).
+  .route('/:id', shareRoutes)
