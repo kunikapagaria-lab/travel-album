@@ -176,7 +176,7 @@ Approach: Skateboard. The first slice is one photo going up and showing on a sec
 8. [x] Album UI: usage footer, 80% warning, blocked Add button and batch stop, per photo state, satisfies **AC-3, AC-12, AC-13**
 9. [x] Existing photos: first run enqueue of every `local` photo with progress, satisfies **AC-4**
 10. [x] Export reads missing full images first, satisfies **AC-20**
-11. Update spec 0016 (AC-22 and its "never uploaded" wording, and AC-20 so it says the cover syncs) and the scope, check against the real database with `check:photos`, satisfies **AC-16, AC-17, AC-21**
+11. [x] Update spec 0016 (AC-22 and its "never uploaded" wording, and AC-20 so it says the cover syncs) and the scope, check against the real database with `check:photos`, satisfies **AC-16, AC-17, AC-21**
 12. [x] Server: `isCover` on the shared schema, the record and view, `patchPhotoInput` and the photo delete; patching `isCover` true marks the photo and clears the album's other covers, each with a new cursor; the partial index in `pnpm db:indexes`; route checks in `check:photos` (set, replace, remove, delete, two at once, another account), satisfies **AC-21, AC-22**
 13. [x] Device: the pull applies covers (album cover pointer, `coverUpdatedAt`, one full image downloaded and copied into `deviceCovers`, newer change wins, waiting cover changes held, remove and tombstone clear), as plain rules in `photo-sync-rules.ts` with tests, satisfies **AC-23, AC-24, AC-25, AC-27**
 14. [x] Device: setting and removing the album cover queue a patch with `isCover`; for a photo not yet backed up the patch is queued once its upload is confirmed, satisfies **AC-21, AC-25, AC-27**
