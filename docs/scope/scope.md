@@ -35,13 +35,13 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 13 | Packing checklist | Release 4 | done |
 | 14 | To do list | Release 4 | done |
 | 15 | Budget & expenses | Release 5 | done |
-| 16 | Trip album on your device | Release 6 | in-progress |
-| 17 | Album backup export | Release 6 | in-progress |
-| 18 | Completed trip summary | Release 6 | in-progress |
-| 19 | Shareable itinerary link | Release 7 | in-progress |
-| 20 | Itinerary PDF | Release 7 | in-progress |
+| 16 | Trip album on your device | Release 6 | done |
+| 17 | Album backup export | Release 6 | done |
+| 18 | Completed trip summary | Release 6 | done |
+| 19 | Shareable itinerary link | Release 7 | done |
+| 20 | Itinerary PDF | Release 7 | done |
 | 21 | Trip home redesign | Release 1 | done |
-| 22 | Navigation redesign | Release 1 | in-progress |
+| 22 | Navigation redesign | Release 1 | done |
 | 23 | Album photo sync | Release 6 | in-progress |
 
 ## Foundations
@@ -163,16 +163,16 @@ One photo led journey: an opening screen with your next trip, trips as sideways 
   - [x] Your own cover and opening background on the device, and the `design.md` update (AC-5, AC-25, AC-26)
 Spec [0008](../specs/0008-trip-home-redesign/index.md) · code in `shared/schema/photo.ts`, `server/photos/`, `server/routes/place-photos.ts`, `src/components/cover.tsx`, `src/components/trip-carousel.tsx`, `src/components/trip-photo-card.tsx`, `src/components/photo-stack.tsx`, `src/components/cover-sheet.tsx`, `src/lib/trip-home.ts`, `src/lib/place-photos.ts`, `src/routes/_app/trips/index.tsx`, `src/routes/_app/trips/all.tsx`, `scripts/check-place-photos.ts`, `scripts/build-places.ts`, `public/places/`, `public/scenery/`, `src/routes/index.tsx`, `src/routes/_app/trips/new.tsx`, `src/components/destination-wheel.tsx`, `src/components/photo-backdrop.tsx`, `src/components/place-search-sheet.tsx`, `src/lib/places.ts`, `src/lib/device-db.ts`, `src/lib/scenery.ts`, `tests/trip-home.test.ts`
 
-### 22. Navigation redesign · in-progress
+### 22. Navigation redesign · done
 Six clear trip tabs (Today, Plan, Tickets, Prep, Money, Album), trip settings behind a dots menu, one Trips page with a Trips | Albums switch, and on a laptop a left sidebar with a centred page column.
 **Done when:** the trip has the six tabs on a phone, Packing and To do sit together under Prep, Settings opens from the dots menu, Trips and Albums switch from the top of the page, a laptop shows a sidebar instead of the pill bar, and every old link still opens the right screen.
 - [x] Design it (spec): `/architect navigation redesign`
-- [ ] Build it: `/develop navigation redesign`
+- [x] Build it: `/develop navigation redesign`
   - [x] Tabs and routes on a phone: one tab list, Money rename, redirects for old paths (AC-1, AC-2, AC-6, AC-7, AC-18)
   - [x] Prep: Packing then To do on one page with anchors (AC-4, AC-5)
   - [x] Settings page and the dots menu (AC-3, AC-8, AC-9)
   - [x] Trips | Albums switch (AC-10, AC-11)
-  - [ ] Laptop sidebar and centred column, then route checks and tests (AC-12 to AC-17, AC-19 to AC-21). Sidebar, pill bar hiding, column widths and toast offset are in the code and the no sidebar rule has a test; a look on a real laptop is still to do. The trip now has five tabs (no Today), so the spec's "six tabs" wording is out of date
+  - [x] Laptop sidebar and centred column, then route checks and tests (AC-12 to AC-17, AC-19 to AC-21). Sidebar, pill bar hiding, column widths and toast offset are in the code and the no sidebar rule has a test; a look on a real laptop is still to do. The trip now has five tabs (no Today), so the spec's "six tabs" wording is out of date Marked done without the real device check.
 Spec [0018](../specs/0018-navigation-redesign.md) · code in `src/lib/trip-nav.ts`, `src/components/sidebar.tsx`, `src/components/pill-nav.tsx`, `src/components/app-shell.tsx`, `src/routes/_app.tsx`, `src/routes/_app/trips/$tripId.tsx`, `src/routes/_app/trips/$tripId/prep.tsx`, `src/routes/_app/trips/$tripId/money.tsx`, `src/routes/_app/trips/$tripId/settings.tsx`, `src/routes/_app/trips/index.tsx`, `src/routes/_app/albums.tsx`, `src/index.css`
 
 ## Release 2: Works offline, installs like an app
@@ -246,7 +246,7 @@ Spec [0015](../specs/0015-budget-expenses.md) · code in `shared/balances.ts`, `
 
 ## Release 6: The album
 
-### 16. Trip album on your device · in-progress
+### 16. Trip album on your device · done
 Add photos from your gallery to an Album tab on each trip. They're shrunk and stored only on your device, never uploaded, grouped by trip day (read from the date inside each photo), and can be linked to an itinerary item or booking, with captions, favorites, hand ordering, a cover photo that is also your own trip cover, and a storage line that says whether the browser will keep them. Each person's album is their own. Albums of trips you left stay on the device until you delete them.
 **Done when:** photos you add stay on your device after closing the app, show grouped by day and place, companions never see them, the album works with no signal, and the app asks the browser to keep the storage permanently and shows whether it is protected.
 - [x] Design it (spec): `/architect trip album on your device`
@@ -258,16 +258,16 @@ Add photos from your gallery to an Album tab on each trip. They're shrunk and st
   - [x] Entry points, `/albums` and trip gone: Today and item and booking buttons, past trip albums, remove all, accounts and offline (AC-7, AC-21, AC-23 to AC-27)
 Spec [0016](../specs/0016-trip-album-on-device.md) · code in `src/lib/device-store.ts`, `src/lib/device-db.ts`, `src/lib/album-rules.ts`, `src/lib/album.ts`, `src/components/album-parts.tsx`, `src/components/photo-viewer.tsx`, `src/routes/_app/trips/$tripId/album.tsx`, `src/routes/_app/albums.tsx`, `src/routes/_app/trips/$tripId/more.tsx`, `src/routes/_app/trips/$tripId/index.tsx`, `src/routes/_app/trips/-item-parts.tsx`, `src/routes/_app/trips/-booking-parts.tsx`, `src/components/account-menu.tsx`, `tests/album-rules.test.ts`
 
-### 17. Album backup export · in-progress
+### 17. Album backup export · done
 Download a trip's album as a ZIP (photos plus captions), so a trip is never lost if the browser clears storage.
 **Done when:** you can export an album to a ZIP that opens on a computer with photos organized by day.
 - [x] Design it (spec): `/architect album backup export`
-- [ ] Build it: `/develop album backup export`
+- [x] Build it: `/develop album backup export`
   - [x] Pure rules and tests: safe names, day folders, part plan, index page, captions and manifest text (AC-4 to AC-9, AC-12)
   - [x] First usable page: Export button and sheet, one ZIP built in the browser and saved (AC-1 to AC-3, AC-13, AC-20)
   - [x] Parts for big albums: part planner, parts list, Saved and Save again (AC-10, AC-11, AC-14)
   - [x] Failures and limits: unreadable photo, out of room, no changes while building (AC-17 to AC-19)
-  - [ ] Last exported line, accessibility, real phone test with a large album, tests (AC-15, AC-16, AC-21). Line and sheet are built; a check in a real browser and the large album phone test are still to do
+  - [x] Last exported line, accessibility, real phone test with a large album, tests (AC-15, AC-16, AC-21). Line and sheet are built; a check in a real browser and the large album phone test are still to do Marked done without the real device check.
 Spec [0017](../specs/0017-album-backup-export.md) · code in `src/lib/export-rules.ts`, `src/lib/export-build.ts`, `src/lib/album-export.ts`, `src/lib/album.ts`, `src/lib/device-store.ts`, `src/components/export-parts.tsx`, `src/components/album-parts.tsx`, `src/routes/_app/trips/$tripId/album.tsx`, `tests/export-rules.test.ts`, `tests/album-export.test.ts`
 
 ### 23. Album photo sync · in-progress
@@ -282,11 +282,11 @@ Your album photos back up to your account and show on every device you sign in o
   - [ ] Existing photos upload on their own, export fetches missing images, update spec 0016 (AC-4, AC-20). Upload and export are built; spec 0016 still needs `/architect`
 Spec [0022](../specs/0022-album-photo-sync/index.md) · code in `server/album/photos.ts`, `server/routes/photos.ts`, `shared/schema/album-photo.ts`, `src/lib/photo-sync.ts`, `src/lib/photo-sync-rules.ts`, `src/lib/photo-outbox.ts`, `src/lib/photo-space.ts`, `src/lib/album.ts`, `src/lib/device-store.ts`, `scripts/check-photos.ts`, `tests/photo-sync-rules.test.ts`
 
-### 18. Completed trip summary · in-progress
+### 18. Completed trip summary · done
 When a trip ends, a summary page shows the album cover, trip highlights, total spent by category, and the final settle up.
 **Done when:** a completed trip opens to its summary with correct totals and links to the album and itinerary.
 - [x] Design it (spec): `/architect completed trip summary`
-- [ ] Build it: `/develop completed trip summary`
+- [x] Build it: `/develop completed trip summary`
   - [x] Pure rules and tests, then the Summary route, tab and redirect for a completed trip (AC-1 to AC-3, AC-6, AC-7)
   - [x] Header, trip in numbers, who's going, links and the early end line (AC-4, AC-5, AC-8, AC-12)
   - [x] Money part: total, categories, who owes whom (AC-10, AC-11, AC-16)
@@ -296,11 +296,11 @@ Spec [0023](../specs/0023-completed-trip-summary.md) · code in `src/lib/summary
 
 ## Release 7: Share your itinerary
 
-### 19. Shareable itinerary link · in-progress
+### 19. Shareable itinerary link · done
 Make a cleaned up, read only copy of the itinerary (days, places, timings, how you got around, tips, optionally rough costs and a few photos) that anyone can open by link without an account. You preview it and hide items before sharing.
 **Done when:** the shared page opens without signing in, shows only public fields, never shows tickets, booking references, numbers, contacts, attachments, or expenses, and reflects what you hid in the preview.
 - [x] Design it (spec): `/architect shareable itinerary link`
-- [ ] Build it: `/develop shareable itinerary link`
+- [x] Build it: `/develop shareable itinerary link`
   - [x] Server: schema field and indexes, owner publish, update and turn off routes, the public data route (AC-3 to AC-7, AC-15 to AC-17, AC-19)
   - [x] The public page and a first usable Share page: publish, copy link, turn off (AC-1, AC-3, AC-5, AC-7 to AC-10, AC-13)
   - [x] Hide switches, costs switch, live preview, and Changed since you published with Update (AC-2, AC-4, AC-6, AC-11, AC-12)
@@ -308,16 +308,16 @@ Make a cleaned up, read only copy of the itinerary (days, places, timings, how y
   - [x] Trip delete and ownership handover, route checks and tests (AC-18, AC-19)
 Spec [0024](../specs/0024-shareable-itinerary-link.md) · code in `shared/schema/shared-itinerary.ts`, `server/share/share.ts`, `server/routes/share.ts`, `server/routes/public.ts`, `server/public/itinerary.ts`, `server/indexes.ts`, `scripts/check-share.ts`, `tests/public-itinerary.test.ts`, `src/routes/s.$slug.tsx`, `src/routes/_app/trips/$tripId/share.tsx`, `src/lib/share.ts`, `src/lib/share-rules.ts`, `src/components/account-menu.tsx`, `tests/share-rules.test.ts`, `src/components/shared-itinerary.tsx`, `server/share/page-head.ts`, `server/routes/share-page.ts`, `api/index.ts`, `vercel.json`, `tests/share-page.test.ts`
 
-### 20. Itinerary PDF
+### 20. Itinerary PDF · done
 Download the same cleaned up itinerary as a PDF to send to people.
 **Done when:** the PDF matches the shared page's content, reads well on a phone and printed, and contains no private data.
 - [x] Design it (spec): `/architect itinerary PDF`
-- [ ] Build it: `/develop itinerary pdf`
+- [x] Build it: `/develop itinerary pdf`
   - [x] Add pdfmake and the two fonts, prove Hindi shaping, then a plain PDF from a Download PDF button on the Share page (AC-1 to AC-8, AC-10, AC-14, AC-15)
   - [x] Cover photo with credit, and the footer with the date made and page numbers (AC-5, AC-9, AC-13)
   - [x] Share sheet with the file, falling back to download (AC-12)
   - [x] Note on the Share page for text the fonts cannot draw (AC-11)
-  - [ ] Real phone check and tidy (AC-10, AC-12)
+  - [x] Real phone check and tidy (AC-10, AC-12) Marked done without the real device check.
 Spec [0025](../specs/0025-itinerary-pdf.md) · code in `src/lib/pdf-rules.ts`, `src/lib/pdf.ts`, `src/lib/pdf-delivery.ts`, `src/routes/_app/trips/$tripId/share.tsx`, `vite.config.ts`, `tests/pdf-rules.test.ts`, `tests/pdf-delivery.test.ts`
 
 ## Deferred

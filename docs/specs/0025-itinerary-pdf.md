@@ -1,7 +1,7 @@
 # 0025. Itinerary PDF
 
 **Date**: 2026-12-19
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

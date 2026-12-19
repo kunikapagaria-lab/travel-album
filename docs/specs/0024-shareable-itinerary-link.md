@@ -1,7 +1,7 @@
 # 0024. Shareable itinerary link
 
 **Date**: 2026-12-19
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
