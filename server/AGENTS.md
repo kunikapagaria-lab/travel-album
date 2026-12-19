@@ -16,6 +16,9 @@ One Hono app (`server/app.ts`) served on Vercel through `api/index.ts` (all `/ap
 | `server/errors.ts`, `validate.ts` | Error shapes and Zod request validation |
 | `server/domain/` | Pure view building, for example `toTripCard` and `toTripView` |
 | `server/<feature>/` | One folder per feature, routes in `server/routes/` |
+| `server/share/` | Publish, update and turn off the shared itinerary, and the head tags for link previews (`page-head.ts`) |
+| `server/public/itinerary.ts` | `toPublicItinerary`, the allow list that builds what a stranger may see |
+| `server/routes/share.ts`, `public.ts`, `share-page.ts` | Owner share routes, the no sign in data route, and the `/s/:slug` page |
 
 ## Conventions
 
@@ -28,7 +31,13 @@ One Hono app (`server/app.ts`) served on Vercel through `api/index.ts` (all `/ap
 
 - After one failed connect the driver keeps a closed topology and every call fails with `MongoTopologyClosedError`. `reviveDb(force)` reconnects, and `pingDb` heals once.
 - The Atlas network allow list must include the Vercel addresses, or the health check reports `db: down` with a reason.
-- Scripts in `scripts/` that need `.env` run with `node --env-file=.env --import tsx`, because tsx alone cannot load dotenv.
+- Scripts in `scripts/` run with plain `tsx` and load `.env` themselves with `process.loadEnvFile`.
+
+## Agent skills
+
+- [mongodb](../.claude/skills/mongodb/): `mongodb/agent-skills`, MongoDB and Atlas usage
+- [mongodb-connection](../.claude/skills/mongodb-connection/): `mongodb/agent-skills`, client and pool settings
+- [mongodb-query-optimizer](../.claude/skills/mongodb-query-optimizer/): `mongodb/agent-skills`, query and index tuning
 
 ## Related specs
 
