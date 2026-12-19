@@ -36,7 +36,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md`. The product scope i
 
 ## Rules
 
-- Photos never leave the device. Plan data is online. Every field has a privacy level (private, group, public), and the shared itinerary never carries tickets, references, contacts, attachments or expenses.
+- Album photos are saved on the device first and backed up to the owner's own account only (spec 0022); companions never see them, and no trip view, shared itinerary or trip sync payload carries a photo. Plan data is online. Every field has a privacy level (private, group, public), and the shared itinerary never carries tickets, references, contacts, attachments or expenses.
 - Types are written once in `shared/` (Zod) and used by both the app and the API. Record IDs are client made UUIDv7 strings.
 - All times are India time (`Asia/Kolkata`). Moments are UTC ISO strings, trip days are `YYYY-MM-DD`.
 - Everything must stay free: no paid services and no API keys. Reading tickets and photos is rule based, in the browser.

@@ -5,9 +5,9 @@
 
 ## Summary
 
-> Update 2026-12-19: spec [0022](0022-album-photo-sync/index.md) supersedes the "never uploaded" rule (AC-22): photos now sync to your account.
+> Update 2026-12-20: spec [0022](0022-album-photo-sync/index.md) supersedes the "never uploaded" rule (AC-22): the phone copy stays first, and photos, edits, deletes and the album cover now back up to your own account and show on every device you sign in on. They stay private to you. Where this spec says "only on the device" or "never sent", read it as "saved on the device first".
 
-Each trip gets an Album tab where you add photos from your phone's gallery. They are shrunk, kept only on your device in the browser's own storage, and never sent anywhere. Photos group by trip day (read from the date inside each photo), can be linked to an itinerary item or booking, and carry a caption, a favorite heart, and a hand set order. You pick one photo as the album cover, and it also becomes your own trip cover. Companions never see any of it, and the whole feature works with no signal. The price of "never uploaded" is that a lost phone or cleared browser data loses the album until the backup export (#17) exists, so the album shows how much space it uses and whether the browser has promised to keep it.
+Each trip gets an Album tab where you add photos from your phone's gallery. They are shrunk and saved on your device first, in the browser's own storage, then backed up to your own account (spec 0022). Photos group by trip day (read from the date inside each photo), can be linked to an itinerary item or booking, and carry a caption, a favorite heart, and a hand set order. You pick one photo as the album cover, and it also becomes your own trip cover. Companions never see any of it, and the whole feature works with no signal. Before spec 0022 a lost phone or cleared browser data lost the album; now the cloud copy and the backup export (#17) cover that, and the album still shows how much space it uses and whether the browser has promised to keep it.
 
 ## Context
 
@@ -27,7 +27,7 @@ This is a mobile first PWA built by one person at the Prototype workflow level, 
 - As a traveller, I want to add photos from my gallery to my trip, so the trip becomes a keepsake.
 - As a traveller, I want my photos filed under the right day without sorting 50 by hand.
 - As a traveller, I want to caption, favorite, move and reorder photos, and attach them to a place or booking.
-- As a private person, I want to know my photos never leave my phone and no companion can see them.
+- As a private person, I want to know my photos are visible only to me and no companion can see them.
 - As a traveller with no signal, I want the album to work on a plane.
 - As a careful person, I want to see when my photos are at risk of being cleared.
 
@@ -65,7 +65,7 @@ This is a mobile first PWA built by one person at the Prototype workflow level, 
 - **AC-21**: Select mode (the "Select" button, or pressing and holding a thumbnail) shows checkmarks and a bar with "Favorite", "Move to day" and "Delete" for all chosen photos, plus "Select all in this day". Each bulk action changes only the chosen photos. Item and booking details get a "Photos" row showing up to 4 thumbnails of attached photos with "See all N" (opens the viewer) and "Add photos", which attaches and files them under that item's or booking's first day. A booking or item with no day files the photos under "Not on a trip day".
 
 *Privacy, accounts, trip changes*
-- **AC-22**: Photos and albums exist only on the device. No server route, no sync payload, no query cache entry, no log, no invite preview and no shared itinerary ever carries a photo, a caption, a thumbnail or a count; the album code imports nothing from the API client. Companions cannot tell whether you have an album.
+- **AC-22**: Photos are private to you. Replaced by spec 0022 (AC-16, AC-17): your own account holds a cloud copy, and no trip view, sync payload of trip data, log, invite preview or shared itinerary ever carries a photo, a caption, a thumbnail or a count. Companions cannot tell whether you have an album. The album code itself still imports no API client (`album.ts` only writes the phone database and queues changes).
 - **AC-23**: Every photo and album row is keyed by account, so a second account on the same phone never sees another's photos. Signed in, or offline with the remembered person (spec 0004 and 0011), you can open your album; fully signed out, you cannot, and signing out keeps the photos. The account menu has "Photos on this device", opening `/albums` (AC-24).
 - **AC-24**: `/albums` lists your albums, each as a card with the cover (AC-20), the saved trip name and dates, and the photo count; albums for trips that still exist open the trip's Album tab. The menu on that page has "Remove all my photos from this device", which asks first and clears every photo, preview, album and album cover for this account.
 - **AC-25**: The `albums` row (trip name and days) is made when the first photo is added and refreshed every time the trip loads successfully. When the server answers 403 or 404 for a trip that has an album (deleted, you left or you were removed), the album shows a notice "This trip is gone" with "Delete album" (asks first) and "Keep for now". Export joins these actions when #17 ships. The app never deletes photos on its own. Deleting an itinerary item leaves its photos on their day, unattached.

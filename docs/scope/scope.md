@@ -164,15 +164,15 @@ One photo led journey: an opening screen with your next trip, trips as sideways 
 Spec [0008](../specs/0008-trip-home-redesign/index.md) · code in `shared/schema/photo.ts`, `server/photos/`, `server/routes/place-photos.ts`, `src/components/cover.tsx`, `src/components/trip-carousel.tsx`, `src/components/trip-photo-card.tsx`, `src/components/photo-stack.tsx`, `src/components/cover-sheet.tsx`, `src/lib/trip-home.ts`, `src/lib/place-photos.ts`, `src/routes/_app/trips/index.tsx`, `src/routes/_app/trips/all.tsx`, `scripts/check-place-photos.ts`, `scripts/build-places.ts`, `public/places/`, `public/scenery/`, `src/routes/index.tsx`, `src/routes/_app/trips/new.tsx`, `src/components/destination-wheel.tsx`, `src/components/photo-backdrop.tsx`, `src/components/place-search-sheet.tsx`, `src/lib/places.ts`, `src/lib/device-db.ts`, `src/lib/scenery.ts`, `tests/trip-home.test.ts`
 
 ### 22. Navigation redesign · done
-Six clear trip tabs (Today, Plan, Tickets, Prep, Money, Album), trip settings behind a dots menu, one Trips page with a Trips | Albums switch, and on a laptop a left sidebar with a centred page column.
-**Done when:** the trip has the six tabs on a phone, Packing and To do sit together under Prep, Settings opens from the dots menu, Trips and Albums switch from the top of the page, a laptop shows a sidebar instead of the pill bar, and every old link still opens the right screen.
+Five clear trip tabs (Plan, Tickets, Prep, Money, Album; a finished trip shows Summary, Album, Itinerary), trip settings behind a dots menu, one Trips page with a Trips | Albums switch, and on a laptop a left sidebar with a centred page column.
+**Done when:** the trip has the five tabs on a phone, Packing and To do sit together under Prep, Settings opens from the dots menu, Trips and Albums switch from the top of the page, a laptop shows a sidebar instead of the pill bar, and every old link still opens the right screen.
 - [x] Design it (spec): `/architect navigation redesign`
 - [x] Build it: `/develop navigation redesign`
   - [x] Tabs and routes on a phone: one tab list, Money rename, redirects for old paths (AC-1, AC-2, AC-6, AC-7, AC-18)
   - [x] Prep: Packing then To do on one page with anchors (AC-4, AC-5)
   - [x] Settings page and the dots menu (AC-3, AC-8, AC-9)
   - [x] Trips | Albums switch (AC-10, AC-11)
-  - [x] Laptop sidebar and centred column, then route checks and tests (AC-12 to AC-17, AC-19 to AC-21). Sidebar, pill bar hiding, column widths and toast offset are in the code and the no sidebar rule has a test; a look on a real laptop is still to do. The trip now has five tabs (no Today), so the spec's "six tabs" wording is out of date Marked done without the real device check.
+  - [x] Laptop sidebar and centred column, then route checks and tests (AC-12 to AC-17, AC-19 to AC-21). Sidebar, pill bar hiding, column widths and toast offset are in the code and the no sidebar rule has a test; a look on a real laptop is still to do. Spec 0018 carries a note that the trip has five tabs (no Today). Marked done without the real device check.
 Spec [0018](../specs/0018-navigation-redesign.md) · code in `src/lib/trip-nav.ts`, `src/components/sidebar.tsx`, `src/components/pill-nav.tsx`, `src/components/app-shell.tsx`, `src/routes/_app.tsx`, `src/routes/_app/trips/$tripId.tsx`, `src/routes/_app/trips/$tripId/prep.tsx`, `src/routes/_app/trips/$tripId/money.tsx`, `src/routes/_app/trips/$tripId/settings.tsx`, `src/routes/_app/trips/index.tsx`, `src/routes/_app/albums.tsx`, `src/index.css`
 
 ## Release 2: Works offline, installs like an app
@@ -247,7 +247,7 @@ Spec [0015](../specs/0015-budget-expenses.md) · code in `shared/balances.ts`, `
 ## Release 6: The album
 
 ### 16. Trip album on your device · done
-Add photos from your gallery to an Album tab on each trip. They're shrunk and stored only on your device, never uploaded, grouped by trip day (read from the date inside each photo), and can be linked to an itinerary item or booking, with captions, favorites, hand ordering, a cover photo that is also your own trip cover, and a storage line that says whether the browser will keep them. Each person's album is their own. Albums of trips you left stay on the device until you delete them.
+Add photos from your gallery to an Album tab on each trip. They're shrunk and saved on your device first (and backed up to your account, spec 0022), grouped by trip day (read from the date inside each photo), and can be linked to an itinerary item or booking, with captions, favorites, hand ordering, a cover photo that is also your own trip cover, and a storage line that says whether the browser will keep them. Each person's album is their own. Albums of trips you left stay on the device until you delete them.
 **Done when:** photos you add stay on your device after closing the app, show grouped by day and place, companions never see them, the album works with no signal, and the app asks the browser to keep the storage permanently and shows whether it is protected.
 - [x] Design it (spec): `/architect trip album on your device`
 - [x] Build it: `/develop trip album on your device`

@@ -5,6 +5,8 @@
 
 ## Summary
 
+> Update 2026-12-20: the live trip now has five tabs (Plan, Tickets, Prep, Money, Album); there is no separate Today because Plan opens on the day that matters, and a finished trip shows Summary, Album and Itinerary. Read "six tabs" below as these.
+
 The trip gets six tabs with clear names: Today, Plan, Tickets, Prep (Packing then To do on one page), Money and Album. Everything about the trip itself (details, cover, invite, members, leave or delete) moves behind a dots menu in the trip header, which opens a Settings page. Trips and Albums become two sides of one switch at the top of the page. On a laptop (1024px and wider) a left sidebar replaces the floating phone bar, and pages sit in a centred column. Nothing in the data or the server changes; this is all screens, routes and layout.
 
 ## Context
