@@ -2,8 +2,10 @@ import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // Port the local Hono API listens on (server/dev.ts). Vite proxies /api to it,
@@ -15,6 +17,39 @@ const API_PORT = Number(process.env.API_PORT ?? 8787)
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 const APP_VERSION = `${pkg.version}+${Date.now().toString(36)}`
 
+/**
+ * The text reader for photos (spec 0021) is served from this site, not a CDN: its worker, the engine and the
+ * English language data are copied from node_modules to /ocr/ (in dev and in the build), so nothing about a
+ * ticket leaves the phone and the reader works offline once used.
+ */
+function ocrFiles(): Plugin {
+  const require = createRequire(import.meta.url)
+  const tesseract = dirname(require.resolve('tesseract.js/package.json'))
+  const core = dirname(createRequire(join(tesseract, 'package.json')).resolve('tesseract.js-core/package.json'))
+  const data = join(dirname(require.resolve('@tesseract.js-data/eng/package.json')), '4.0.0_best_int')
+  const files: Record<string, string> = {
+    'worker.min.js': join(tesseract, 'dist/worker.min.js'),
+    'tesseract-core-lstm.wasm.js': join(core, 'tesseract-core-lstm.wasm.js'),
+    'tesseract-core-simd-lstm.wasm.js': join(core, 'tesseract-core-simd-lstm.wasm.js'),
+    'tesseract-core-relaxedsimd-lstm.wasm.js': join(core, 'tesseract-core-relaxedsimd-lstm.wasm.js'),
+    'eng.traineddata.gz': join(data, 'eng.traineddata.gz'),
+  }
+  return {
+    name: 'ocr-files',
+    configureServer(server) {
+      server.middlewares.use('/ocr', (req, res, next) => {
+        const file = files[(req.url ?? '').split('?')[0]!.replace(/^\//, '')]
+        if (!file) return next()
+        res.setHeader('Content-Type', file.endsWith('.gz') ? 'application/gzip' : 'text/javascript')
+        res.end(readFileSync(file))
+      })
+    },
+    generateBundle() {
+      for (const [name, file] of Object.entries(files)) this.emitFile({ type: 'asset', fileName: `ocr/${name}`, source: readFileSync(file) })
+    },
+  }
+}
+
 export default defineConfig({
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION),
@@ -24,6 +59,7 @@ export default defineConfig({
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
     tailwindcss(),
+    ocrFiles(),
     VitePWA({
       strategies: 'generateSW',
       registerType: 'prompt',
@@ -58,8 +94,15 @@ export default defineConfig({
         globIgnores: [
           '**/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,latin-ext}-wght-normal-*.woff2',
           '**/dev.ui-*.js',
+          // The photo reader is big and used rarely: cached when first used, not at install.
+          'ocr/**',
         ],
         runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/ocr/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ocr', cacheableResponse: { statuses: [200] } },
+          },
           {
             // A country's states load when you open it on the wheel, then stay for offline (spec 0008, AC-24).
             urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/places/states/') || (sameOrigin && url.pathname.startsWith('/places/cities/')),

@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button'
 import type { PickedFile } from '@/lib/booking-files'
 import type { BookingFormValues } from '@/lib/bookings'
 import { checkPickedFile } from '@/lib/file-rules'
+import { readDocument } from '@/lib/read-document'
 import { formFromTicket } from '@/lib/ticket-form'
 import { parseTicketSegments } from '@/lib/ticket-parse'
 import type { BookingType } from '../../shared/schema/booking'
 
 /**
- * "Fill from a PDF ticket" (spec 0019): reads the PDF on this device, fills the
+ * "Fill from a ticket" (specs 0019, 0021): reads the PDF on this device, fills the
  * booking form from it and keeps the PDF to attach on save.
  */
 export function TicketPdfButton({
@@ -30,6 +31,7 @@ export function TicketPdfButton({
   const input = React.useRef<HTMLInputElement>(null)
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [progress, setProgress] = React.useState<number | null>(null)
 
   const read = async (file: File) => {
     setError(null)
@@ -37,20 +39,20 @@ export function TicketPdfButton({
     if (!check.ok) return setError(check.error)
     setBusy(true)
     try {
-      const { pdfText } = await import('@/lib/pdf-text')
-      const text = await pdfText(file)
+      const { text, fromPicture } = await readDocument(file, { maxPages: 5, onProgress: setProgress })
       if (text.trim().length < 20) {
-        return setError('This PDF has no readable text (it looks like a scan). Reading photos and scans comes next.')
+        return setError("Couldn't read any text here. Try a clearer photo, straight on and well lit, or a screenshot.")
       }
       const found = parseTicketSegments(text, year)
       const picked = { id: uuidv7(), file }
       if (found.length > 1 && onFilledMany) return onFilledMany(found.map((f) => formFromTicket(f, newForm).values), picked)
       const { values, note } = formFromTicket(found[0]!, newForm)
-      onFilled(values, picked, note)
+      onFilled(values, picked, fromPicture ? `${note} It was read from a picture, so letters and numbers may be wrong.` : note)
     } catch {
-      setError("Couldn't open this PDF. It may be password protected or damaged.")
+      setError("Couldn't open this file. A PDF may be password protected or damaged, or the photo isn't one this device can open.")
     } finally {
       setBusy(false)
+      setProgress(null)
     }
   }
 
@@ -58,12 +60,12 @@ export function TicketPdfButton({
     <div className="flex flex-col gap-2">
       <Button type="button" variant="outline" loading={busy} onClick={() => input.current?.click()}>
         <FileText aria-hidden />
-        Fill from a PDF ticket
+        {busy && progress !== null ? `Reading… ${Math.round(progress * 100)}%` : 'Fill from a ticket'}
       </Button>
       <input
         ref={input}
         type="file"
-        accept="application/pdf,.pdf"
+        accept="application/pdf,image/*,.pdf"
         className="sr-only"
         tabIndex={-1}
         aria-hidden
@@ -73,7 +75,7 @@ export function TicketPdfButton({
           if (file) void read(file)
         }}
       />
-      <p className="text-body-sm text-muted-foreground">Read on your device. The PDF is attached to the booking when you add it.</p>
+      <p className="text-body-sm text-muted-foreground">A PDF, photo or screenshot. Read on your device; the file is attached to the booking when you add it.</p>
       {error && <FormMessage>{error}</FormMessage>}
     </div>
   )

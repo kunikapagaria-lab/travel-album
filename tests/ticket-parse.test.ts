@@ -120,6 +120,10 @@ Supplier GGM (IT), IRCTC`
       details: { trainNumber: '22307', trainName: 'HWH BKN EXPRESS', travelClass: '3A', coach: 'B3' },
     })
   })
+  it('reads a slip that went through the photo reader (blank lines, no IRCTC word)', () => {
+    const [t] = parseTicketSegments(`Electronic Reservation Slip (ERS) -Normal User\n\nBooked From From To\n\nHOWRAH JN (HWH) HOWRAH JN (HWH) BIKANER JN (BKN)\nStart Date* 16-Nov-2026 Departure* 23:30 16-Nov-2026 Arrival* 06:15 18-Nov-2026\n\nPNR Train No./Name Class\n6100000001 22307 / HWH BKN EXPRESS THIRD AC (3A)\n1. APERSON 53 F CNF /B3 /57 /LOWER`, 2026)
+    expect(t).toMatchObject({ type: 'train', fromName: 'Howrah Jn', toName: 'Bikaner Jn', reference: '6100000001', seat: '57' })
+  })
   it('reads "15 Oct 15 Nov" as days and months, not a two digit year', () => {
     expect(findDates('15 Oct 15 Oct 14 Nov', 2026).map((d) => d.value)).toEqual(['2026-10-15', '2026-10-15', '2026-11-14'])
   })

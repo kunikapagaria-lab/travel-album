@@ -39,3 +39,27 @@ export async function pdfText(file: File, maxPages = MAX_PAGES): Promise<string>
     await task.destroy()
   }
 }
+
+/** The pages of a PDF as pictures, for the text reader when the PDF is a scan with no text of its own. */
+export async function pdfPageImages(file: File, maxPages: number): Promise<Blob[]> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
+  try {
+    const doc = await task.promise
+    const out: Blob[] = []
+    for (let n = 1; n <= Math.min(doc.numPages, maxPages); n++) {
+      const page = await doc.getPage(n)
+      const base = page.getViewport({ scale: 1 })
+      const viewport = page.getViewport({ scale: Math.min(3, 2200 / Math.max(base.width, base.height)) })
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(viewport.width)
+      canvas.height = Math.round(viewport.height)
+      await page.render({ canvas, viewport }).promise
+      out.push(await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No image'))), 'image/png')))
+    }
+    return out
+  } finally {
+    await task.destroy()
+  }
+}

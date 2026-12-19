@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from '@/components/ui/sonner'
 import { checkPickedFile } from '@/lib/file-rules'
+import { readDocument } from '@/lib/read-document'
 import { parseItinerary, type ItineraryItem } from '@/lib/itinerary-parse'
 import { useCreateItem, useSetDayDetails } from '@/lib/items'
 import { errorText } from '@/lib/trips'
@@ -23,7 +24,7 @@ const sameItem = (a: { day: string; title: string }, b: { startDay: string | nul
   a.day === b.startDay && a.title.trim().toLowerCase() === b.title.trim().toLowerCase()
 
 /**
- * "Import itinerary" (spec 0020): pick the trip's itinerary PDF, it is read on
+ * "Import itinerary" (spec 0020): pick the trip's itinerary (a PDF, photo or screenshot), it is read on
  * this device, and the items it finds are listed by day to tick before they
  * are added to the plan. Items already in the plan start unticked.
  */
@@ -33,6 +34,7 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
   const setDay = useSetDayDetails(trip.id)
   const [titles, setTitles] = React.useState<Record<string, string>>({})
   const [busy, setBusy] = React.useState(false)
+  const [progress, setProgress] = React.useState<number | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [rows, setRows] = React.useState<Row[] | null>(null)
   const [skipped, setSkipped] = React.useState(0)
@@ -44,9 +46,8 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
     if (!check.ok) return setError(check.error)
     setBusy(true)
     try {
-      const { pdfText } = await import('@/lib/pdf-text')
-      const text = await pdfText(file, MAX_PAGES)
-      if (text.trim().length < 20) return setError('This PDF has no readable text (it looks like a scan). Reading photos and scans comes next.')
+      const { text } = await readDocument(file, { maxPages: MAX_PAGES, onProgress: setProgress })
+      if (text.trim().length < 20) return setError("Couldn't read any text here. Try a clearer photo or screenshot.")
       const found = parseItinerary(text, trip)
       if (found.items.length === 0) {
         return setError(
@@ -64,9 +65,10 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
         }),
       )
     } catch {
-      setError("Couldn't open this PDF. It may be password protected or damaged.")
+      setError("Couldn't open this file. A PDF may be password protected or damaged.")
     } finally {
       setBusy(false)
+      setProgress(null)
     }
   }
 
@@ -106,13 +108,13 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
       <div className="flex flex-col items-end gap-1">
         <Button type="button" variant="ghost" loading={busy} onClick={() => input.current?.click()} className="text-muted-foreground">
           <FileText aria-hidden />
-          Import itinerary
+          {busy && progress !== null ? `Reading… ${Math.round(progress * 100)}%` : 'Import itinerary'}
         </Button>
         {error && <FormMessage>{error}</FormMessage>}
         <input
           ref={input}
           type="file"
-          accept="application/pdf,.pdf"
+          accept="application/pdf,image/*,.pdf"
           className="sr-only"
           tabIndex={-1}
           aria-hidden

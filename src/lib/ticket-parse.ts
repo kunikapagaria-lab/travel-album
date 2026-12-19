@@ -148,7 +148,7 @@ const niceName = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toU
 /** Train and bus slips list "NAME (CODE)" for booked from, from and to; the last two are the journey. */
 function stations(t: string): { from?: string; to?: string } {
   // Only the row under the "Booked From To" heading, not the codes elsewhere on the slip.
-  const head = /\bfrom\s+to\b[^\n]*\n([^\n]+)/i.exec(t)
+  const head = /\bfrom\s+to\b[^\n]*\n\s*([^\n]+)/i.exec(t)
   if (!head) return {}
   const found = [...head[1]!.matchAll(/([A-Z][A-Z0-9 .&'-]{2,40}?)\s*\(([A-Z]{2,5})\)/g)].map((m) => niceName(m[1]!))
   if (found.length < 2) return {}
