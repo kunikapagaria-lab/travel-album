@@ -3,6 +3,7 @@ import { createFileRoute, Outlet, redirect, useLocation, useNavigate } from '@ta
 import { useEffect } from 'react'
 import { Sidebar } from '@/components/sidebar'
 import { SyncStatus } from '@/components/sync-status'
+import { useMediaQuery } from '@/lib/hooks'
 import { sessionQuery } from '@/lib/session'
 
 /**
@@ -26,6 +27,8 @@ function AppLayout() {
   const href = useLocation({ select: (l) => l.href })
   const hideSidebar = useLocation({ select: (l) => noSidebar(l.pathname) })
   const signedOut = data !== undefined && !data.user
+  // The sidebar is only for wide screens. On a phone it is not built at all, which saves rebuilding it on every screen change.
+  const wide = useMediaQuery('(min-width: 1024px)')
 
   // The server said the session is gone (expired, or signed out elsewhere).
   useEffect(() => {
@@ -38,7 +41,7 @@ function AppLayout() {
       <div className={hideSidebar ? 'no-sidebar' : 'lg:pl-(--sidebar-w)'}>
         <Outlet />
       </div>
-      {!hideSidebar && <Sidebar />}
+      {!hideSidebar && wide && <Sidebar />}
       <SyncStatus />
     </div>
   )

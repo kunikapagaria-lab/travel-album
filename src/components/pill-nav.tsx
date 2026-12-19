@@ -40,7 +40,7 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
   }, [highlight, slides])
 
   // Measure the active item against the bar after every navigation and on resize.
-  React.useLayoutEffect(() => {
+  React.useEffect(() => {
     const bar = barRef.current
     if (!bar) return
     const measure = () => {
@@ -48,10 +48,14 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
       if (!active) return setHighlight(null)
       setHighlight({ left: active.offsetLeft, width: active.offsetWidth })
     }
-    measure()
+    // Read after the screen is drawn, not during the change: reading the size now would force the whole page to lay out first.
+    const frame = requestAnimationFrame(measure)
     const ro = new ResizeObserver(measure)
     ro.observe(bar)
-    return () => ro.disconnect()
+    return () => {
+      cancelAnimationFrame(frame)
+      ro.disconnect()
+    }
   }, [locationKey, items])
 
   return (
@@ -85,6 +89,7 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
                 <TooltipTrigger asChild>
                   <Link
                     {...(link as LinkOptions)}
+                    resetScroll={false}
                     className="group flex h-11 min-w-11 items-center justify-center gap-2 rounded-full text-foreground transition-colors duration-(--duration-fast) hover:bg-muted/70 aria-[current=page]:pr-4 aria-[current=page]:pl-3 aria-[current=page]:text-foreground aria-[current=page]:hover:bg-transparent"
                   >
                     {({ isActive }) => (

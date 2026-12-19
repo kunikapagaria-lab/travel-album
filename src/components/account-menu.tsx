@@ -44,7 +44,7 @@ const OFFLINE_SIGN_OUT = 'Connect to the internet to sign out.'
  * From 1024px the sidebar holds the one copy; the header copy hides when the
  * sidebar shows (spec 0018, AC-15).
  */
-export function AccountMenu({
+export const AccountMenu = React.memo(function AccountMenu({
   placement = 'header',
   glass = false,
   glassTrigger = false,
@@ -263,7 +263,7 @@ export function AccountMenu({
       />
     </>
   )
-}
+})
 
 /** One plain line in Settings: an icon and a label, nothing else. */
 function SettingRow({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) {
