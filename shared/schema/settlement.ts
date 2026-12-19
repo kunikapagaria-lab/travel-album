@@ -18,8 +18,10 @@ export const settlementDoc = z
     ...authorship,
   })
   .superRefine((s, ctx) => {
-    if (compareMoney(s.amount, '0.00') <= 0) ctx.addIssue({ code: 'custom', path: ['amount'], message: 'must be more than 0' })
-    if (s.fromUserId === s.toUserId) ctx.addIssue({ code: 'custom', path: ['toUserId'], message: 'must be a different person' })
+    if (compareMoney(s.amount, '0.00') <= 0)
+      ctx.addIssue({ code: 'custom', path: ['amount'], message: 'must be more than 0' })
+    if (s.fromUserId === s.toUserId)
+      ctx.addIssue({ code: 'custom', path: ['toUserId'], message: 'must be a different person' })
   })
 export type SettlementDoc = z.infer<typeof settlementDoc>
 

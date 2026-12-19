@@ -22,7 +22,12 @@ export function ContactActions({ contact }: { contact: ContactView }) {
     <>
       {contact.hasWhatsApp && (
         <Button asChild size="icon" variant="secondary">
-          <a href={whatsAppHref(contact.phone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${contact.name}`}>
+          <a
+            href={whatsAppHref(contact.phone)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`WhatsApp ${contact.name}`}
+          >
             <WhatsAppIcon className="size-5" />
           </a>
         </Button>
@@ -84,7 +89,11 @@ export function ContactChip({ contact, onOpen }: { contact: ContactView; onOpen:
         aria-label={`Edit ${contact.name}, ${CONTACT_ROLE_LABELS[contact.role]}`}
         className="press inline-flex min-h-11 items-center gap-2 rounded-full pr-2 pl-3 text-body-sm font-medium hover:bg-background/40"
       >
-        {createElement(contactIcon(contact.role), { className: 'size-4 shrink-0', strokeWidth: 1.5, 'aria-hidden': true })}
+        {createElement(contactIcon(contact.role), {
+          className: 'size-4 shrink-0',
+          strokeWidth: 1.5,
+          'aria-hidden': true,
+        })}
         <span className="max-w-[12rem] truncate">{contact.name}</span>
         <span className="text-muted-foreground">({CONTACT_ROLE_LABELS[contact.role].toLowerCase()})</span>
       </button>

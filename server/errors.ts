@@ -26,12 +26,7 @@ export class ApiError extends Error {
   }
 }
 
-export function errorResponse(
-  c: Context,
-  code: ApiErrorCode,
-  message: string,
-  fields?: Record<string, string>,
-) {
+export function errorResponse(c: Context, code: ApiErrorCode, message: string, fields?: Record<string, string>) {
   const body: ApiErrorBody = { error: { code, message, ...(fields ? { fields } : {}) } }
   return c.json(body, statusFor[code])
 }

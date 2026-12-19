@@ -80,7 +80,11 @@ describe('names (AC-12)', () => {
     expect(partZipName('Rome', 1, 1)).toBe('Rome album.zip')
     expect(partZipName('Rome', 2, 3)).toBe('Rome album part 2 of 3.zip')
     expect(textFileNames(1, 1).index).toBe('index.html')
-    expect(textFileNames(2, 3)).toEqual({ index: 'index part 2.html', captions: 'captions part 2.txt', manifest: 'manifest part 2.json' })
+    expect(textFileNames(2, 3)).toEqual({
+      index: 'index part 2.html',
+      captions: 'captions part 2.txt',
+      manifest: 'manifest part 2.json',
+    })
   })
 })
 
@@ -96,7 +100,11 @@ describe('the plan (AC-4, AC-10, AC-11)', () => {
   it('makes one part for a small album, with day folders, true day numbers and other photos last', () => {
     const parts = planParts(photos, new Map(), '2026-03-10', '2026-03-20')
     expect(parts).toHaveLength(1)
-    expect(parts[0]!.groups.map((g) => g.folder)).toEqual(['Day 01 - 2026-03-10', 'Day 03 - 2026-03-12', 'Other photos'])
+    expect(parts[0]!.groups.map((g) => g.folder)).toEqual([
+      'Day 01 - 2026-03-10',
+      'Day 03 - 2026-03-12',
+      'Other photos',
+    ])
     expect(parts[0]!.groups[1]!.entries.map((e) => e.index)).toEqual([1, 2])
     expect(parts[0]!.groups[2]!.entries).toHaveLength(2)
     expect(parts[0]!.count).toBe(5)
@@ -128,7 +136,16 @@ describe('the plan (AC-4, AC-10, AC-11)', () => {
 
   it('puts a single photo bigger than the limit in a part of its own', () => {
     const two = [photo('1'), photo('2')]
-    const parts = planParts(two, new Map([['1', 900 * MB], ['2', 1 * MB]]), '2026-03-10', '2026-03-20', 500 * MB)
+    const parts = planParts(
+      two,
+      new Map([
+        ['1', 900 * MB],
+        ['2', 1 * MB],
+      ]),
+      '2026-03-10',
+      '2026-03-20',
+      500 * MB,
+    )
     expect(parts.map((p) => p.count)).toEqual([1, 1])
   })
 
@@ -171,7 +188,9 @@ describe('the three text files (AC-6 to AC-9)', () => {
 
   it('writes the captions file as plain text, one line per caption, without markup escapes', () => {
     const txt = buildCaptionsTxt(content)
-    expect(txt).toContain('Day 3, Thu 12 Mar\n001_IMG_1.jpg\n  Favorite\n  Attached to: Louvre visit\n  Caption: <script>alert(1)</script> & "quotes" second line')
+    expect(txt).toContain(
+      'Day 3, Thu 12 Mar\n001_IMG_1.jpg\n  Favorite\n  Attached to: Louvre visit\n  Caption: <script>alert(1)</script> & "quotes" second line',
+    )
     expect(txt).toContain('Other photos (not on a trip day)\n001_a b.jpg\n  Caption: No day')
     expect(txt).not.toContain('Part ')
   })
@@ -206,7 +225,16 @@ describe('the three text files (AC-6 to AC-9)', () => {
 
   it('says which part it is when there are several', () => {
     const two = [photo('1'), photo('2')]
-    const parts = planParts(two, new Map([['1', 400 * MB], ['2', 400 * MB]]), '2026-03-10', '2026-03-20', 500 * MB)
+    const parts = planParts(
+      two,
+      new Map([
+        ['1', 400 * MB],
+        ['2', 400 * MB],
+      ]),
+      '2026-03-10',
+      '2026-03-20',
+      500 * MB,
+    )
     const c = describePart(parts[1]!, meta, lookup)
     expect(buildCaptionsTxt(c)).toContain('Part 2 of 2')
     expect(buildIndexHtml(c)).toContain('Part 2 of 2')
@@ -222,8 +250,12 @@ describe('zip date (AC-5)', () => {
   it('uses the date taken as written, else when it was added', () => {
     const d = zipDate({ takenAt: '2026-03-12T14:05:33', addedAt: '2026-12-01T10:00:00.000Z' })
     expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 2, 12, 14, 5])
-    expect(zipDate({ takenAt: null, addedAt: '2026-12-01T10:00:00.000Z' }).toISOString()).toBe('2026-12-01T10:00:00.000Z')
-    expect(zipDate({ takenAt: 'nonsense', addedAt: '2026-12-01T10:00:00.000Z' }).toISOString()).toBe('2026-12-01T10:00:00.000Z')
+    expect(zipDate({ takenAt: null, addedAt: '2026-12-01T10:00:00.000Z' }).toISOString()).toBe(
+      '2026-12-01T10:00:00.000Z',
+    )
+    expect(zipDate({ takenAt: 'nonsense', addedAt: '2026-12-01T10:00:00.000Z' }).toISOString()).toBe(
+      '2026-12-01T10:00:00.000Z',
+    )
   })
 })
 
@@ -238,8 +270,12 @@ describe('last exported line (AC-16)', () => {
     const later = new Date(2026, 11, 4).toISOString()
     const earlier = new Date(2026, 11, 1).toISOString()
     expect(exportLine(last, [{ addedAt: earlier }], now)).toBe('Last exported 3 Dec')
-    expect(exportLine(last, [{ addedAt: earlier }, { addedAt: later }], now)).toBe('Last exported 3 Dec, 1 photo added since')
-    expect(exportLine(last, [{ addedAt: later }, { addedAt: later }], now)).toBe('Last exported 3 Dec, 2 photos added since')
+    expect(exportLine(last, [{ addedAt: earlier }, { addedAt: later }], now)).toBe(
+      'Last exported 3 Dec, 1 photo added since',
+    )
+    expect(exportLine(last, [{ addedAt: later }, { addedAt: later }], now)).toBe(
+      'Last exported 3 Dec, 2 photos added since',
+    )
   })
   it('adds the year when it is not this year', () => {
     expect(exportLine(new Date(2025, 11, 3, 12).toISOString(), [], now)).toBe('Last exported 3 Dec 2025')

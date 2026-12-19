@@ -38,7 +38,13 @@ export function AvatarStack({ names, total = names.length, max = 4, surface = 'c
         </Avatar>
       ))}
       {extra > 0 && (
-        <span aria-hidden className={cn('grid size-10 place-items-center rounded-full bg-muted text-label text-foreground ring-2', ring)}>
+        <span
+          aria-hidden
+          className={cn(
+            'grid size-10 place-items-center rounded-full bg-muted text-label text-foreground ring-2',
+            ring,
+          )}
+        >
           +{extra}
         </span>
       )}

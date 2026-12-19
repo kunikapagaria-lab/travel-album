@@ -2,7 +2,15 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { Download, Plus } from 'lucide-react'
 import * as React from 'react'
-import { AddStatus, AttachSheet, CaptionSheet, MoveSheet, PhotoGrid, SyncFooter, useAddPhotos } from '@/components/album-parts'
+import {
+  AddStatus,
+  AttachSheet,
+  CaptionSheet,
+  MoveSheet,
+  PhotoGrid,
+  SyncFooter,
+  useAddPhotos,
+} from '@/components/album-parts'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ExportSheet } from '@/components/export-parts'
 import { PhotoViewer, type ViewerMeta } from '@/components/photo-viewer'
@@ -21,14 +29,7 @@ import {
   useTripPhotos,
   type AlbumPhoto,
 } from '@/lib/album'
-import {
-  attachChoices,
-  dayHeading,
-  groupSections,
-  jpgName,
-  type LinkOption,
-  viewOrder,
-} from '@/lib/album-rules'
+import { attachChoices, dayHeading, groupSections, jpgName, type LinkOption, viewOrder } from '@/lib/album-rules'
 import { DEVICE_SAVE_FAILED } from '@/lib/device-db'
 import { usePhotoSpace } from '@/lib/photo-space'
 import { DELETE_BODY, FULL_TEXT } from '@/lib/photo-sync-rules'
@@ -93,7 +94,10 @@ function AlbumTab() {
     void refreshAlbum(user.id, facts)
   }, [user.id, facts])
 
-  const sections = React.useMemo(() => groupSections(photos, trip.startDay, trip.endDay), [photos, trip.startDay, trip.endDay])
+  const sections = React.useMemo(
+    () => groupSections(photos, trip.startDay, trip.endDay),
+    [photos, trip.startDay, trip.endDay],
+  )
   // Every photo of the trip in one grid, in day order (no day sections or chips).
   const ordered = React.useMemo(() => viewOrder(sections), [sections])
   const total = ordered.length
@@ -103,21 +107,38 @@ function AlbumTab() {
 
   const options = React.useMemo<LinkOption[]>(
     () => [
-      ...(items.data ?? []).map((i) => ({ kind: 'item' as const, id: i.id, title: i.title, startDay: i.startDay, endDay: i.endDay })),
-      ...(bookings.data ?? []).map((b) => ({ kind: 'booking' as const, id: b.id, title: b.title, startDay: b.startDay, endDay: b.endDay })),
+      ...(items.data ?? []).map((i) => ({
+        kind: 'item' as const,
+        id: i.id,
+        title: i.title,
+        startDay: i.startDay,
+        endDay: i.endDay,
+      })),
+      ...(bookings.data ?? []).map((b) => ({
+        kind: 'booking' as const,
+        id: b.id,
+        title: b.title,
+        startDay: b.startDay,
+        endDay: b.endDay,
+      })),
     ],
     [items.data, bookings.data],
   )
   const titles = React.useMemo(() => new Map(options.map((o) => [o.id, o.title])), [options])
   const exportFacts = React.useMemo(
-    () => ({ tripName: trip.name, startDay: trip.startDay, endDay: trip.endDay, coverPhotoId: albumState.data?.coverPhotoId ?? null }),
+    () => ({
+      tripName: trip.name,
+      startDay: trip.startDay,
+      endDay: trip.endDay,
+      coverPhotoId: albumState.data?.coverPhotoId ?? null,
+    }),
     [trip.name, trip.startDay, trip.endDay, albumState.data?.coverPhotoId],
   )
   const linksLoaded = items.data !== undefined && bookings.data !== undefined
 
   const dayName = React.useCallback(
     (day: string | null) => {
-      const n = day ? dayNumber.get(day) ?? allDays.find((d) => d.day === day)?.number : undefined
+      const n = day ? (dayNumber.get(day) ?? allDays.find((d) => d.day === day)?.number) : undefined
       return day && n ? dayHeading(n, day) : null
     },
     [dayNumber, allDays],
@@ -154,15 +175,25 @@ function AlbumTab() {
   const openViewer = (p: AlbumPhoto) => void navigate({ search: { photo: p.id } })
   const moveTo = (ids: string[], day: string | null) => {
     setMoveIds(null)
-    void run(() => movePhotos(user.id, tripId, ids, day, options), ids.length > 1 ? `Moved ${ids.length} photos` : 'Moved')
+    void run(
+      () => movePhotos(user.id, tripId, ids, day, options),
+      ids.length > 1 ? `Moved ${ids.length} photos` : 'Moved',
+    )
   }
   const removeIds = (ids: string[]) => {
     setDeleteIds(null)
-    void run(() => deletePhotos(user.id, tripId, ids), ids.length > 1 ? `Deleted ${ids.length} photos` : 'Photo deleted')
+    void run(
+      () => deletePhotos(user.id, tripId, ids),
+      ids.length > 1 ? `Deleted ${ids.length} photos` : 'Photo deleted',
+    )
     if (viewing && ids.includes(viewing.id)) {
       const at = ordered.findIndex((p) => p.id === viewing.id)
       const next =
-        ordered.slice(at + 1).find((p) => !ids.includes(p.id)) ?? ordered.slice(0, at).reverse().find((p) => !ids.includes(p.id))
+        ordered.slice(at + 1).find((p) => !ids.includes(p.id)) ??
+        ordered
+          .slice(0, at)
+          .reverse()
+          .find((p) => !ids.includes(p.id))
       void navigate({ search: next ? { photo: next.id } : {}, replace: true })
     }
   }
@@ -209,7 +240,13 @@ function AlbumTab() {
       <SyncFooter space={space} />
 
       {!empty && (
-        <Button variant="ghost" size="md" disabled={add.busy || photosState.failed} onClick={() => setExportOpen(true)} className="self-center text-muted-foreground">
+        <Button
+          variant="ghost"
+          size="md"
+          disabled={add.busy || photosState.failed}
+          onClick={() => setExportOpen(true)}
+          className="self-center text-muted-foreground"
+        >
           <Download aria-hidden />
           Save album to a file
         </Button>
@@ -218,7 +255,9 @@ function AlbumTab() {
       {empty && (
         <div role="status" className="mx-auto mt-16 flex max-w-xs flex-col items-center gap-1 text-center">
           <p className="text-body font-medium">No photos yet</p>
-          <p className="text-body-sm text-muted-foreground text-pretty">Tap + to add your photos of this trip. They are saved on this device and backed up to your account.</p>
+          <p className="text-body-sm text-muted-foreground text-pretty">
+            Tap + to add your photos of this trip. They are saved on this device and backed up to your account.
+          </p>
         </div>
       )}
 
@@ -250,7 +289,12 @@ function AlbumTab() {
           onCaption={(p) => setCaptionId(p.id)}
           onMove={(p) => setMoveIds([p.id])}
           onAttach={(p) => setAttachId(p.id)}
-          onCover={(p, make) => void run(() => setAlbumCover(user.id, facts, make ? p.id : null), make ? 'Album cover set' : 'Album cover removed')}
+          onCover={(p, make) =>
+            void run(
+              () => setAlbumCover(user.id, facts, make ? p.id : null),
+              make ? 'Album cover set' : 'Album cover removed',
+            )
+          }
           onShare={(p) =>
             void run(async () => {
               const r = await sharePhoto(p, jpgName(p.fileName))
@@ -262,7 +306,14 @@ function AlbumTab() {
         />
       )}
 
-      <ExportSheet open={exportOpen} onOpenChange={setExportOpen} userId={user.id} tripId={tripId} album={exportFacts} titles={titles} />
+      <ExportSheet
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        userId={user.id}
+        tripId={tripId}
+        album={exportFacts}
+        titles={titles}
+      />
 
       <MoveSheet
         open={moveIds !== null}

@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { TripCard } from '../shared/schema/index.js'
 import { placeKey, photoUrl } from '../shared/schema/photo.js'
-import {
-  chronological,
-  focusIndex,
-  gridOrder,
-  openingHeadline,
-  matchesTrip,
-  stageBadge,
-} from '../src/lib/trip-home.js'
+import { chronological, focusIndex, gridOrder, openingHeadline, matchesTrip, stageBadge } from '../src/lib/trip-home.js'
 
-const card = (name: string, stage: TripCard['stage'], startDay: string, endDay = startDay, destinations: string[] = []): TripCard => ({
+const card = (
+  name: string,
+  stage: TripCard['stage'],
+  startDay: string,
+  endDay = startDay,
+  destinations: string[] = [],
+): TripCard => ({
   id: name,
   name,
   destinations,
@@ -41,7 +40,12 @@ describe('opening headline (spec 0008, AC-2)', () => {
 })
 
 describe('carousel and grid (AC-6, AC-8)', () => {
-  const cards = [card('B', 'completed', '2026-06-01'), card('D', 'planning', '2027-01-01'), card('A', 'completed', '2026-01-01'), card('C', 'planning', '2026-12-20')]
+  const cards = [
+    card('B', 'completed', '2026-06-01'),
+    card('D', 'planning', '2027-01-01'),
+    card('A', 'completed', '2026-01-01'),
+    card('C', 'planning', '2026-12-20'),
+  ]
   it('carousel runs oldest to newest and opens on the next upcoming trip', () => {
     const sorted = chronological(cards)
     expect(sorted.map((c) => c.name)).toEqual(['A', 'B', 'C', 'D'])

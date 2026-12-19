@@ -48,7 +48,9 @@ export function AppShell({ header, nav, statusStrip = true, wide = false, classN
         id="main"
         className={cn(
           'flex flex-1 flex-col gap-8 px-page',
-          nav ? 'pb-pill-nav lg:pb-[calc(2.5rem+env(safe-area-inset-bottom))]' : 'pb-[calc(2.5rem+env(safe-area-inset-bottom))]',
+          nav
+            ? 'pb-pill-nav lg:pb-[calc(2.5rem+env(safe-area-inset-bottom))]'
+            : 'pb-[calc(2.5rem+env(safe-area-inset-bottom))]',
           className,
         )}
       >

@@ -76,7 +76,15 @@ function useSettledFlag(on: boolean, ms: number): boolean {
 }
 
 /** Changes the server refused, with why, to retry or discard (AC-11). */
-function FailedChangesSheet({ open, onOpenChange, rows }: { open: boolean; onOpenChange: (o: boolean) => void; rows: FailedChange[] }) {
+function FailedChangesSheet({
+  open,
+  onOpenChange,
+  rows,
+}: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  rows: FailedChange[]
+}) {
   const roots = rows.filter((r) => r.groupId === null)
   const followers = (id: string) => rows.filter((r) => r.groupId === id).length
 
@@ -98,7 +106,11 @@ function FailedChangesSheet({ open, onOpenChange, rows }: { open: boolean; onOpe
             <li key={r.id} className="flex flex-col gap-2 rounded-lg border p-3">
               <div className="flex flex-col gap-0.5">
                 <span className="text-body font-medium">{r.label}</span>
-                {more > 0 && <span className="text-body-sm text-muted-foreground">and {plural(more, 'later change', 'later changes')}</span>}
+                {more > 0 && (
+                  <span className="text-body-sm text-muted-foreground">
+                    and {plural(more, 'later change', 'later changes')}
+                  </span>
+                )}
                 <span className="text-body-sm text-muted-foreground">{r.reason}</span>
               </div>
               <div className="flex gap-2 self-end">

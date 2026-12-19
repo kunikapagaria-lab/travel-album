@@ -114,7 +114,13 @@ export function nextStartAfter(starts: readonly string[], startAt: string): stri
  */
 export function timedStartsByDay(
   items: readonly { startDay: string | null; startAt: string | null }[],
-  bookings: readonly { type: string; startDay: string; endDay: string | null; startAt: string | null; endAt: string | null }[],
+  bookings: readonly {
+    type: string
+    startDay: string
+    endDay: string | null
+    startAt: string | null
+    endAt: string | null
+  }[],
 ): Map<string, string[]> {
   const out = new Map<string, string[]>()
   const add = (day: string, at: string | null) => {

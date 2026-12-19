@@ -64,7 +64,11 @@ function SummaryTab() {
         {endedEarly(trip) && (
           <p className="px-1 text-body-sm text-muted-foreground">
             You ended this trip early.{' '}
-            <Link to="/trips/$tripId/settings" params={{ tripId }} className="inline-flex min-h-11 items-center underline underline-offset-4">
+            <Link
+              to="/trips/$tripId/settings"
+              params={{ tripId }}
+              className="inline-flex min-h-11 items-center underline underline-offset-4"
+            >
               Open Settings
             </Link>
           </p>
@@ -134,7 +138,10 @@ function Going({ members, youId }: { members: MemberView[]; youId: string }) {
 function YourPhotos({ tripId, userId }: { tripId: string; userId: string }) {
   const photos = useTripPhotos(userId, tripId)
   const album = useAlbum(userId, tripId)
-  const pick = React.useMemo(() => pickPhotos(photos.data, album.data?.coverPhotoId ?? null), [photos.data, album.data?.coverPhotoId])
+  const pick = React.useMemo(
+    () => pickPhotos(photos.data, album.data?.coverPhotoId ?? null),
+    [photos.data, album.data?.coverPhotoId],
+  )
   // Left out until both answers are in, and when this browser cannot keep photos at all.
   if (!photos.ready || !album.ready || photos.failed) return null
   return (
@@ -144,7 +151,11 @@ function YourPhotos({ tripId, userId }: { tripId: string; userId: string }) {
         <ul className="grid grid-cols-3 gap-1.5">
           {pick.photos.map((p, i) => (
             <li key={p.id} className={pick.kind === 'cover' ? 'col-span-2 row-span-2' : undefined}>
-              <PhotoTile photo={p} label={`Photo ${i + 1} of ${pick.photos.length}${p.favorite ? ', favorite' : ''}`} tripId={tripId} />
+              <PhotoTile
+                photo={p}
+                label={`Photo ${i + 1} of ${pick.photos.length}${p.favorite ? ', favorite' : ''}`}
+                tripId={tripId}
+              />
             </li>
           ))}
         </ul>

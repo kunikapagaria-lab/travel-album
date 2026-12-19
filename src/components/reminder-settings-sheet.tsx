@@ -47,7 +47,13 @@ const wholeNumber = (raw: string) => (/^\d+$/.test(raw.trim()) ? Number(raw.trim
  * long before, the morning time, and the trips you have muted. Saving needs a
  * connection; offline it says so.
  */
-export function ReminderSettingsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function ReminderSettingsSheet({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const online = useOnline()
   const qc = useQueryClient()
   const settings = useQuery({ ...reminderSettingsQuery, enabled: open })
@@ -197,7 +203,13 @@ export function ReminderSettingsSheet({ open, onOpenChange }: { open: boolean; o
             hint={`${LEAD_MINUTES.min} to ${LEAD_MINUTES.max}. How long before an item or booking.`}
             error={errors.leadMinutes}
           >
-            <Input name="leadMinutes" inputMode="numeric" autoComplete="off" value={values.leadMinutes} onChange={(e) => set('leadMinutes', e.target.value)} />
+            <Input
+              name="leadMinutes"
+              inputMode="numeric"
+              autoComplete="off"
+              value={values.leadMinutes}
+              onChange={(e) => set('leadMinutes', e.target.value)}
+            />
           </Field>
           <Field
             label="Flight lead time (minutes)"
@@ -213,7 +225,14 @@ export function ReminderSettingsSheet({ open, onOpenChange }: { open: boolean; o
             />
           </Field>
           <Field label="Morning summary time" hint="05:00 to 11:00, India time." error={errors.morningTime}>
-            <Input name="morningTime" type="time" min="05:00" max="11:00" value={values.morningTime} onChange={(e) => set('morningTime', e.target.value)} />
+            <Input
+              name="morningTime"
+              type="time"
+              min="05:00"
+              max="11:00"
+              value={values.morningTime}
+              onChange={(e) => set('morningTime', e.target.value)}
+            />
           </Field>
         </fieldset>
 

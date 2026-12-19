@@ -53,7 +53,9 @@ export type CityEntry = [name: string, countryCode: string]
 
 /** Which city file holds names starting like this, or null until two letters are typed. Matches `shardOf` in the build script. */
 export function cityShard(text: string): string | null {
-  const key = foldText(text).replace(/[^a-z0-9]/g, '').slice(0, 2)
+  const key = foldText(text)
+    .replace(/[^a-z0-9]/g, '')
+    .slice(0, 2)
   return key.length === 2 ? key : null
 }
 
@@ -111,7 +113,11 @@ export function suggestPlaces(
 
 /** Accents and case ignored (AC-17): "Réunion" matches "reunion". */
 export function foldText(s: string): string {
-  return s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
+  return s
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim()
 }
 
 /** How a pick is stored on the trip (AC-19): "Kerala, India" for a state, "India" for a country. */

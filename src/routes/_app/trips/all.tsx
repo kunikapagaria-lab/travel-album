@@ -33,7 +33,9 @@ function AllTripsPage() {
       </div>
     )
   } else if (trips.isError && !trips.data) {
-    body = <ErrorState message={errorText(trips.error)} onRetry={() => void trips.refetch()} retrying={trips.isFetching} />
+    body = (
+      <ErrorState message={errorText(trips.error)} onRetry={() => void trips.refetch()} retrying={trips.isFetching} />
+    )
   } else if (trips.data.length === 0) {
     body = <NoTrips onNewTrip={startNewTrip} />
   } else {

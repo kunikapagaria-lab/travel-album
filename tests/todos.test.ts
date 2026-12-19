@@ -48,7 +48,9 @@ describe('parseTodoPaste (AC-8)', () => {
   })
   it('refuses a long line, too many lines, or more than the room, in task wording', () => {
     expect(parseTodoPaste('x'.repeat(201), 10).problem).toMatch(/over 200 characters/)
-    expect(parseTodoPaste(Array.from({ length: 101 }, (_, i) => `a${i}`).join('\n'), 500).problem).toMatch(/at most 100 tasks/)
+    expect(parseTodoPaste(Array.from({ length: 101 }, (_, i) => `a${i}`).join('\n'), 500).problem).toMatch(
+      /at most 100 tasks/,
+    )
     expect(parseTodoPaste('a\nb\nc', 2).problem).toBe('You can add 2 more tasks to this list; your paste has 3')
     expect(parseTodoPaste('a\nb', 1).problem).toBe('You can add 1 more task to this list; your paste has 2')
   })
@@ -62,7 +64,11 @@ describe('parseTodoPaste (AC-8)', () => {
 describe('request schemas (AC-7, AC-8)', () => {
   const id = uuidv7()
   it('trims text and defaults the assignee and done', () => {
-    expect(createTodoInput.parse({ id, list: 'shared', text: '  Book cab ' })).toMatchObject({ text: 'Book cab', assigneeId: null, done: false })
+    expect(createTodoInput.parse({ id, list: 'shared', text: '  Book cab ' })).toMatchObject({
+      text: 'Book cab',
+      assigneeId: null,
+      done: false,
+    })
   })
   it('refuses empty or too long text and a list that is not shared or mine', () => {
     expect(createTodoInput.safeParse({ id, list: 'shared', text: '   ' }).success).toBe(false)
@@ -82,18 +88,31 @@ describe('request schemas (AC-7, AC-8)', () => {
 })
 
 describe('newTodoDoc and applyTodoPatch (AC-3, AC-10, AC-19)', () => {
-  const create = (over: Record<string, unknown> = {}) => ({ id: uuidv7(), list: 'shared' as const, text: 'Book cab', assigneeId: null, ...over })
+  const create = (over: Record<string, unknown> = {}) => ({
+    id: uuidv7(),
+    list: 'shared' as const,
+    text: 'Book cab',
+    assigneeId: null,
+    ...over,
+  })
 
   it('the server sets the owner: null for shared, the person for mine', () => {
     expect(newTodoDoc(create(), trip._id, OWNER, MEMBERS, 'a0', NOW).ownerId).toBeNull()
     expect(newTodoDoc(create({ list: 'mine' }), trip._id, OWNER, MEMBERS, 'a0', NOW).ownerId).toBe(OWNER)
   })
   it('a task made done says who did it (Undo)', () => {
-    expect(newTodoDoc(create({ done: true }), trip._id, OWNER, MEMBERS, 'a0', NOW)).toMatchObject({ done: true, doneBy: OWNER })
+    expect(newTodoDoc(create({ done: true }), trip._id, OWNER, MEMBERS, 'a0', NOW)).toMatchObject({
+      done: true,
+      doneBy: OWNER,
+    })
   })
   it('assigning needs a current member and the shared list', () => {
-    expect(() => newTodoDoc(create({ assigneeId: 'stranger' }), trip._id, OWNER, MEMBERS, 'a0', NOW)).toThrow(/not on this trip/)
-    expect(() => newTodoDoc(create({ list: 'mine', assigneeId: EDITOR }), trip._id, OWNER, MEMBERS, 'a0', NOW)).toThrow(/shared list/)
+    expect(() => newTodoDoc(create({ assigneeId: 'stranger' }), trip._id, OWNER, MEMBERS, 'a0', NOW)).toThrow(
+      /not on this trip/,
+    )
+    expect(() => newTodoDoc(create({ list: 'mine', assigneeId: EDITOR }), trip._id, OWNER, MEMBERS, 'a0', NOW)).toThrow(
+      /shared list/,
+    )
     expect(newTodoDoc(create({ assigneeId: EDITOR }), trip._id, OWNER, MEMBERS, 'a0', NOW).assigneeId).toBe(EDITOR)
   })
   it('ticking records who ticked; unticking clears it; the later person wins', () => {
@@ -110,7 +129,9 @@ describe('newTodoDoc and applyTodoPatch (AC-3, AC-10, AC-19)', () => {
     expect(next).toMatchObject({ text: 'Book the big cab', assigneeId: OWNER, updatedBy: EDITOR })
   })
   it('a personal task takes no assignee', () => {
-    expect(() => applyTodoPatch(makeTodo(trip, { ownerId: OWNER }), { assigneeId: EDITOR }, OWNER, MEMBERS, NOW)).toThrow(/shared list/)
+    expect(() =>
+      applyTodoPatch(makeTodo(trip, { ownerId: OWNER }), { assigneeId: EDITOR }, OWNER, MEMBERS, NOW),
+    ).toThrow(/shared list/)
   })
 })
 

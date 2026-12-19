@@ -42,7 +42,8 @@ export interface Tile {
 export function summaryTiles(n: { days: number; places: number; bookings: number; companions: number }): Tile[] {
   const tiles: Tile[] = [{ key: 'days', label: n.days === 1 ? 'Day' : 'Days', count: n.days }]
   if (n.places > 0) tiles.push({ key: 'places', label: n.places === 1 ? 'Place' : 'Places', count: n.places })
-  if (n.bookings > 0) tiles.push({ key: 'bookings', label: n.bookings === 1 ? 'Booking' : 'Bookings', count: n.bookings })
+  if (n.bookings > 0)
+    tiles.push({ key: 'bookings', label: n.bookings === 1 ? 'Booking' : 'Bookings', count: n.bookings })
   tiles.push({ key: 'companions', label: n.companions === 1 ? 'Companion' : 'Companions', count: n.companions })
   return tiles
 }
@@ -81,7 +82,11 @@ export function personName(
   members: readonly { userId: string; name: string }[],
   former: readonly { userId: string; name: string }[],
 ): string {
-  return members.find((m) => m.userId === userId)?.name ?? former.find((f) => f.userId === userId)?.name ?? 'Someone who left'
+  return (
+    members.find((m) => m.userId === userId)?.name ??
+    former.find((f) => f.userId === userId)?.name ??
+    'Someone who left'
+  )
 }
 
 interface PickPhoto {
@@ -110,6 +115,9 @@ export function pickPhotos<T extends PickPhoto>(photos: readonly T[], coverPhoto
 }
 
 /** True when the trip was ended by hand before its dates were over (AC-4). */
-export function endedEarly(trip: { endDay: string; stageOverride: string | null }, today: string = todayIst()): boolean {
+export function endedEarly(
+  trip: { endDay: string; stageOverride: string | null },
+  today: string = todayIst(),
+): boolean {
   return trip.stageOverride === 'completed' && today <= trip.endDay
 }

@@ -81,7 +81,9 @@ function inTrip(day: string, trip: TripSpan) {
 
 /** Opens a day if the line is a day heading. Returns the day (or null for a day outside the trip) and what is left on the line. */
 function heading(line: string, trip: TripSpan): { day: string | null; rest: string } | null {
-  const num = /^(?:day|d)\s*[-:.#]?\s*(\d{1,2})\b\s*[:\-–—|.)]*\s*(.*)$/i.exec(line) ?? /^(\d{1,2})(?:st|nd|rd|th)\s+day\b\s*[:\-–—|.)]*\s*(.*)$/i.exec(line)
+  const num =
+    /^(?:day|d)\s*[-:.#]?\s*(\d{1,2})\b\s*[:\-–—|.)]*\s*(.*)$/i.exec(line) ??
+    /^(\d{1,2})(?:st|nd|rd|th)\s+day\b\s*[:\-–—|.)]*\s*(.*)$/i.exec(line)
   const years = [+trip.startDay.slice(0, 4), +trip.endDay.slice(0, 4)]
   let dated: { day: string; rest: string } | null = null
   if (line.length <= 60 || num) {
@@ -165,10 +167,17 @@ export function parseItinerary(text: string, trip: TripSpan): ItineraryResult {
       const t = at ? clockOf(at[1]!) : null
       if (t && at && /\d[:.]\d|am|pm|hr/i.test(at[1]!)) {
         startTime = t
-        title = line.replace(at[0], '').replace(/\s+([,.;])/g, '$1').replace(/\s+/g, ' ').trim()
+        title = line
+          .replace(at[0], '')
+          .replace(/\s+([,.;])/g, '$1')
+          .replace(/\s+/g, ' ')
+          .trim()
       }
     }
-    title = title.replace(/^[:\-–—|\s]+/, '').replace(/^(morning|afternoon|evening|night)\s*[:\-–—]\s*/i, '').trim()
+    title = title
+      .replace(/^[:\-–—|\s]+/, '')
+      .replace(/^(morning|afternoon|evening|night)\s*[:\-–—]\s*/i, '')
+      .trim()
     if (title.length < 2) continue
 
     // Before the first day is a title or intro, nothing to report; under a day outside the trip is.
@@ -191,7 +200,13 @@ export function parseItinerary(text: string, trip: TripSpan): ItineraryResult {
     }
 
     // A wrapped line carries on the one before: it ends with no full stop and is long, or this one starts in lower case.
-    const wrapped = last && last.item.day === current && !startTime && !bulleted && !/[.!?:;]$/.test(lastLine) && (lastLine.length >= 50 || /^[a-z(]/.test(title))
+    const wrapped =
+      last &&
+      last.item.day === current &&
+      !startTime &&
+      !bulleted &&
+      !/[.!?:;]$/.test(lastLine) &&
+      (lastLine.length >= 50 || /^[a-z(]/.test(title))
     lastLine = line
     if (wrapped && last) {
       last.full = `${last.full} ${title}`

@@ -1,12 +1,11 @@
+import { DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import {
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core'
-import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
+  arrayMove,
+  rectSortingStrategy,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+} from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Link } from '@tanstack/react-router'
 import { Check, ChevronRight, Heart, MessageSquareText, Plus } from 'lucide-react'
@@ -68,7 +67,19 @@ type ThumbProps = {
 }
 
 /** One square thumbnail. Its image link exists only while the tile is within 600px of the screen. */
-export function Thumb({ photo, label, selecting, selected, onPress, onLongPress, sortProps, rootRef, style, dragging, eager = false }: ThumbProps) {
+export function Thumb({
+  photo,
+  label,
+  selecting,
+  selected,
+  onPress,
+  onLongPress,
+  sortProps,
+  rootRef,
+  style,
+  dragging,
+  eager = false,
+}: ThumbProps) {
   const ref = React.useRef<HTMLButtonElement | null>(null)
   const [near, setNear] = React.useState(eager)
   const url = useBlobUrl(photo.thumb, near)
@@ -78,7 +89,9 @@ export function Thumb({ photo, label, selecting, selected, onPress, onLongPress,
   React.useEffect(() => {
     const el = ref.current
     if (!el) return
-    const io = new IntersectionObserver(([entry]) => setNear(entry?.isIntersecting ?? false), { rootMargin: '600px 0px' })
+    const io = new IntersectionObserver(([entry]) => setNear(entry?.isIntersecting ?? false), {
+      rootMargin: '600px 0px',
+    })
     io.observe(el)
     return () => io.disconnect()
   }, [])
@@ -120,7 +133,9 @@ export function Thumb({ photo, label, selecting, selected, onPress, onLongPress,
         dragging && 'z-10 shadow-float',
       )}
     >
-      {url && <img src={url} alt="" draggable={false} className="size-full animate-in object-cover duration-300 fade-in-0" />}
+      {url && (
+        <img src={url} alt="" draggable={false} className="size-full animate-in object-cover duration-300 fade-in-0" />
+      )}
       {photo.favorite && (
         <span className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-scrim/60 text-on-cover">
           <Heart className="size-3.5 fill-current" aria-hidden />
@@ -181,7 +196,19 @@ type GridProps = {
 }
 
 /** A grid of thumbnails; drag to reorder when `reordering` (AC-17). */
-export function PhotoGrid({ photos, dayName, offset, total, selecting, selected, reordering, onOpen, onToggle, onSelectStart, onReorder }: GridProps) {
+export function PhotoGrid({
+  photos,
+  dayName,
+  offset,
+  total,
+  selecting,
+  selected,
+  reordering,
+  onOpen,
+  onToggle,
+  onSelectStart,
+  onReorder,
+}: GridProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -234,7 +261,20 @@ type SectionProps = Omit<GridProps, 'photos' | 'dayName' | 'onReorder' | 'reorde
 }
 
 /** One section of the album: a heading with its count and "+", then the grid (AC-3, AC-4). */
-export function AlbumSection({ id, title, dayName, photos, onAdd, adding, canReorder, reordering, onReorderToggle, onReorder, onSelectAll, ...grid }: SectionProps) {
+export function AlbumSection({
+  id,
+  title,
+  dayName,
+  photos,
+  onAdd,
+  adding,
+  canReorder,
+  reordering,
+  onReorderToggle,
+  onReorder,
+  onSelectAll,
+  ...grid
+}: SectionProps) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
       <SectionHeader
@@ -253,7 +293,13 @@ export function AlbumSection({ id, title, dayName, photos, onAdd, adding, canReo
               </Button>
             )}
             {onAdd && (
-              <Button variant="ghost" size="icon" aria-label={`Add photos to ${title}`} disabled={adding} onClick={onAdd}>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Add photos to ${title}`}
+                disabled={adding}
+                onClick={onAdd}
+              >
                 <Plus aria-hidden />
               </Button>
             )}
@@ -318,7 +364,15 @@ export function useAddPhotos(userId: string, trip: TripFacts | null) {
   }
 
   const input = <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={(e) => void onChange(e)} />
-  return { open, input, progress, stop: () => abortRef.current?.abort(), result, dismiss: () => setResult(null), busy: progress !== null }
+  return {
+    open,
+    input,
+    progress,
+    stop: () => abortRef.current?.abort(),
+    result,
+    dismiss: () => setResult(null),
+    busy: progress !== null,
+  }
 }
 
 type AddStatusProps = {
@@ -333,7 +387,11 @@ export function AddStatus({ progress, onStop, result, onDismiss }: AddStatusProp
   const [showNames, setShowNames] = React.useState(false)
   if (progress) {
     return (
-      <div className="flex items-center gap-3 rounded-xl bg-card p-4 shadow-card" role="group" aria-label="Adding photos">
+      <div
+        className="flex items-center gap-3 rounded-xl bg-card p-4 shadow-card"
+        role="group"
+        aria-label="Adding photos"
+      >
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="text-body font-medium" aria-live="polite">
             Adding {Math.min(progress.done + 1, progress.total)} of {progress.total}
@@ -346,7 +404,10 @@ export function AddStatus({ progress, onStop, result, onDismiss }: AddStatusProp
             aria-valuenow={progress.done}
             className="h-2 overflow-hidden rounded-full bg-muted"
           >
-            <div className="h-full rounded-full bg-primary transition-[width] duration-(--duration-base)" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-(--duration-base)"
+              style={{ width: `${(progress.done / progress.total) * 100}%` }}
+            />
           </div>
         </div>
         <Button type="button" variant="outline" onClick={onStop}>
@@ -391,7 +452,13 @@ export function AddStatus({ progress, onStop, result, onDismiss }: AddStatusProp
 }
 
 /** "124 photos on this device, 86 MB of about 4 GB used" plus whether the browser will keep them (AC-13). */
-export function StorageNote({ facts, exported }: { facts: StorageFacts; /** "Never exported" or "Last exported 3 Dec" (spec 0017, AC-16). */ exported?: string }) {
+export function StorageNote({
+  facts,
+  exported,
+}: {
+  facts: StorageFacts
+  /** "Never exported" or "Last exported 3 Dec" (spec 0017, AC-16). */ exported?: string
+}) {
   const { size, protection } = storageLine(facts)
   return (
     <p className="px-1 text-body-sm text-muted-foreground">
@@ -437,7 +504,11 @@ export function MoveSheet({
             <button type="button" onClick={() => onPick(d.day)} />
           </ListRow>
         ))}
-        <ListRow asChild title="Not on a trip day" trailing={current === null ? <Check className="size-5" aria-label="Current day" /> : undefined}>
+        <ListRow
+          asChild
+          title="Not on a trip day"
+          trailing={current === null ? <Check className="size-5" aria-label="Current day" /> : undefined}
+        >
           <button type="button" onClick={() => onPick(null)} />
         </ListRow>
       </ListGroup>
@@ -632,7 +703,13 @@ export function AttachedPhotos({
         tripId={trip.id}
         photos={attached}
         adding={add.busy}
-        onAdd={() => add.open({ day, itemId: 'itemId' in link ? link.itemId : null, bookingId: 'bookingId' in link ? link.bookingId : null })}
+        onAdd={() =>
+          add.open({
+            day,
+            itemId: 'itemId' in link ? link.itemId : null,
+            bookingId: 'bookingId' in link ? link.bookingId : null,
+          })
+        }
         onNavigate={onNavigate}
       />
       {add.input}

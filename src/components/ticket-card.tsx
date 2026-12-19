@@ -36,7 +36,19 @@ type TicketCardProps = {
 }
 
 /** A ticket you can read at a glance on a moving bus: route, big reference, the fields that matter. */
-export function TicketCard({ type, title, from, to, venue, reference, fields, day, startAt, attachment, className }: TicketCardProps) {
+export function TicketCard({
+  type,
+  title,
+  from,
+  to,
+  venue,
+  reference,
+  fields,
+  day,
+  startAt,
+  attachment,
+  className,
+}: TicketCardProps) {
   const refId = React.useId()
   const when = [day && formatDayLabel(day), startAt && formatTimeIst(startAt)].filter(Boolean).join(' · ')
 
@@ -70,7 +82,12 @@ export function TicketCard({ type, title, from, to, venue, reference, fields, da
               {reference}
             </span>
           </div>
-          <Button size="icon" variant="ghost" aria-label="Copy booking reference" onClick={() => void copyReference(reference, refId)}>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Copy booking reference"
+            onClick={() => void copyReference(reference, refId)}
+          >
             <Copy strokeWidth={1.5} aria-hidden />
           </Button>
         </div>

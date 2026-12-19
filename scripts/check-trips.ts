@@ -74,7 +74,13 @@ const newTrip = (over: Record<string, unknown> = {}) => ({
 console.log(`Using throwaway database ${db.databaseName}`)
 try {
   await ensureIndexes(db)
-  await users.insertMany([OWNER, EDITOR, STRANGER].map((id) => ({ _id: new ObjectId(id), name: NAMES[id], email: `${NAMES[id]}@example.com` })))
+  await users.insertMany(
+    [OWNER, EDITOR, STRANGER].map((id) => ({
+      _id: new ObjectId(id),
+      name: NAMES[id],
+      email: `${NAMES[id]}@example.com`,
+    })),
+  )
 
   const input = newTrip()
   let view!: TripView
@@ -87,7 +93,10 @@ try {
     assert.equal(view.categories.length, 4)
     assert.equal(view.currency, 'INR')
     assert.match(view.inviteToken!, /^[A-Za-z0-9_-]{43}$/)
-    assert.deepEqual(view.members.map((m) => m.name), ['Asha'])
+    assert.deepEqual(
+      view.members.map((m) => m.name),
+      ['Asha'],
+    )
   })
 
   await check('AC-3 sending the same create again returns the same trip, once', async () => {
@@ -110,7 +119,16 @@ try {
   await check('AC-8 the invite preview shows public fields only; a bad link is 404', async () => {
     const r = await call(null, 'GET', `/invites/${view.inviteToken}`)
     assert.equal(r.status, 200)
-    assert.deepEqual(Object.keys(r.body).sort(), ['cover', 'coverPhoto', 'endDay', 'full', 'memberCount', 'memberTripId', 'name', 'startDay'])  // coverPhoto: spec 0008
+    assert.deepEqual(Object.keys(r.body).sort(), [
+      'cover',
+      'coverPhoto',
+      'endDay',
+      'full',
+      'memberCount',
+      'memberTripId',
+      'name',
+      'startDay',
+    ]) // coverPhoto: spec 0008
     assert.equal(r.body.memberTripId, null)
     assert.equal(r.body.memberCount, 1)
     assert.equal((await call(OWNER, 'GET', `/invites/${view.inviteToken}`)).body.memberTripId, view.id)
@@ -133,9 +151,15 @@ try {
     const big = newTrip()
     const made = (await call(OWNER, 'POST', '/trips', big)).body as TripView
     const at = new Date().toISOString()
-    const fillers = Array.from({ length: 18 }, (_, i) => ({ userId: `filler${i}`, role: 'editor' as const, joinedAt: at }))
+    const fillers = Array.from({ length: 18 }, (_, i) => ({
+      userId: `filler${i}`,
+      role: 'editor' as const,
+      joinedAt: at,
+    }))
     await trips.updateOne({ _id: made.id }, { $push: { members: { $each: fillers } } })
-    const results = await Promise.all([EDITOR, STRANGER].map((u) => call(u, 'POST', `/invites/${made.inviteToken}/join`)))
+    const results = await Promise.all(
+      [EDITOR, STRANGER].map((u) => call(u, 'POST', `/invites/${made.inviteToken}/join`)),
+    )
     assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
     assert.equal((await trips.findOne({ _id: made.id }))!.members.length, 20)
     const preview = await call(null, 'GET', `/invites/${made.inviteToken}`)
@@ -147,7 +171,10 @@ try {
     assert.ok(mine.body.some((c: { id: string }) => c.id === view.id))
     const card = mine.body.find((c: { id: string }) => c.id === view.id)
     assert.equal(card.memberCount, 2)
-    assert.deepEqual(card.members.map((m: { name: string }) => m.name), ['Asha', 'Ravi'])
+    assert.deepEqual(
+      card.members.map((m: { name: string }) => m.name),
+      ['Asha', 'Ravi'],
+    )
     assert.ok(['planning', 'live', 'completed'].includes(card.stage))
     const theirs = await call(STRANGER, 'GET', '/trips')
     assert.ok(!theirs.body.some((c: { id: string }) => c.id === view.id))
@@ -184,7 +211,11 @@ try {
     assert.deepEqual(ask.body.error.fields, { dateMode: 'required', affected: '1' })
     assert.equal((await trips.findOne({ _id: view.id }))!.startDay, '2026-12-20')
 
-    const shifted = await call(OWNER, 'PATCH', `/trips/${view.id}`, { startDay: '2026-12-22', endDay: '2026-12-27', dateMode: 'shift' })
+    const shifted = await call(OWNER, 'PATCH', `/trips/${view.id}`, {
+      startDay: '2026-12-22',
+      endDay: '2026-12-27',
+      dateMode: 'shift',
+    })
     assert.equal(shifted.status, 200)
     assert.equal((await items.findOne({ _id: item._id }))!.startDay, '2026-12-26')
 
@@ -219,7 +250,10 @@ try {
     assert.equal((await call(OWNER, 'DELETE', `/trips/${view.id}/members/${OWNER}`)).status, 409)
     const removed = await call(OWNER, 'DELETE', `/trips/${view.id}/members/${EDITOR}`)
     assert.equal(removed.status, 200)
-    assert.deepEqual(removed.body.members.map((m: { userId: string }) => m.userId), [OWNER])
+    assert.deepEqual(
+      removed.body.members.map((m: { userId: string }) => m.userId),
+      [OWNER],
+    )
     assert.equal((await call(EDITOR, 'GET', `/trips/${view.id}`)).status, 403)
     assert.equal((await call(EDITOR, 'GET', `/invites/${oldToken}`)).status, 404)
   })

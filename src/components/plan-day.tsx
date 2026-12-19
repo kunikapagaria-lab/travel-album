@@ -9,19 +9,20 @@ import {
   type DragEndEvent,
   type Modifier,
 } from '@dnd-kit/core'
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Ellipsis, GripVertical, MapPin, Pencil, Plus, Trash2, UserPlus } from 'lucide-react'
 import * as React from 'react'
 import { ContactChip } from '@/components/contact-row'
 import { TimelineRow } from '@/components/timeline-row'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { typeConfig } from '@/lib/bookings'
 import { bookingIcon } from '@/lib/icons'
 import { categoryOf, formatCost, timedRows, type BookingPlanRow } from '@/lib/plan'
@@ -78,10 +79,30 @@ const vertical: Modifier = ({ transform }) => ({ ...transform, x: 0 })
  * their handle within this day only; timed items follow their time.
  */
 export function PlanSection(props: PlanSectionProps) {
-  const { id, heading, subheading, title, note, isToday, continuing = [], timed = [], untimed, online, onAdd, onEditDay } = props
+  const {
+    id,
+    heading,
+    subheading,
+    title,
+    note,
+    isToday,
+    continuing = [],
+    timed = [],
+    untimed,
+    online,
+    onAdd,
+    onEditDay,
+  } = props
   const { continuingBookings = [], timedBookings = [], untimedBookings = [], onOpenBooking } = props
   const headingId = `${id}-heading`
-  const empty = continuing.length + timed.length + untimed.length + continuingBookings.length + timedBookings.length + untimedBookings.length === 0
+  const empty =
+    continuing.length +
+      timed.length +
+      untimed.length +
+      continuingBookings.length +
+      timedBookings.length +
+      untimedBookings.length ===
+    0
   const timedMerged = timedRows({ timed, timedBookings })
   const bookingRow = (row: BookingPlanRow) => (
     <li key={`${row.booking.id}-${row.day}`} className="group/timeline">
@@ -96,11 +117,14 @@ export function PlanSection(props: PlanSectionProps) {
   const titleOf = (itemId: string | number) => untimed.find((x) => x.id === itemId)?.title ?? 'item'
   const positionOf = (itemId: string | number) => untimed.findIndex((x) => x.id === itemId) + 1
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${titleOf(active.id)}. Position ${positionOf(active.id)} of ${untimed.length}.`,
+    onDragStart: ({ active }) =>
+      `Picked up ${titleOf(active.id)}. Position ${positionOf(active.id)} of ${untimed.length}.`,
     onDragOver: ({ active, over }) =>
       over ? `${titleOf(active.id)} moved to position ${positionOf(over.id)} of ${untimed.length}.` : undefined,
     onDragEnd: ({ active, over }) =>
-      over ? `${titleOf(active.id)} dropped at position ${positionOf(over.id)} of ${untimed.length}.` : `${titleOf(active.id)} dropped.`,
+      over
+        ? `${titleOf(active.id)} dropped at position ${positionOf(over.id)} of ${untimed.length}.`
+        : `${titleOf(active.id)} dropped.`,
     onDragCancel: ({ active }) => `Moving ${titleOf(active.id)} was cancelled.`,
   }
 
@@ -124,12 +148,24 @@ export function PlanSection(props: PlanSectionProps) {
           {title && <p className="truncate text-body-sm font-medium">{title}</p>}
         </div>
         {props.onAddContact && (
-          <Button variant="ghost" size="icon" aria-label={`Add a contact for ${heading}`} onClick={props.onAddContact} disabled={!online}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Add a contact for ${heading}`}
+            onClick={props.onAddContact}
+            disabled={!online}
+          >
             <UserPlus strokeWidth={1.5} aria-hidden />
           </Button>
         )}
         {onEditDay && (
-          <Button variant="ghost" size="icon" aria-label={`Edit the title and note for ${heading}`} onClick={onEditDay} disabled={!online}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Edit the title and note for ${heading}`}
+            onClick={onEditDay}
+            disabled={!online}
+          >
             <Pencil strokeWidth={1.5} aria-hidden />
           </Button>
         )}
@@ -160,7 +196,8 @@ export function PlanSection(props: PlanSectionProps) {
             accessibility={{
               announcements,
               screenReaderInstructions: {
-                draggable: 'To move an item, press Space or Enter. Use the up and down arrow keys to move it, Space or Enter to drop it, or Escape to cancel.',
+                draggable:
+                  'To move an item, press Space or Enter. Use the up and down arrow keys to move it, Space or Enter to drop it, or Escape to cancel.',
               },
             }}
           >
@@ -203,7 +240,10 @@ export function PlanSection(props: PlanSectionProps) {
   )
 }
 
-type RowProps = Pick<PlanSectionProps, 'categories' | 'currency' | 'online' | 'onOpenItem' | 'onDeleteItem' | 'done'> & {
+type RowProps = Pick<
+  PlanSectionProps,
+  'categories' | 'currency' | 'online' | 'onOpenItem' | 'onDeleteItem' | 'done'
+> & {
   item: ItemView
   timeLabel?: React.ReactNode
   handle?: React.ReactNode

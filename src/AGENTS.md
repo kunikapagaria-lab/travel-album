@@ -6,16 +6,16 @@ The installable phone app. File based routes, TanStack Query as the only data ca
 
 ## Key files
 
-| File | Owns |
-|---|---|
-| `src/routes/` | TanStack Router file routes. `_app` is the signed in area, `s.$slug.tsx` is the public shared page outside it, `dev.ui.tsx` is the component showcase. Files starting with `-` are helpers, not routes |
-| `src/lib/api.ts` | The typed API client (`hc<AppType>`). Only types come from the server |
-| `src/lib/query.ts` | The one `QueryClient` |
-| `src/lib/offline-queue.ts` | `defineOffline`: registers a change that may wait for a signal, replayed in order per trip |
-| `src/lib/optimistic.ts` | Shows a change on screen at once, using the server's own domain code |
-| `src/lib/device-db.ts`, `device-store.ts` | Dexie (IndexedDB) storage on the device |
-| `src/lib/*-rules.ts`, `*-parse.ts` | Plain logic with tests in `tests/` |
-| `src/components/ui/` | Radix based shadcn primitives. The rest of `src/components/` are feature pieces (`*-sheet.tsx`, `*-parts.tsx`) |
+| File                                      | Owns                                                                                                                                                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/routes/`                             | TanStack Router file routes. `_app` is the signed in area, `s.$slug.tsx` is the public shared page outside it, `dev.ui.tsx` is the component showcase. Files starting with `-` are helpers, not routes |
+| `src/lib/api.ts`                          | The typed API client (`hc<AppType>`). Only types come from the server                                                                                                                                  |
+| `src/lib/query.ts`                        | The one `QueryClient`                                                                                                                                                                                  |
+| `src/lib/offline-queue.ts`                | `defineOffline`: registers a change that may wait for a signal, replayed in order per trip                                                                                                             |
+| `src/lib/optimistic.ts`                   | Shows a change on screen at once, using the server's own domain code                                                                                                                                   |
+| `src/lib/device-db.ts`, `device-store.ts` | Dexie (IndexedDB) storage on the device                                                                                                                                                                |
+| `src/lib/*-rules.ts`, `*-parse.ts`        | Plain logic with tests in `tests/`                                                                                                                                                                     |
+| `src/components/ui/`                      | Radix based shadcn primitives. The rest of `src/components/` are feature pieces (`*-sheet.tsx`, `*-parts.tsx`)                                                                                         |
 
 ## Conventions
 

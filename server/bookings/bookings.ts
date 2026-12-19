@@ -1,7 +1,13 @@
 import { MongoServerError } from 'mongodb'
 import type { z } from 'zod'
 import { LIMITS } from '../../shared/limits.js'
-import type { AttachmentDoc, BookingDoc, BookingView, createBookingInput, patchBookingInput } from '../../shared/schema/index.js'
+import type {
+  AttachmentDoc,
+  BookingDoc,
+  BookingView,
+  createBookingInput,
+  patchBookingInput,
+} from '../../shared/schema/index.js'
 import { bookings } from '../collections.js'
 import { mongoClient } from '../db.js'
 import { applyBookingPatch, changedBookingFields, newBookingDoc, toBookingView } from '../domain/bookings.js'

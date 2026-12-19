@@ -18,7 +18,8 @@ export function setMutationErrorHandler(handler: MutationErrorHandler) {
 
 export const queryClient = new QueryClient({
   mutationCache: new MutationCache({
-    onError: (error, _variables, _context, mutation) => onMutationError?.(error, mutation as Mutation<unknown, unknown, unknown, unknown>),
+    onError: (error, _variables, _context, mutation) =>
+      onMutationError?.(error, mutation as Mutation<unknown, unknown, unknown, unknown>),
   }),
   defaultOptions: {
     queries: {

@@ -55,7 +55,8 @@ function invalid(doc: BookingDoc): never {
   const fields: Record<string, string> = {}
   for (const issue of parsed.success ? [] : parsed.error.issues) {
     const head = String(issue.path[0] ?? '_')
-    const key = head === 'details' || head === 'from' || head === 'to' ? issue.path.join('.') : (FIELD_FOR[head] ?? head)
+    const key =
+      head === 'details' || head === 'from' || head === 'to' ? issue.path.join('.') : (FIELD_FOR[head] ?? head)
     fields[key] ??= issue.message
   }
   const first = Object.values(fields)[0] ?? 'The booking is not valid'
@@ -69,7 +70,9 @@ export function checkBooking(doc: BookingDoc): BookingDoc {
 }
 
 const placeOf = (p: PlaceInput | null | undefined): BookingDoc['from'] =>
-  p ? { name: p.name, ...(p.address ? { address: p.address } : {}), ...(p.mapsUrl ? { mapsUrl: p.mapsUrl } : {}) } : null
+  p
+    ? { name: p.name, ...(p.address ? { address: p.address } : {}), ...(p.mapsUrl ? { mapsUrl: p.mapsUrl } : {}) }
+    : null
 
 const textOrNull = (s: string | null | undefined) => (s?.trim() ? s.trim() : null)
 
@@ -136,7 +139,13 @@ export function newBookingDoc(input: CreateParsed, trip: Members, userId: string
  * its India clock time: the start time moves with the start day, the end time
  * with the end day (or the start day for a one day booking).
  */
-export function applyBookingPatch(old: BookingDoc, patch: PatchParsed, trip: Members, userId: string, now: string): BookingDoc {
+export function applyBookingPatch(
+  old: BookingDoc,
+  patch: PatchParsed,
+  trip: Members,
+  userId: string,
+  now: string,
+): BookingDoc {
   const has = <K extends keyof PatchParsed>(k: K) => patch[k] !== undefined
   const next = { ...old, updatedAt: now, updatedBy: userId } as BookingDoc
 

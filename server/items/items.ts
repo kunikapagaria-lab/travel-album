@@ -31,9 +31,18 @@ const nowIso = () => new Date().toISOString()
 const gone = () => new ApiError('not_found', 'Someone deleted this item')
 
 /** The last sort key in a day (or in Not scheduled when `day` is null). */
-async function lastKeyIn(scope: ReturnType<typeof tripScope>, day: string | null, exceptId?: string): Promise<string | null> {
+async function lastKeyIn(
+  scope: ReturnType<typeof tripScope>,
+  day: string | null,
+  exceptId?: string,
+): Promise<string | null> {
   const filter = exceptId ? { startDay: day, _id: { $ne: exceptId } } : { startDay: day }
-  const last = await scope.find('items', filter).sort({ sortKey: -1 }).limit(1).project<{ sortKey: string }>({ sortKey: 1 }).next()
+  const last = await scope
+    .find('items', filter)
+    .sort({ sortKey: -1 })
+    .limit(1)
+    .project<{ sortKey: string }>({ sortKey: 1 })
+    .next()
   return last?.sortKey ?? null
 }
 
@@ -105,7 +114,12 @@ export async function patchItem(
  * Ticks or unticks an item for the group, or hands it back to the clock
  * (spec 0010, AC-9). A plain set, so repeating it is safe. 404 when gone (AC-19).
  */
-export async function setItemDone(tripId: string, itemId: string, userId: string, input: SetDoneInput): Promise<ItemView> {
+export async function setItemDone(
+  tripId: string,
+  itemId: string,
+  userId: string,
+  input: SetDoneInput,
+): Promise<ItemView> {
   const trip = await requireTripMember(userId, tripId)
   const scope = tripScope(userId, trip)
   const stamp = { doneOverride: input.doneOverride, updatedAt: nowIso(), updatedBy: userId }
@@ -136,7 +150,12 @@ export async function deleteItem(tripId: string, itemId: string, userId: string)
 }
 
 /** Puts an untimed item between its new neighbours in the same day (AC-6). */
-export async function moveItem(tripId: string, itemId: string, userId: string, input: MoveItemInput): Promise<ItemView> {
+export async function moveItem(
+  tripId: string,
+  itemId: string,
+  userId: string,
+  input: MoveItemInput,
+): Promise<ItemView> {
   const trip = await requireTripMember(userId, tripId)
   const scope = tripScope(userId, trip)
   const moved = await scope.findOne('items', { _id: itemId })
@@ -151,14 +170,23 @@ export async function moveItem(tripId: string, itemId: string, userId: string, i
   const last = await lastKeyIn(scope, moved.startDay, itemId)
   const sortKey = missing ? keyAtEnd(last) : moveKey(moved, before, after, last)
 
-  const res = await scope.updateOne('items', { _id: itemId }, { $set: { sortKey, updatedAt: nowIso(), updatedBy: userId } })
+  const res = await scope.updateOne(
+    'items',
+    { _id: itemId },
+    { $set: { sortKey, updatedAt: nowIso(), updatedBy: userId } },
+  )
   if (res.matchedCount === 0) throw gone()
   await bumpRev(trip._id)
   return toItemView({ ...moved, sortKey })
 }
 
 /** Sets or clears a day's title and note (AC-8). Both empty removes the entry. */
-export async function setDayDetails(tripId: string, day: string, userId: string, input: DayDetailsInput): Promise<TripDoc> {
+export async function setDayDetails(
+  tripId: string,
+  day: string,
+  userId: string,
+  input: DayDetailsInput,
+): Promise<TripDoc> {
   const trip = await requireTripMember(userId, tripId)
   if (day < trip.startDay || day > trip.endDay) {
     throw new ApiError('validation_error', 'That day is not in the trip')
@@ -179,16 +207,21 @@ export async function setDayDetails(tripId: string, day: string, userId: string,
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 /** Adds an item category for the whole trip (AC-9). The same id again is a no op. */
-export async function addCategory(tripId: string, userId: string, input: z.output<typeof createCategoryInput>): Promise<TripDoc> {
+export async function addCategory(
+  tripId: string,
+  userId: string,
+  input: z.output<typeof createCategoryInput>,
+): Promise<TripDoc> {
   const trip = await requireTripMember(userId, tripId)
   if (trip.categories.some((c) => c.id === input.id)) return trip
   if (trip.categories.some((c) => sameName(c.name, input.name))) {
     const msg = `There's already a ${input.name.trim()} category`
     throw new ApiError('conflict', msg, { name: msg })
   }
-  const full = () => new ApiError('conflict', `A trip can have up to ${LIMITS.categories} categories`, {
-    name: `A trip can have up to ${LIMITS.categories} categories`,
-  })
+  const full = () =>
+    new ApiError('conflict', `A trip can have up to ${LIMITS.categories} categories`, {
+      name: `A trip can have up to ${LIMITS.categories} categories`,
+    })
   if (trip.categories.length >= LIMITS.categories) throw full()
   const res = await trips.updateOne(
     // The index filter keeps the limit even when two people add at once.

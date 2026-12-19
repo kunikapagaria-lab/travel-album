@@ -33,14 +33,20 @@ const key = (tripId: string) => ['money', tripId] as const
 export const moneyQuery = (tripId: string) =>
   queryOptions({
     queryKey: key(tripId),
-    queryFn: async (): Promise<MoneyView> => (await api.trips[':id'].money.$get({ param: { id: tripId } })).json() as Promise<MoneyView>,
+    queryFn: async (): Promise<MoneyView> =>
+      (await api.trips[':id'].money.$get({ param: { id: tripId } })).json() as Promise<MoneyView>,
     retry: noRetryOnLostAccess,
   })
 
 /** 404 on a record means a companion deleted it (AC-22). */
 export const isMoneyGone = (e: unknown) => e instanceof ApiRequestError && e.status === 404
 
-function upsert<K extends 'expenses' | 'settlements'>(qc: QueryClient, tripId: string, field: K, row: MoneyView[K][number]) {
+function upsert<K extends 'expenses' | 'settlements'>(
+  qc: QueryClient,
+  tripId: string,
+  field: K,
+  row: MoneyView[K][number],
+) {
   qc.setQueryData<MoneyView>(key(tripId), (old) => {
     const base = old ?? { expenses: [], settlements: [], formerMembers: [] }
     const rows = (base[field] as { id: string }[]).filter((x) => x.id !== (row as { id: string }).id)
@@ -76,7 +82,9 @@ const UPDATE_EXPENSE = ['money', 'updateExpense'] as const
 defineOffline<UpdateExpenseVars, ExpenseView>({
   key: UPDATE_EXPENSE,
   run: async ({ tripId, expenseId, patch }) =>
-    (await api.trips[':id'].expenses[':expenseId'].$patch({ param: { id: tripId, expenseId }, json: patch })).json() as Promise<ExpenseView>,
+    (
+      await api.trips[':id'].expenses[':expenseId'].$patch({ param: { id: tripId, expenseId }, json: patch })
+    ).json() as Promise<ExpenseView>,
   apply: (qc, { tripId, expenseId, patch }) => applyUpdateExpense(qc, tripId, expenseId, patch),
   touches: ({ tripId }) => [key(tripId)],
   saved: (qc, item, { tripId }) => upsert(qc, tripId, 'expenses', item),
@@ -109,7 +117,9 @@ const CREATE_SETTLEMENT = ['money', 'createSettlement'] as const
 defineOffline<CreateSettlementInput, SettlementView>({
   key: CREATE_SETTLEMENT,
   run: async ({ tripId, ...input }) =>
-    (await api.trips[':id'].settlements.$post({ param: { id: tripId }, json: input })).json() as Promise<SettlementView>,
+    (
+      await api.trips[':id'].settlements.$post({ param: { id: tripId }, json: input })
+    ).json() as Promise<SettlementView>,
   apply: (qc, { tripId, ...input }) => applyCreateSettlement(qc, tripId, input),
   touches: ({ tripId }) => [key(tripId)],
   saved: (qc, item, { tripId }) => upsert(qc, tripId, 'settlements', item),
@@ -138,16 +148,20 @@ defineOffline<DeleteSettlementVars, void>({
   on404: 'done',
 })
 
-export const useCreateExpense = (tripId: string) => useOfflineChange<CreateExpenseInput, ExpenseView>(CREATE_EXPENSE, tripId)
-export const useUpdateExpense = (tripId: string) => useOfflineChange<UpdateExpenseVars, ExpenseView>(UPDATE_EXPENSE, tripId)
-export const useCreateSettlement = (tripId: string) => useOfflineChange<CreateSettlementInput, SettlementView>(CREATE_SETTLEMENT, tripId)
+export const useCreateExpense = (tripId: string) =>
+  useOfflineChange<CreateExpenseInput, ExpenseView>(CREATE_EXPENSE, tripId)
+export const useUpdateExpense = (tripId: string) =>
+  useOfflineChange<UpdateExpenseVars, ExpenseView>(UPDATE_EXPENSE, tripId)
+export const useCreateSettlement = (tripId: string) =>
+  useOfflineChange<CreateSettlementInput, SettlementView>(CREATE_SETTLEMENT, tripId)
 
 /** Removes it from the list at once (AC-8). */
 export function useDeleteExpense(tripId: string) {
   const change = useOfflineChange<DeleteExpenseVars, void>(DELETE_EXPENSE, tripId)
   return {
     isPending: change.isPending,
-    mutate: (expenseId: string, opts?: { onSuccess?: () => void; onError?: (e: unknown) => void }) => change.mutate({ expenseId }, opts),
+    mutate: (expenseId: string, opts?: { onSuccess?: () => void; onError?: (e: unknown) => void }) =>
+      change.mutate({ expenseId }, opts),
   }
 }
 
@@ -172,7 +186,10 @@ export function expenseUndoInput(e: ExpenseView): CreateExpenseInput {
     notes: e.notes,
     paidBy: e.paidBy,
     // An equal split goes back as equal, so it keeps its mode; the same people in the same order give the same shares.
-    split: e.splitMode === 'equal' ? { mode: 'equal', userIds: e.shares.map((s) => s.userId) } : { mode: 'exact', shares: e.shares },
+    split:
+      e.splitMode === 'equal'
+        ? { mode: 'equal', userIds: e.shares.map((s) => s.userId) }
+        : { mode: 'exact', shares: e.shares },
   }
 }
 
@@ -189,7 +206,9 @@ export const settlementUndoInput = (s: SettlementView): CreateSettlementInput =>
  * trip view on this phone is updated with the server's answer.
  */
 export async function saveBudget(qc: QueryClient, tripId: string, input: BudgetInput): Promise<Budget | null> {
-  const res = (await (await api.trips[':id'].budget.$put({ param: { id: tripId }, json: input })).json()) as { budget: Budget | null }
+  const res = (await (await api.trips[':id'].budget.$put({ param: { id: tripId }, json: input })).json()) as {
+    budget: Budget | null
+  }
   qc.setQueryData<TripView>(['trip', tripId], (old) => (old ? { ...old, budget: res.budget } : old))
   return res.budget
 }

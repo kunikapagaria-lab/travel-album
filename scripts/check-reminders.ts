@@ -84,18 +84,34 @@ const DEFAULTS = {
 }
 
 const key = (type: string, id: string, at = '2026-12-21T04:30:00.000Z') => `${type}:item:${id}:${at}`
-const readsOf = async (user: string) => ((await call(user, 'GET', '/notifications/reads')).body.reads as { dedupeKey: string }[]).map((r) => r.dedupeKey).sort()
+const readsOf = async (user: string) =>
+  ((await call(user, 'GET', '/notifications/reads')).body.reads as { dedupeKey: string }[])
+    .map((r) => r.dedupeKey)
+    .sort()
 
 console.log(`Using throwaway database ${db.databaseName}`)
 try {
   await ensureIndexes(db)
-  await users.insertMany([OWNER, EDITOR, STRANGER].map((id) => ({ _id: new ObjectId(id), name: NAMES[id], email: `${NAMES[id]}@example.com` })))
+  await users.insertMany(
+    [OWNER, EDITOR, STRANGER].map((id) => ({
+      _id: new ObjectId(id),
+      name: NAMES[id],
+      email: `${NAMES[id]}@example.com`,
+    })),
+  )
 
   const tripId = uuidv7()
   const otherId = uuidv7()
   const base = `/trips/${tripId}`
   const mk = async (id: string, name: string) => {
-    const r = await call(OWNER, 'POST', '/trips', { id, name, destinations: ['Goa'], startDay: '2026-12-20', endDay: '2026-12-24', cover: 'ocean' })
+    const r = await call(OWNER, 'POST', '/trips', {
+      id,
+      name,
+      destinations: ['Goa'],
+      startDay: '2026-12-20',
+      endDay: '2026-12-24',
+      cover: 'ocean',
+    })
     assert.equal(r.status, 201)
     return r.body.inviteToken as string
   }
@@ -112,8 +128,20 @@ try {
   })
 
   await check('AC-10 saving validates ranges, and a save is a full replace', async () => {
-    for (const bad of [{ leadMinutes: 4 }, { leadMinutes: 721 }, { flightLeadMinutes: 14 }, { flightLeadMinutes: 1441 }, { morningTime: '04:59' }, { morningTime: '11:01' }, { leadMinutes: 30.5 }]) {
-      assert.equal((await call(OWNER, 'PUT', '/reminder-settings', { ...DEFAULTS, ...bad })).status, 400, JSON.stringify(bad))
+    for (const bad of [
+      { leadMinutes: 4 },
+      { leadMinutes: 721 },
+      { flightLeadMinutes: 14 },
+      { flightLeadMinutes: 1441 },
+      { morningTime: '04:59' },
+      { morningTime: '11:01' },
+      { leadMinutes: 30.5 },
+    ]) {
+      assert.equal(
+        (await call(OWNER, 'PUT', '/reminder-settings', { ...DEFAULTS, ...bad })).status,
+        400,
+        JSON.stringify(bad),
+      )
     }
     const saved = { ...DEFAULTS, leadMinutes: 45, morningTime: '08:15', leaveBy: false }
     const r = await call(OWNER, 'PUT', '/reminder-settings', saved)
@@ -124,63 +152,113 @@ try {
     assert.deepEqual((await call(EDITOR, 'GET', '/reminder-settings')).body, DEFAULTS)
   })
 
-  await check('AC-11, AC-14 muting needs membership (404), unmuting always works, and a stale full save drops foreign ids', async () => {
-    assert.equal((await call(STRANGER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: true })).status, 404)
-    assert.equal((await call(OWNER, 'PUT', `/reminder-settings/muted/${uuidv7()}`, { muted: true })).status, 404)
-    assert.equal((await call(OWNER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: 'yes' })).status, 400)
-    const muted = await call(OWNER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: true })
-    assert.equal(muted.status, 200)
-    assert.deepEqual(muted.body.mutedTripIds, [tripId])
-    // Muting twice changes nothing; the other settings stay.
-    const again = await call(OWNER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: true })
-    assert.deepEqual(again.body.mutedTripIds, [tripId])
-    assert.equal(again.body.leadMinutes, 45)
-    // Another member is unaffected.
-    assert.deepEqual((await call(EDITOR, 'GET', '/reminder-settings')).body.mutedTripIds, [])
-    // A save whose muted list holds a trip the person is not in keeps only theirs.
-    const foreign = uuidv7()
-    const put = await call(OWNER, 'PUT', '/reminder-settings', { ...again.body, mutedTripIds: [tripId, foreign] })
-    assert.equal(put.status, 200)
-    assert.deepEqual(put.body.mutedTripIds, [tripId])
-    const unmuted = await call(OWNER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: false })
-    assert.deepEqual(unmuted.body.mutedTripIds, [])
-    // Unmuting a trip you were never in is fine.
-    assert.equal((await call(STRANGER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: false })).status, 200)
-  })
+  await check(
+    'AC-11, AC-14 muting needs membership (404), unmuting always works, and a stale full save drops foreign ids',
+    async () => {
+      assert.equal((await call(STRANGER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: true })).status, 404)
+      assert.equal((await call(OWNER, 'PUT', `/reminder-settings/muted/${uuidv7()}`, { muted: true })).status, 404)
+      assert.equal((await call(OWNER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: 'yes' })).status, 400)
+      const muted = await call(OWNER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: true })
+      assert.equal(muted.status, 200)
+      assert.deepEqual(muted.body.mutedTripIds, [tripId])
+      // Muting twice changes nothing; the other settings stay.
+      const again = await call(OWNER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: true })
+      assert.deepEqual(again.body.mutedTripIds, [tripId])
+      assert.equal(again.body.leadMinutes, 45)
+      // Another member is unaffected.
+      assert.deepEqual((await call(EDITOR, 'GET', '/reminder-settings')).body.mutedTripIds, [])
+      // A save whose muted list holds a trip the person is not in keeps only theirs.
+      const foreign = uuidv7()
+      const put = await call(OWNER, 'PUT', '/reminder-settings', { ...again.body, mutedTripIds: [tripId, foreign] })
+      assert.equal(put.status, 200)
+      assert.deepEqual(put.body.mutedTripIds, [tripId])
+      const unmuted = await call(OWNER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: false })
+      assert.deepEqual(unmuted.body.mutedTripIds, [])
+      // Unmuting a trip you were never in is fine.
+      assert.equal((await call(STRANGER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: false })).status, 200)
+    },
+  )
 
-  await check('AC-8, AC-14 reads: a post is idempotent, per trip, 404 for a non member, and only your own are listed', async () => {
-    const a = key('beforeItem', 'a')
-    const b = key('beforeItem', 'b')
-    const body = { tripId, reads: [{ type: 'beforeItem', dedupeKey: a }, { type: 'beforeItem', dedupeKey: b }] }
-    assert.equal((await call(OWNER, 'POST', '/notifications/reads', body)).status, 200)
-    // Sending it again changes nothing.
-    assert.equal((await call(OWNER, 'POST', '/notifications/reads', body)).status, 200)
-    assert.equal(await notificationReads.countDocuments({ ownerId: OWNER }), 2)
-    assert.deepEqual(await readsOf(OWNER), [a, b].sort())
-    // The same keys read by someone else are their own rows.
-    assert.equal((await call(EDITOR, 'POST', '/notifications/reads', { tripId, reads: [{ type: 'beforeItem', dedupeKey: a }] })).status, 200)
-    assert.deepEqual(await readsOf(EDITOR), [a])
-    // A non member, and a trip that does not exist, both get 404 and write nothing.
-    assert.equal((await call(STRANGER, 'POST', '/notifications/reads', body)).status, 404)
-    assert.equal((await call(OWNER, 'POST', '/notifications/reads', { ...body, tripId: uuidv7() })).status, 404)
-    assert.equal(await notificationReads.countDocuments({ ownerId: STRANGER }), 0)
-    assert.deepEqual(await readsOf(STRANGER), [])
-  })
+  await check(
+    'AC-8, AC-14 reads: a post is idempotent, per trip, 404 for a non member, and only your own are listed',
+    async () => {
+      const a = key('beforeItem', 'a')
+      const b = key('beforeItem', 'b')
+      const body = {
+        tripId,
+        reads: [
+          { type: 'beforeItem', dedupeKey: a },
+          { type: 'beforeItem', dedupeKey: b },
+        ],
+      }
+      assert.equal((await call(OWNER, 'POST', '/notifications/reads', body)).status, 200)
+      // Sending it again changes nothing.
+      assert.equal((await call(OWNER, 'POST', '/notifications/reads', body)).status, 200)
+      assert.equal(await notificationReads.countDocuments({ ownerId: OWNER }), 2)
+      assert.deepEqual(await readsOf(OWNER), [a, b].sort())
+      // The same keys read by someone else are their own rows.
+      assert.equal(
+        (await call(EDITOR, 'POST', '/notifications/reads', { tripId, reads: [{ type: 'beforeItem', dedupeKey: a }] }))
+          .status,
+        200,
+      )
+      assert.deepEqual(await readsOf(EDITOR), [a])
+      // A non member, and a trip that does not exist, both get 404 and write nothing.
+      assert.equal((await call(STRANGER, 'POST', '/notifications/reads', body)).status, 404)
+      assert.equal((await call(OWNER, 'POST', '/notifications/reads', { ...body, tripId: uuidv7() })).status, 404)
+      assert.equal(await notificationReads.countDocuments({ ownerId: STRANGER }), 0)
+      assert.deepEqual(await readsOf(STRANGER), [])
+    },
+  )
 
   await check('AC-8 bad read requests are refused', async () => {
     const ok = { type: 'beforeItem', dedupeKey: key('beforeItem', 'z') }
     assert.equal((await call(OWNER, 'POST', '/notifications/reads', { tripId, reads: [] })).status, 400)
-    assert.equal((await call(OWNER, 'POST', '/notifications/reads', { tripId, reads: [{ type: 'leaveBy', dedupeKey: ok.dedupeKey }] })).status, 400)
-    assert.equal((await call(OWNER, 'POST', '/notifications/reads', { tripId, reads: Array.from({ length: 101 }, (_, i) => ({ type: 'beforeItem', dedupeKey: key('beforeItem', String(i)) })) })).status, 400)
-    assert.equal((await call(OWNER, 'POST', '/notifications/reads', { tripId, reads: [{ type: 'beforeItem', dedupeKey: `beforeItem:${'x'.repeat(200)}` }] })).status, 400)
+    assert.equal(
+      (
+        await call(OWNER, 'POST', '/notifications/reads', {
+          tripId,
+          reads: [{ type: 'leaveBy', dedupeKey: ok.dedupeKey }],
+        })
+      ).status,
+      400,
+    )
+    assert.equal(
+      (
+        await call(OWNER, 'POST', '/notifications/reads', {
+          tripId,
+          reads: Array.from({ length: 101 }, (_, i) => ({
+            type: 'beforeItem',
+            dedupeKey: key('beforeItem', String(i)),
+          })),
+        })
+      ).status,
+      400,
+    )
+    assert.equal(
+      (
+        await call(OWNER, 'POST', '/notifications/reads', {
+          tripId,
+          reads: [{ type: 'beforeItem', dedupeKey: `beforeItem:${'x'.repeat(200)}` }],
+        })
+      ).status,
+      400,
+    )
     assert.equal((await call(OWNER, 'GET', '/notifications/reads?since=yesterday')).status, 400)
   })
 
   await check('AC-8 the list holds the last 48 hours, newest first, and since cannot reach further back', async () => {
     const old = key('beforeItem', 'old', '2026-01-01T04:30:00.000Z')
     await notificationReads.insertOne({
-      _id: uuidv7(), ownerId: OWNER, tripId, type: 'beforeItem', dedupeKey: old, data: {},
-      createdAt: '2026-01-01T04:30:00.000Z', readAt: '2026-01-01T04:30:00.000Z', expiresAt: new Date(Date.now() + 86_400_000),
+      _id: uuidv7(),
+      ownerId: OWNER,
+      tripId,
+      type: 'beforeItem',
+      dedupeKey: old,
+      data: {},
+      createdAt: '2026-01-01T04:30:00.000Z',
+      readAt: '2026-01-01T04:30:00.000Z',
+      expiresAt: new Date(Date.now() + 86_400_000),
     })
     assert.ok(!(await readsOf(OWNER)).includes(old))
     const wide = await call(OWNER, 'GET', '/notifications/reads?since=2020-01-01T00:00:00.000Z')
@@ -192,67 +270,106 @@ try {
   await check('AC-12 travel time is stored on items and bookings, validated, and clearable', async () => {
     const itemId = uuidv7()
     const bookingId = uuidv7()
-    const item = await call(EDITOR, 'POST', `${base}/items`, { id: itemId, title: 'Fort walk', startDay: '2026-12-21', startTime: '10:30', travelMinutes: 45 })
+    const item = await call(EDITOR, 'POST', `${base}/items`, {
+      id: itemId,
+      title: 'Fort walk',
+      startDay: '2026-12-21',
+      startTime: '10:30',
+      travelMinutes: 45,
+    })
     assert.equal(item.status, 201)
     assert.equal(item.body.travelMinutes, 45)
     assert.equal((await call(EDITOR, 'PATCH', `${base}/items/${itemId}`, { travelMinutes: 0 })).status, 400)
     assert.equal((await call(EDITOR, 'PATCH', `${base}/items/${itemId}`, { travelMinutes: 721 })).status, 400)
     assert.equal((await call(EDITOR, 'PATCH', `${base}/items/${itemId}`, { travelMinutes: 12.5 })).status, 400)
     assert.equal((await call(EDITOR, 'PATCH', `${base}/items/${itemId}`, { travelMinutes: 60 })).body.travelMinutes, 60)
-    assert.equal((await call(EDITOR, 'PATCH', `${base}/items/${itemId}`, { travelMinutes: null })).body.travelMinutes, null)
-    const noTravel = await call(EDITOR, 'POST', `${base}/items`, { id: uuidv7(), title: 'Lunch', startDay: '2026-12-21' })
+    assert.equal(
+      (await call(EDITOR, 'PATCH', `${base}/items/${itemId}`, { travelMinutes: null })).body.travelMinutes,
+      null,
+    )
+    const noTravel = await call(EDITOR, 'POST', `${base}/items`, {
+      id: uuidv7(),
+      title: 'Lunch',
+      startDay: '2026-12-21',
+    })
     assert.equal(noTravel.body.travelMinutes, null)
 
-    const booking = await call(EDITOR, 'POST', `${base}/bookings`, { id: bookingId, type: 'train', title: 'Train', startDay: '2026-12-21', startTime: '06:40', travelMinutes: 30 })
+    const booking = await call(EDITOR, 'POST', `${base}/bookings`, {
+      id: bookingId,
+      type: 'train',
+      title: 'Train',
+      startDay: '2026-12-21',
+      startTime: '06:40',
+      travelMinutes: 30,
+    })
     assert.equal(booking.status, 201)
     assert.equal(booking.body.travelMinutes, 30)
     assert.equal((await call(EDITOR, 'PATCH', `${base}/bookings/${bookingId}`, { travelMinutes: 721 })).status, 400)
-    assert.equal((await call(EDITOR, 'PATCH', `${base}/bookings/${bookingId}`, { travelMinutes: null })).body.travelMinutes, null)
+    assert.equal(
+      (await call(EDITOR, 'PATCH', `${base}/bookings/${bookingId}`, { travelMinutes: null })).body.travelMinutes,
+      null,
+    )
     // It shows to the whole group.
     const listed = await call(OWNER, 'GET', `${base}/items`)
     assert.equal(listed.body.find((i: { id: string }) => i.id === itemId).travelMinutes, null)
   })
 
-  await check('AC-14 leaving a trip deletes your reads for it and takes it off your muted list; others keep theirs', async () => {
-    const k = key('beforeItem', 'leave-check')
-    await call(OWNER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: true })
-    await call(EDITOR, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: true })
-    await call(EDITOR, 'POST', '/notifications/reads', { tripId, reads: [{ type: 'beforeItem', dedupeKey: k }] })
-    await call(OWNER, 'POST', '/notifications/reads', { tripId, reads: [{ type: 'beforeItem', dedupeKey: k }] })
-    assert.equal((await call(EDITOR, 'POST', `${base}/leave`)).status, 204)
-    assert.equal(await notificationReads.countDocuments({ ownerId: EDITOR, tripId }), 0)
-    assert.deepEqual((await call(EDITOR, 'GET', '/reminder-settings')).body.mutedTripIds, [])
-    assert.equal(await notificationReads.countDocuments({ ownerId: OWNER, tripId }) > 0, true)
-    assert.deepEqual((await call(OWNER, 'GET', '/reminder-settings')).body.mutedTripIds, [tripId])
-    // After leaving, a read for that trip is refused.
-    assert.equal((await call(EDITOR, 'POST', '/notifications/reads', { tripId, reads: [{ type: 'beforeItem', dedupeKey: k }] })).status, 404)
-  })
+  await check(
+    'AC-14 leaving a trip deletes your reads for it and takes it off your muted list; others keep theirs',
+    async () => {
+      const k = key('beforeItem', 'leave-check')
+      await call(OWNER, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: true })
+      await call(EDITOR, 'PUT', `/reminder-settings/muted/${tripId}`, { muted: true })
+      await call(EDITOR, 'POST', '/notifications/reads', { tripId, reads: [{ type: 'beforeItem', dedupeKey: k }] })
+      await call(OWNER, 'POST', '/notifications/reads', { tripId, reads: [{ type: 'beforeItem', dedupeKey: k }] })
+      assert.equal((await call(EDITOR, 'POST', `${base}/leave`)).status, 204)
+      assert.equal(await notificationReads.countDocuments({ ownerId: EDITOR, tripId }), 0)
+      assert.deepEqual((await call(EDITOR, 'GET', '/reminder-settings')).body.mutedTripIds, [])
+      assert.equal((await notificationReads.countDocuments({ ownerId: OWNER, tripId })) > 0, true)
+      assert.deepEqual((await call(OWNER, 'GET', '/reminder-settings')).body.mutedTripIds, [tripId])
+      // After leaving, a read for that trip is refused.
+      assert.equal(
+        (await call(EDITOR, 'POST', '/notifications/reads', { tripId, reads: [{ type: 'beforeItem', dedupeKey: k }] }))
+          .status,
+        404,
+      )
+    },
+  )
 
   await check('AC-14 being removed does the same', async () => {
     const t2 = uuidv7()
     const tok = await mk(t2, 'Removal')
     await call(EDITOR, 'POST', `/invites/${tok}/join`)
     await call(EDITOR, 'PUT', `/reminder-settings/muted/${t2}`, { muted: true })
-    await call(EDITOR, 'POST', '/notifications/reads', { tripId: t2, reads: [{ type: 'morning', dedupeKey: `morning:${t2}:2026-12-21:2026-12-21T01:30:00.000Z` }] })
+    await call(EDITOR, 'POST', '/notifications/reads', {
+      tripId: t2,
+      reads: [{ type: 'morning', dedupeKey: `morning:${t2}:2026-12-21:2026-12-21T01:30:00.000Z` }],
+    })
     assert.equal((await call(OWNER, 'DELETE', `/trips/${t2}/members/${EDITOR}`)).status, 200)
     assert.equal(await notificationReads.countDocuments({ ownerId: EDITOR, tripId: t2 }), 0)
     assert.ok(!(await call(EDITOR, 'GET', '/reminder-settings')).body.mutedTripIds.includes(t2))
   })
 
-  await check('AC-14 deleting a trip deletes everyone\'s reads for it and takes it off everyone\'s muted list', async () => {
-    const t3 = uuidv7()
-    const tok = await mk(t3, 'Doomed')
-    await call(EDITOR, 'POST', `/invites/${tok}/join`)
-    for (const who of [OWNER, EDITOR]) {
-      await call(who, 'PUT', `/reminder-settings/muted/${t3}`, { muted: true })
-      await call(who, 'POST', '/notifications/reads', { tripId: t3, reads: [{ type: 'morning', dedupeKey: `morning:${t3}:2026-12-21:2026-12-21T01:30:00.000Z` }] })
-    }
-    assert.equal(await notificationReads.countDocuments({ tripId: t3 }), 2)
-    assert.equal((await call(OWNER, 'DELETE', `/trips/${t3}`)).status, 204)
-    assert.equal(await notificationReads.countDocuments({ tripId: t3 }), 0)
-    assert.equal(await reminderSettings.countDocuments({ mutedTripIds: t3 }), 0)
-    assert.equal(await trips.countDocuments({ _id: t3 }), 0)
-  })
+  await check(
+    "AC-14 deleting a trip deletes everyone's reads for it and takes it off everyone's muted list",
+    async () => {
+      const t3 = uuidv7()
+      const tok = await mk(t3, 'Doomed')
+      await call(EDITOR, 'POST', `/invites/${tok}/join`)
+      for (const who of [OWNER, EDITOR]) {
+        await call(who, 'PUT', `/reminder-settings/muted/${t3}`, { muted: true })
+        await call(who, 'POST', '/notifications/reads', {
+          tripId: t3,
+          reads: [{ type: 'morning', dedupeKey: `morning:${t3}:2026-12-21:2026-12-21T01:30:00.000Z` }],
+        })
+      }
+      assert.equal(await notificationReads.countDocuments({ tripId: t3 }), 2)
+      assert.equal((await call(OWNER, 'DELETE', `/trips/${t3}`)).status, 204)
+      assert.equal(await notificationReads.countDocuments({ tripId: t3 }), 0)
+      assert.equal(await reminderSettings.countDocuments({ mutedTripIds: t3 }), 0)
+      assert.equal(await trips.countDocuments({ _id: t3 }), 0)
+    },
+  )
 
   await check('the indexes are in place: one row per owner and key, and a date to expire on', async () => {
     const idx = await db.collection('notifications').indexes()

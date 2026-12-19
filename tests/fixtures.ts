@@ -1,5 +1,14 @@
 import { v7 as uuidv7 } from 'uuid'
-import type { BookingDoc, ContactDoc, ItemDoc, ExpenseDoc, PackingItemDoc, SettlementDoc, TodoDoc, TripDoc } from '../shared/schema/index.js'
+import type {
+  BookingDoc,
+  ContactDoc,
+  ItemDoc,
+  ExpenseDoc,
+  PackingItemDoc,
+  SettlementDoc,
+  TodoDoc,
+  TripDoc,
+} from '../shared/schema/index.js'
 
 /** User IDs look like Better Auth's: an ObjectId as a 24 character hex string (spec 0004). */
 export const OWNER = '665f1c2a9b3e4d5f6a7b8c01'

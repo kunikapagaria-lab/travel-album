@@ -60,8 +60,21 @@ async function check(name: string, fn: () => Promise<void>) {
   console.log(`  ok  ${name}`)
 }
 
-type Expense = { id: string; title: string; amount: string; category: string; paidBy: string; splitMode: string; shares: { userId: string; amount: string }[]; createdBy: string }
-type Money = { expenses: Expense[]; settlements: { id: string; fromUserId: string; toUserId: string; amount: string; createdBy: string }[]; formerMembers: { userId: string; name: string }[] }
+type Expense = {
+  id: string
+  title: string
+  amount: string
+  category: string
+  paidBy: string
+  splitMode: string
+  shares: { userId: string; amount: string }[]
+  createdBy: string
+}
+type Money = {
+  expenses: Expense[]
+  settlements: { id: string; fromUserId: string; toUserId: string; amount: string; createdBy: string }[]
+  formerMembers: { userId: string; name: string }[]
+}
 
 const split = (userIds: string[]) => ({ mode: 'equal', userIds })
 const newExpense = (over: Record<string, unknown> = {}) => ({
@@ -77,7 +90,13 @@ const newExpense = (over: Record<string, unknown> = {}) => ({
 console.log(`Using throwaway database ${db.databaseName}`)
 try {
   await ensureIndexes(db)
-  await users.insertMany([OWNER, EDITOR, STRANGER].map((id) => ({ _id: new ObjectId(id), name: NAMES[id], email: `${NAMES[id]}@example.com` })))
+  await users.insertMany(
+    [OWNER, EDITOR, STRANGER].map((id) => ({
+      _id: new ObjectId(id),
+      name: NAMES[id],
+      email: `${NAMES[id]}@example.com`,
+    })),
+  )
   const at = '2026-11-01T00:00:00.000Z'
   const trip = makeTrip({
     members: [
@@ -92,17 +111,36 @@ try {
   const moneyFor = async (user: string) => (await call(user, 'GET', `${base}/money`)).body as Money
 
   let dinner!: Expense
-  await check('AC-3, AC-5 create: blank title is the category label, equal shares round, no tripId in the view', async () => {
-    const r = await call(OWNER, 'POST', `${base}/expenses`, newExpense({ amount: '100', split: split([OWNER, EDITOR]), title: '  ' }))
-    assert.equal(r.status, 201)
-    assert.equal(r.body.title, 'Food')
-    assert.equal(r.body.amount, '100.00')
-    assert.deepEqual(r.body.shares, [{ userId: OWNER, amount: '50.00' }, { userId: EDITOR, amount: '50.00' }])
-    assert.ok(!('tripId' in r.body))
-    dinner = r.body
-    const odd = await call(OWNER, 'POST', `${base}/expenses`, newExpense({ amount: '0.01', split: split([EDITOR, OWNER]) }))
-    assert.deepEqual(odd.body.shares, [{ userId: EDITOR, amount: '0.01' }, { userId: OWNER, amount: '0.00' }])
-  })
+  await check(
+    'AC-3, AC-5 create: blank title is the category label, equal shares round, no tripId in the view',
+    async () => {
+      const r = await call(
+        OWNER,
+        'POST',
+        `${base}/expenses`,
+        newExpense({ amount: '100', split: split([OWNER, EDITOR]), title: '  ' }),
+      )
+      assert.equal(r.status, 201)
+      assert.equal(r.body.title, 'Food')
+      assert.equal(r.body.amount, '100.00')
+      assert.deepEqual(r.body.shares, [
+        { userId: OWNER, amount: '50.00' },
+        { userId: EDITOR, amount: '50.00' },
+      ])
+      assert.ok(!('tripId' in r.body))
+      dinner = r.body
+      const odd = await call(
+        OWNER,
+        'POST',
+        `${base}/expenses`,
+        newExpense({ amount: '0.01', split: split([EDITOR, OWNER]) }),
+      )
+      assert.deepEqual(odd.body.shares, [
+        { userId: EDITOR, amount: '0.01' },
+        { userId: OWNER, amount: '0.00' },
+      ])
+    },
+  )
 
   await check('AC-23 every money write raises the trip revision', async () => {
     const before = await revNow()
@@ -119,16 +157,31 @@ try {
   })
 
   await check('AC-4, AC-19 exact shares must add up; payer and sharers must be current members', async () => {
-    const bad = { mode: 'exact', shares: [{ userId: OWNER, amount: '60' }, { userId: EDITOR, amount: '39.99' }] }
+    const bad = {
+      mode: 'exact',
+      shares: [
+        { userId: OWNER, amount: '60' },
+        { userId: EDITOR, amount: '39.99' },
+      ],
+    }
     const r = await call(OWNER, 'POST', `${base}/expenses`, newExpense({ split: bad }))
     assert.equal(r.status, 400)
     assert.match(r.body.error.message, /add up to 99.99, not 100.00/)
-    const good = { mode: 'exact', shares: [{ userId: OWNER, amount: '60' }, { userId: EDITOR, amount: '40' }] }
+    const good = {
+      mode: 'exact',
+      shares: [
+        { userId: OWNER, amount: '60' },
+        { userId: EDITOR, amount: '40' },
+      ],
+    }
     const ok = await call(OWNER, 'POST', `${base}/expenses`, newExpense({ split: good }))
     assert.equal(ok.status, 201)
     assert.equal(ok.body.splitMode, 'exact')
     assert.equal((await call(OWNER, 'POST', `${base}/expenses`, newExpense({ paidBy: STRANGER }))).status, 400)
-    assert.equal((await call(OWNER, 'POST', `${base}/expenses`, newExpense({ split: split([OWNER, STRANGER]) }))).status, 400)
+    assert.equal(
+      (await call(OWNER, 'POST', `${base}/expenses`, newExpense({ split: split([OWNER, STRANGER]) }))).status,
+      400,
+    )
   })
 
   await check('Create is idempotent by id; the same id in another trip is 409', async () => {
@@ -143,7 +196,10 @@ try {
   await check('AC-7, AC-18 only whoever logged it or the owner may change or delete an expense', async () => {
     const mine = await call(EDITOR, 'POST', `${base}/expenses`, newExpense({ paidBy: EDITOR, amount: '12' }))
     // The owner did not log it, but may change it.
-    assert.equal((await call(OWNER, 'PATCH', `${base}/expenses/${mine.body.id}`, { title: 'Fixed by owner' })).status, 200)
+    assert.equal(
+      (await call(OWNER, 'PATCH', `${base}/expenses/${mine.body.id}`, { title: 'Fixed by owner' })).status,
+      200,
+    )
     // The editor did not log the dinner, so no.
     const denied = await call(EDITOR, 'PATCH', `${base}/expenses/${dinner.id}`, { title: 'Mine now' })
     assert.equal(denied.status, 403)
@@ -157,14 +213,30 @@ try {
   await check('AC-7, AC-24 a patch changes only the fields sent; a new amount reshares an equal split', async () => {
     const r = await call(OWNER, 'PATCH', `${base}/expenses/${dinner.id}`, { amount: '101' })
     assert.equal(r.status, 200)
-    assert.deepEqual(r.body.shares.map((s: { amount: string }) => s.amount), ['50.50', '50.50'])
+    assert.deepEqual(
+      r.body.shares.map((s: { amount: string }) => s.amount),
+      ['50.50', '50.50'],
+    )
     assert.equal(r.body.title, 'Food')
     const row = await expenses.findOne({ _id: dinner.id })
     assert.deepEqual([row?.amount, row?.category, row?.createdBy], ['101.00', 'food', OWNER])
     assert.equal((await call(OWNER, 'PATCH', `${base}/expenses/${dinner.id}`, {})).status, 400)
     assert.equal((await call(OWNER, 'PATCH', `${base}/expenses/${uuidv7()}`, { title: 'x' })).status, 404)
     // An exact split with a new amount needs new shares.
-    const exact = await call(OWNER, 'POST', `${base}/expenses`, newExpense({ split: { mode: 'exact', shares: [{ userId: OWNER, amount: '70' }, { userId: EDITOR, amount: '30' }] } }))
+    const exact = await call(
+      OWNER,
+      'POST',
+      `${base}/expenses`,
+      newExpense({
+        split: {
+          mode: 'exact',
+          shares: [
+            { userId: OWNER, amount: '70' },
+            { userId: EDITOR, amount: '30' },
+          ],
+        },
+      }),
+    )
     assert.equal((await call(OWNER, 'PATCH', `${base}/expenses/${exact.body.id}`, { amount: '120' })).status, 400)
   })
 
@@ -193,44 +265,72 @@ try {
     const pays = suggestedPayments(nets)
     assert.ok(pays.length <= 1)
     for (const p of pays) {
-      assert.equal((await call(p.from === OWNER ? OWNER : EDITOR, 'POST', `${base}/settlements`, { id: uuidv7(), fromUserId: p.from, toUserId: p.to, amount: p.amount })).status, 201)
+      assert.equal(
+        (
+          await call(p.from === OWNER ? OWNER : EDITOR, 'POST', `${base}/settlements`, {
+            id: uuidv7(),
+            fromUserId: p.from,
+            toUserId: p.to,
+            amount: p.amount,
+          })
+        ).status,
+        201,
+      )
     }
     const after = await moneyFor(OWNER)
     assert.deepEqual(suggestedPayments(balances(after.expenses, after.settlements)), [])
   })
 
   let paid!: { id: string }
-  await check('AC-14, AC-15, AC-19 payments: payer, receiver or owner records; different people; known people; delete rights', async () => {
-    const mk = (over: Record<string, unknown> = {}) => ({ id: uuidv7(), fromUserId: EDITOR, toUserId: OWNER, amount: '5', ...over })
-    const ok = await call(EDITOR, 'POST', `${base}/settlements`, mk())
-    assert.equal(ok.status, 201)
-    paid = ok.body
-    assert.equal((await call(EDITOR, 'POST', `${base}/settlements`, { ...mk(), id: paid.id })).status, 200)
-    assert.equal((await call(OWNER, 'POST', `${base}/settlements`, mk({ toUserId: EDITOR, fromUserId: EDITOR }))).status, 400)
-    assert.equal((await call(OWNER, 'POST', `${base}/settlements`, mk({ fromUserId: STRANGER }))).status, 400)
-    assert.equal((await call(OWNER, 'POST', `${base}/settlements`, mk({ amount: '0' }))).status, 400)
-    // The owner may record between two others; here the owner is the receiver, so use a former member below.
-    assert.equal((await call(OWNER, 'DELETE', `${base}/settlements/${paid.id}`)).status, 204)
-    assert.equal((await call(OWNER, 'DELETE', `${base}/settlements/${paid.id}`)).status, 404)
-  })
+  await check(
+    'AC-14, AC-15, AC-19 payments: payer, receiver or owner records; different people; known people; delete rights',
+    async () => {
+      const mk = (over: Record<string, unknown> = {}) => ({
+        id: uuidv7(),
+        fromUserId: EDITOR,
+        toUserId: OWNER,
+        amount: '5',
+        ...over,
+      })
+      const ok = await call(EDITOR, 'POST', `${base}/settlements`, mk())
+      assert.equal(ok.status, 201)
+      paid = ok.body
+      assert.equal((await call(EDITOR, 'POST', `${base}/settlements`, { ...mk(), id: paid.id })).status, 200)
+      assert.equal(
+        (await call(OWNER, 'POST', `${base}/settlements`, mk({ toUserId: EDITOR, fromUserId: EDITOR }))).status,
+        400,
+      )
+      assert.equal((await call(OWNER, 'POST', `${base}/settlements`, mk({ fromUserId: STRANGER }))).status, 400)
+      assert.equal((await call(OWNER, 'POST', `${base}/settlements`, mk({ amount: '0' }))).status, 400)
+      // The owner may record between two others; here the owner is the receiver, so use a former member below.
+      assert.equal((await call(OWNER, 'DELETE', `${base}/settlements/${paid.id}`)).status, 204)
+      assert.equal((await call(OWNER, 'DELETE', `${base}/settlements/${paid.id}`)).status, 404)
+    },
+  )
 
-  await check('AC-10 only the owner sets the budget; a missing amount clears it; it comes back on the trip view and sync', async () => {
-    assert.equal((await call(EDITOR, 'PUT', `${base}/budget`, { total: '5000' })).status, 403)
-    const r = await call(OWNER, 'PUT', `${base}/budget`, { total: '5000', byCategory: { food: '800.5', stay: '2000' } })
-    assert.equal(r.status, 200)
-    assert.deepEqual(r.body.budget, { total: '5000.00', byCategory: { food: '800.50', stay: '2000.00' } })
-    const view = (await call(EDITOR, 'GET', base)).body
-    assert.equal(view.budget.total, '5000.00')
-    const synced = (await syncTrips(EDITOR, { have: {} })).changed.find((t) => t.trip.id === trip._id)!
-    assert.equal(synced.trip.budget?.byCategory.food, '800.50')
-    assert.ok(synced.money.expenses.length > 0)
-    assert.equal((await call(OWNER, 'PUT', `${base}/budget`, { total: '0' })).status, 400)
-    const cleared = await call(OWNER, 'PUT', `${base}/budget`, { byCategory: { food: '900' } })
-    assert.deepEqual(cleared.body.budget, { byCategory: { food: '900.00' } })
-    const none = await call(OWNER, 'PUT', `${base}/budget`, {})
-    assert.equal(none.body.budget, null)
-    assert.equal((await call(OWNER, 'GET', base)).body.budget, null)
-  })
+  await check(
+    'AC-10 only the owner sets the budget; a missing amount clears it; it comes back on the trip view and sync',
+    async () => {
+      assert.equal((await call(EDITOR, 'PUT', `${base}/budget`, { total: '5000' })).status, 403)
+      const r = await call(OWNER, 'PUT', `${base}/budget`, {
+        total: '5000',
+        byCategory: { food: '800.5', stay: '2000' },
+      })
+      assert.equal(r.status, 200)
+      assert.deepEqual(r.body.budget, { total: '5000.00', byCategory: { food: '800.50', stay: '2000.00' } })
+      const view = (await call(EDITOR, 'GET', base)).body
+      assert.equal(view.budget.total, '5000.00')
+      const synced = (await syncTrips(EDITOR, { have: {} })).changed.find((t) => t.trip.id === trip._id)!
+      assert.equal(synced.trip.budget?.byCategory.food, '800.50')
+      assert.ok(synced.money.expenses.length > 0)
+      assert.equal((await call(OWNER, 'PUT', `${base}/budget`, { total: '0' })).status, 400)
+      const cleared = await call(OWNER, 'PUT', `${base}/budget`, { byCategory: { food: '900' } })
+      assert.deepEqual(cleared.body.budget, { byCategory: { food: '900.00' } })
+      const none = await call(OWNER, 'PUT', `${base}/budget`, {})
+      assert.equal(none.body.budget, null)
+      assert.equal((await call(OWNER, 'GET', base)).body.budget, null)
+    },
+  )
 
   await check('AC-21 the currency is locked once a budget, an expense or a payment exists', async () => {
     const locked = await call(OWNER, 'PATCH', base, { currency: 'USD' })
@@ -246,25 +346,38 @@ try {
     await trips.deleteOne({ _id: clean._id })
   })
 
-  await check('AC-16, AC-20 leaving keeps expenses and payments, and the owner can record for the person who left', async () => {
-    const ravi = await call(EDITOR, 'POST', `${base}/expenses`, newExpense({ paidBy: EDITOR, amount: '30', title: 'Ravi paid' }))
-    const count = await expenses.countDocuments({ tripId: trip._id })
-    const settledCount = await settlements.countDocuments({ tripId: trip._id })
-    assert.equal((await call(EDITOR, 'POST', `${base}/leave`)).status, 204)
-    assert.equal(await expenses.countDocuments({ tripId: trip._id }), count)
-    assert.equal(await settlements.countDocuments({ tripId: trip._id }), settledCount)
-    const m = await moneyFor(OWNER)
-    assert.deepEqual(m.formerMembers, [{ userId: EDITOR, name: 'Ravi' }])
-    assert.ok(m.expenses.some((x) => x.id === ravi.body.id && x.paidBy === EDITOR))
-    // The person who left cannot reach the trip, but the owner records a payment for them.
-    assert.equal((await call(EDITOR, 'GET', `${base}/money`)).status, 403)
-    const rec = await call(OWNER, 'POST', `${base}/settlements`, { id: uuidv7(), fromUserId: OWNER, toUserId: EDITOR, amount: '1' })
-    assert.equal(rec.status, 201)
-    // A new expense cannot name them any more, but an edit to an old one can keep them.
-    assert.equal((await call(OWNER, 'POST', `${base}/expenses`, newExpense({ paidBy: EDITOR }))).status, 400)
-    assert.equal((await call(OWNER, 'PATCH', `${base}/expenses/${ravi.body.id}`, { notes: 'kept' })).status, 200)
-    assert.equal((await call(OWNER, 'PATCH', `${base}/expenses/${ravi.body.id}`, { paidBy: STRANGER })).status, 400)
-  })
+  await check(
+    'AC-16, AC-20 leaving keeps expenses and payments, and the owner can record for the person who left',
+    async () => {
+      const ravi = await call(
+        EDITOR,
+        'POST',
+        `${base}/expenses`,
+        newExpense({ paidBy: EDITOR, amount: '30', title: 'Ravi paid' }),
+      )
+      const count = await expenses.countDocuments({ tripId: trip._id })
+      const settledCount = await settlements.countDocuments({ tripId: trip._id })
+      assert.equal((await call(EDITOR, 'POST', `${base}/leave`)).status, 204)
+      assert.equal(await expenses.countDocuments({ tripId: trip._id }), count)
+      assert.equal(await settlements.countDocuments({ tripId: trip._id }), settledCount)
+      const m = await moneyFor(OWNER)
+      assert.deepEqual(m.formerMembers, [{ userId: EDITOR, name: 'Ravi' }])
+      assert.ok(m.expenses.some((x) => x.id === ravi.body.id && x.paidBy === EDITOR))
+      // The person who left cannot reach the trip, but the owner records a payment for them.
+      assert.equal((await call(EDITOR, 'GET', `${base}/money`)).status, 403)
+      const rec = await call(OWNER, 'POST', `${base}/settlements`, {
+        id: uuidv7(),
+        fromUserId: OWNER,
+        toUserId: EDITOR,
+        amount: '1',
+      })
+      assert.equal(rec.status, 201)
+      // A new expense cannot name them any more, but an edit to an old one can keep them.
+      assert.equal((await call(OWNER, 'POST', `${base}/expenses`, newExpense({ paidBy: EDITOR }))).status, 400)
+      assert.equal((await call(OWNER, 'PATCH', `${base}/expenses/${ravi.body.id}`, { notes: 'kept' })).status, 200)
+      assert.equal((await call(OWNER, 'PATCH', `${base}/expenses/${ravi.body.id}`, { paidBy: STRANGER })).status, 400)
+    },
+  )
 
   await check('AC-17 the 1001st expense and the 501st payment are refused', async () => {
     const have = await expenses.countDocuments({ tripId: trip._id })
@@ -274,7 +387,12 @@ try {
     assert.equal(r.body.error.message, `This trip already has ${LIMITS.expenses} expenses`)
     const haveS = await settlements.countDocuments({ tripId: trip._id })
     await settlements.insertMany(Array.from({ length: LIMITS.settlements - haveS }, () => makeSettlement(trip)))
-    const s = await call(OWNER, 'POST', `${base}/settlements`, { id: uuidv7(), fromUserId: OWNER, toUserId: EDITOR, amount: '1' })
+    const s = await call(OWNER, 'POST', `${base}/settlements`, {
+      id: uuidv7(),
+      fromUserId: OWNER,
+      toUserId: EDITOR,
+      amount: '1',
+    })
     assert.equal(s.status, 409)
     assert.equal(s.body.error.message, `This trip already has ${LIMITS.settlements} payments recorded`)
   })

@@ -78,7 +78,8 @@ export function createR2Storage(source: Record<string, string | undefined> = pro
         const res = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }))
         return { size: res.ContentLength ?? 0, contentType: res.ContentType ?? null }
       } catch (e) {
-        if (e instanceof NotFound || (e instanceof S3ServiceException && e.$metadata.httpStatusCode === 404)) return null
+        if (e instanceof NotFound || (e instanceof S3ServiceException && e.$metadata.httpStatusCode === 404))
+          return null
         throw e
       }
     },
@@ -86,7 +87,9 @@ export function createR2Storage(source: Record<string, string | undefined> = pro
     async deletePrefix(prefix) {
       let token: string | undefined
       do {
-        const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }))
+        const page = await client.send(
+          new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }),
+        )
         const keys = (page.Contents ?? []).map((o) => o.Key).filter((k): k is string => !!k)
         if (keys.length) await deleteKeys(keys)
         token = page.IsTruncated ? page.NextContinuationToken : undefined

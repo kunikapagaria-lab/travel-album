@@ -46,7 +46,11 @@ export function modifiedDay(ms: number): string | null {
 }
 
 /** Where a photo files: the day you added it from, else the date taken, else the file's date, else nowhere (AC-9). */
-export function choosePhotoDay(input: { contextDay: string | null; takenAt: string | null; fileModified: number }): string | null {
+export function choosePhotoDay(input: {
+  contextDay: string | null
+  takenAt: string | null
+  fileModified: number
+}): string | null {
   return input.contextDay ?? input.takenAt?.slice(0, 10) ?? modifiedDay(input.fileModified)
 }
 
@@ -252,4 +256,8 @@ export function summaryText(r: BatchResult): string {
 
 /** True when the summary needs to stay on screen rather than pass as a toast. */
 export const needsDetails = (r: BatchResult) =>
-  r.duplicates > 0 || r.unreadable.length > 0 || r.stoppedFull || r.stoppedQuota === true || (r.stoppedByUser && r.notAdded > 0)
+  r.duplicates > 0 ||
+  r.unreadable.length > 0 ||
+  r.stoppedFull ||
+  r.stoppedQuota === true ||
+  (r.stoppedByUser && r.notAdded > 0)

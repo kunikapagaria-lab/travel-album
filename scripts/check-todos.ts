@@ -60,13 +60,32 @@ async function check(name: string, fn: () => Promise<void>) {
   console.log(`  ok  ${name}`)
 }
 
-type Task = { id: string; list: 'shared' | 'mine'; text: string; assigneeId: string | null; done: boolean; doneBy: string | null; sortKey: string }
-const newTask = (over: Record<string, unknown> = {}) => ({ id: uuidv7(), list: 'shared', text: 'Book the cab', ...over })
+type Task = {
+  id: string
+  list: 'shared' | 'mine'
+  text: string
+  assigneeId: string | null
+  done: boolean
+  doneBy: string | null
+  sortKey: string
+}
+const newTask = (over: Record<string, unknown> = {}) => ({
+  id: uuidv7(),
+  list: 'shared',
+  text: 'Book the cab',
+  ...over,
+})
 
 console.log(`Using throwaway database ${db.databaseName}`)
 try {
   await ensureIndexes(db)
-  await users.insertMany([OWNER, EDITOR, STRANGER].map((id) => ({ _id: new ObjectId(id), name: NAMES[id], email: `${NAMES[id]}@example.com` })))
+  await users.insertMany(
+    [OWNER, EDITOR, STRANGER].map((id) => ({
+      _id: new ObjectId(id),
+      name: NAMES[id],
+      email: `${NAMES[id]}@example.com`,
+    })),
+  )
   const at = '2026-11-01T00:00:00.000Z'
   const trip = makeTrip({
     members: [
@@ -125,18 +144,21 @@ try {
     assert.equal(cleared.body.assigneeId, null)
   })
 
-  await check('AC-3, AC-19 ticking records who ticked; the later person wins; unticking clears; fields merge', async () => {
-    const a = await call(OWNER, 'PATCH', `${base}/${cab.id}`, { done: true })
-    assert.deepEqual([a.body.done, a.body.doneBy], [true, OWNER])
-    const b = await call(EDITOR, 'PATCH', `${base}/${cab.id}`, { done: true })
-    assert.equal(b.body.doneBy, EDITOR)
-    await call(OWNER, 'PATCH', `${base}/${cab.id}`, { text: 'Book the big cab' })
-    await call(EDITOR, 'PATCH', `${base}/${cab.id}`, { assigneeId: OWNER })
-    const row = await todos.findOne({ _id: cab.id })
-    assert.deepEqual([row?.text, row?.assigneeId, row?.done], ['Book the big cab', OWNER, true])
-    const c = await call(OWNER, 'PATCH', `${base}/${cab.id}`, { done: false })
-    assert.deepEqual([c.body.done, c.body.doneBy], [false, null])
-  })
+  await check(
+    'AC-3, AC-19 ticking records who ticked; the later person wins; unticking clears; fields merge',
+    async () => {
+      const a = await call(OWNER, 'PATCH', `${base}/${cab.id}`, { done: true })
+      assert.deepEqual([a.body.done, a.body.doneBy], [true, OWNER])
+      const b = await call(EDITOR, 'PATCH', `${base}/${cab.id}`, { done: true })
+      assert.equal(b.body.doneBy, EDITOR)
+      await call(OWNER, 'PATCH', `${base}/${cab.id}`, { text: 'Book the big cab' })
+      await call(EDITOR, 'PATCH', `${base}/${cab.id}`, { assigneeId: OWNER })
+      const row = await todos.findOne({ _id: cab.id })
+      assert.deepEqual([row?.text, row?.assigneeId, row?.done], ['Book the big cab', OWNER, true])
+      const c = await call(OWNER, 'PATCH', `${base}/${cab.id}`, { done: false })
+      assert.deepEqual([c.body.done, c.body.doneBy], [false, null])
+    },
+  )
 
   await check('A patch to a deleted task is 404, and an empty patch is 400', async () => {
     assert.equal((await call(OWNER, 'PATCH', `${base}/${uuidv7()}`, { text: 'x' })).status, 404)
@@ -170,7 +192,10 @@ try {
   await check('AC-14 a stranger gets 403; an id from another trip is 404; no trip answers 404', async () => {
     assert.equal((await call(STRANGER, 'GET', base)).status, 403)
     assert.equal((await call(STRANGER, 'POST', base, newTask())).status, 403)
-    assert.equal((await call(STRANGER, 'POST', `${base}/bulk`, { list: 'shared', items: [{ id: uuidv7(), text: 'x' }] })).status, 403)
+    assert.equal(
+      (await call(STRANGER, 'POST', `${base}/bulk`, { list: 'shared', items: [{ id: uuidv7(), text: 'x' }] })).status,
+      403,
+    )
     assert.equal((await call(STRANGER, 'POST', `${base}/reopen`, { list: 'shared' })).status, 403)
     assert.equal((await call(null, 'GET', base)).status, 401)
     const theirs = makeTodo(other)
@@ -186,7 +211,10 @@ try {
     const items = ['Insurance', 'Visa', 'Cab'].map((text) => ({ id: uuidv7(), text }))
     const r = await call(OWNER, 'POST', `${base}/bulk`, { list: 'shared', items })
     assert.equal(r.status, 201)
-    assert.deepEqual((r.body as Task[]).map((x) => x.text), ['Insurance', 'Visa', 'Cab'])
+    assert.deepEqual(
+      (r.body as Task[]).map((x) => x.text),
+      ['Insurance', 'Visa', 'Cab'],
+    )
     const keys = (r.body as Task[]).map((x) => x.sortKey)
     assert.deepEqual([...keys].sort(), keys)
     const before = await todos.countDocuments({ tripId: trip._id })
@@ -212,7 +240,9 @@ try {
     assert.ok((await todos.findOne({ text: 'Editor done' }))?.done)
     const all = await call(EDITOR, 'POST', `${base}/reopen`, { list: 'shared' })
     assert.ok(all.body.changed >= 1)
-    assert.ok(((await call(OWNER, 'GET', base)).body as Task[]).filter((x) => x.list === 'shared').every((x) => !x.done))
+    assert.ok(
+      ((await call(OWNER, 'GET', base)).body as Task[]).filter((x) => x.list === 'shared').every((x) => !x.done),
+    )
     const none = await call(EDITOR, 'POST', `${base}/reopen`, { list: 'shared' })
     assert.equal(none.body.changed, 0)
   })
@@ -248,13 +278,21 @@ try {
     const mine = await call(OWNER, 'POST', base, newTask({ list: 'mine', text: 'Still room on mine' }))
     assert.equal(mine.status, 201)
     const haveMine = await todos.countDocuments({ tripId: trip._id, ownerId: OWNER })
-    await todos.insertMany(keysAtEnd(null, LIMITS.todos - 5 - haveMine).map((sortKey) => makeTodo(trip, { ownerId: OWNER, sortKey })))
+    await todos.insertMany(
+      keysAtEnd(null, LIMITS.todos - 5 - haveMine).map((sortKey) => makeTodo(trip, { ownerId: OWNER, sortKey })),
+    )
     const room = 5
-    const tooMany = await call(OWNER, 'POST', `${base}/bulk`, { list: 'mine', items: Array.from({ length: 6 }, () => ({ id: uuidv7(), text: 'x' })) })
+    const tooMany = await call(OWNER, 'POST', `${base}/bulk`, {
+      list: 'mine',
+      items: Array.from({ length: 6 }, () => ({ id: uuidv7(), text: 'x' })),
+    })
     assert.equal(tooMany.status, 409)
     assert.equal(tooMany.body.error.message, `You can add ${room} more tasks to this list; your paste has 6`)
     assert.equal(await todos.countDocuments({ tripId: trip._id, ownerId: OWNER }), LIMITS.todos - room)
-    const fits = await call(OWNER, 'POST', `${base}/bulk`, { list: 'mine', items: Array.from({ length: 5 }, () => ({ id: uuidv7(), text: 'x' })) })
+    const fits = await call(OWNER, 'POST', `${base}/bulk`, {
+      list: 'mine',
+      items: Array.from({ length: 5 }, () => ({ id: uuidv7(), text: 'x' })),
+    })
     assert.equal(fits.status, 201)
   })
 

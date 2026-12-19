@@ -20,7 +20,15 @@ export function useTripView(tripId: string): TripView {
 }
 
 /** The invite sheet wired to this trip's reset link mutation. */
-export function TripInviteSheet({ trip, open, onOpenChange }: { trip: TripView; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function TripInviteSheet({
+  trip,
+  open,
+  onOpenChange,
+}: {
+  trip: TripView
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const reset = useResetInvite(trip.id)
   return (
     <InviteSheet
@@ -34,7 +42,13 @@ export function TripInviteSheet({ trip, open, onOpenChange }: { trip: TripView; 
   )
 }
 
-export function MemberAvatar({ member, className }: { member: Pick<MemberView, 'name' | 'image'>; className?: string }) {
+export function MemberAvatar({
+  member,
+  className,
+}: {
+  member: Pick<MemberView, 'name' | 'image'>
+  className?: string
+}) {
   return (
     <Avatar aria-hidden className={cn('size-10', className)}>
       {member.image && <AvatarImage src={member.image} alt="" />}

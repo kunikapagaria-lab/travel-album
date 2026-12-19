@@ -1,5 +1,12 @@
 import { tripPrefix } from '../../shared/schema/index.js'
-import { bookings, collection, notificationReads, reminderSettings, trips, tripScopedCollections } from '../collections.js'
+import {
+  bookings,
+  collection,
+  notificationReads,
+  reminderSettings,
+  trips,
+  tripScopedCollections,
+} from '../collections.js'
 import { mongoClient } from '../db.js'
 import { removeLeaverPacking } from '../packing/packing.js'
 import { removeLeaverTodos } from '../todos/todos.js'

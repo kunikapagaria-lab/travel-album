@@ -7,7 +7,14 @@ import { ResponsiveSheet } from '@/components/responsive-sheet'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/sonner'
 import { useTripCover } from '@/lib/cover-image'
-import { DEVICE_SAVE_FAILED, DeviceStorageError, removeDeviceCover, saveDeviceCover, useDeviceCoverUrl, useUserId } from '@/lib/device-db'
+import {
+  DEVICE_SAVE_FAILED,
+  DeviceStorageError,
+  removeDeviceCover,
+  saveDeviceCover,
+  useDeviceCoverUrl,
+  useUserId,
+} from '@/lib/device-db'
 import { useOnline } from '@/lib/hooks'
 import { usePhotoStack } from '@/lib/place-photos'
 import { usePhotoPicker } from '@/lib/photo-picker'
@@ -19,7 +26,15 @@ import type { TripView } from '../../shared/schema/trip-api'
  * for the whole group from the trip's places, or remove it to go back to the
  * gradient. Any member may change it.
  */
-export function CoverSheet({ trip, open, onOpenChange }: { trip: TripView; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function CoverSheet({
+  trip,
+  open,
+  onOpenChange,
+}: {
+  trip: TripView
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const [view, setView] = React.useState<'menu' | 'stack'>('menu')
   const change = (next: boolean) => {
     // Always open on the menu next time.
@@ -115,7 +130,12 @@ function CoverMenu({ trip, onChoose, onDone }: { trip: TripView; onChoose: () =>
         )}
         {trip.coverPhoto && (
           <ListRow asChild icon={ImageMinus} title="Remove place photo" meta="Back to the colour cover, for everyone">
-            <button type="button" disabled={!online || update.isPending} onClick={() => void removePlacePhoto()} className="disabled:opacity-50" />
+            <button
+              type="button"
+              disabled={!online || update.isPending}
+              onClick={() => void removePlacePhoto()}
+              className="disabled:opacity-50"
+            />
           </ListRow>
         )}
       </ListGroup>

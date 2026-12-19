@@ -16,7 +16,8 @@ export * from '@/lib/contact-rules'
 export const contactsQuery = (tripId: string) =>
   queryOptions({
     queryKey: ['contacts', tripId],
-    queryFn: async (): Promise<ContactView[]> => (await api.trips[':id'].contacts.$get({ param: { id: tripId } })).json(),
+    queryFn: async (): Promise<ContactView[]> =>
+      (await api.trips[':id'].contacts.$get({ param: { id: tripId } })).json(),
     retry: noRetryOnLostAccess,
   })
 
@@ -91,7 +92,8 @@ defineOffline<DeleteVars, void>({
       if (!isContactGone(e)) throw e
     }
   },
-  apply: (qc, { tripId, contactId }) => qc.setQueryData<ContactView[]>(key(tripId), (old) => old?.filter((x) => x.id !== contactId)),
+  apply: (qc, { tripId, contactId }) =>
+    qc.setQueryData<ContactView[]>(key(tripId), (old) => old?.filter((x) => x.id !== contactId)),
   touches: ({ tripId }) => [key(tripId)],
   describe: (qc, v) => named(contactName(qc, v.tripId, v.contactId), 'Delete'),
   recordId: (v) => v.contactId,
@@ -107,7 +109,8 @@ export function useDeleteContact(tripId: string) {
   return {
     isPending: change.isPending,
     mutateAsync: (contactId: string) => change.mutateAsync({ contactId }),
-    mutate: (contactId: string, opts?: { onSuccess?: () => void; onError?: (e: unknown) => void }) => change.mutate({ contactId }, opts),
+    mutate: (contactId: string, opts?: { onSuccess?: () => void; onError?: (e: unknown) => void }) =>
+      change.mutate({ contactId }, opts),
   }
 }
 
@@ -119,7 +122,12 @@ export function undoInput(c: ContactView): CreateContactInput {
 
 /** The browser's Contact Picker (Chrome on Android), when present (AC-7). */
 export function hasContactPicker(): boolean {
-  return typeof navigator !== 'undefined' && 'contacts' in navigator && typeof window !== 'undefined' && 'ContactsManager' in window
+  return (
+    typeof navigator !== 'undefined' &&
+    'contacts' in navigator &&
+    typeof window !== 'undefined' &&
+    'ContactsManager' in window
+  )
 }
 
 interface PickedContact {
@@ -129,7 +137,11 @@ interface PickedContact {
 
 /** Lets the person choose one contact from their phone; returns its first name and number, or null if they cancel. */
 export async function pickPhoneContact(): Promise<{ name: string; tel: string } | null> {
-  const picker = (navigator as Navigator & { contacts?: { select: (props: string[], opts: { multiple: boolean }) => Promise<PickedContact[]> } }).contacts
+  const picker = (
+    navigator as Navigator & {
+      contacts?: { select: (props: string[], opts: { multiple: boolean }) => Promise<PickedContact[]> }
+    }
+  ).contacts
   if (!picker) return null
   try {
     const [picked] = await picker.select(['name', 'tel'], { multiple: false })

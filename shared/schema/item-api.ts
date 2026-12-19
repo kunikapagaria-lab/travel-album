@@ -64,8 +64,10 @@ function checkDays(
     ctx.addIssue({ code: 'custom', path: ['endTime'], message: 'Add a start time first' })
   }
   if (i.startDay === null || i.startDay === undefined) {
-    if (i.startDay === null && i.endDay) ctx.addIssue({ code: 'custom', path: ['endDay'], message: 'Pick a first day before a last day' })
-    if (i.startDay === null && i.startTime) ctx.addIssue({ code: 'custom', path: ['startTime'], message: 'Pick a day before a time' })
+    if (i.startDay === null && i.endDay)
+      ctx.addIssue({ code: 'custom', path: ['endDay'], message: 'Pick a first day before a last day' })
+    if (i.startDay === null && i.startTime)
+      ctx.addIssue({ code: 'custom', path: ['startTime'], message: 'Pick a day before a time' })
     return
   }
   if (i.endDay && i.endDay <= i.startDay) {
@@ -125,7 +127,12 @@ export const createCategoryInput = z.object({
 export type CreateCategoryInput = z.infer<typeof createCategoryInput>
 
 /** An item as the group sees it: every field is group level, plus its India start and end times for the form. */
-export type ItemView = Omit<ItemDoc, '_id' | 'tripId'> & { id: string; tripId: string; startTime: string | null; endTime: string | null }
+export type ItemView = Omit<ItemDoc, '_id' | 'tripId'> & {
+  id: string
+  tripId: string
+  startTime: string | null
+  endTime: string | null
+}
 
 /** Tick or untick an item for the group; null hands it back to the clock (spec 0010, AC-9). */
 export const setDoneInput = z.object({ doneOverride: z.enum(['done', 'not_done']).nullable() })

@@ -9,6 +9,9 @@ const SEARCH = 'https://www.google.com/maps/search/?api=1&query='
  */
 export function mapsHref(place: Pick<Place, 'name' | 'address' | 'mapsUrl'>): string {
   if (place.mapsUrl) return place.mapsUrl
-  const query = [place.name, place.address].map((s) => s?.trim()).filter(Boolean).join(', ')
+  const query = [place.name, place.address]
+    .map((s) => s?.trim())
+    .filter(Boolean)
+    .join(', ')
   return SEARCH + encodeURIComponent(query)
 }

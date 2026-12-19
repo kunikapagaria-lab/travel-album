@@ -25,7 +25,11 @@ export function PasswordInput({ className, ...props }: PasswordInputProps) {
         aria-pressed={shown}
         className="press absolute top-1/2 right-0.5 grid size-11 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:text-foreground"
       >
-        {shown ? <EyeOff className="size-5" strokeWidth={1.5} aria-hidden /> : <Eye className="size-5" strokeWidth={1.5} aria-hidden />}
+        {shown ? (
+          <EyeOff className="size-5" strokeWidth={1.5} aria-hidden />
+        ) : (
+          <Eye className="size-5" strokeWidth={1.5} aria-hidden />
+        )}
       </button>
     </div>
   )

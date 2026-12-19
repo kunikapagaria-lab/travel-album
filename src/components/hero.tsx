@@ -85,7 +85,7 @@ export function Hero({
             )}
           </Button>
         )}
-        {wordmark &&<div className="px-1.5 font-display text-xl italic">{wordmark}</div>}
+        {wordmark && <div className="px-1.5 font-display text-xl italic">{wordmark}</div>}
         <div className="flex-1" />
         {topBar}
       </div>

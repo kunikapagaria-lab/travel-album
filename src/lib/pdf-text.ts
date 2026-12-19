@@ -31,7 +31,12 @@ export async function pdfText(file: File, maxPages = MAX_PAGES): Promise<string>
         rows.set(y, row)
       }
       for (const [, row] of [...rows].sort((a, b) => b[0] - a[0])) {
-        lines.push(row.sort((a, b) => a.x - b.x).map((w) => w.text).join(' '))
+        lines.push(
+          row
+            .sort((a, b) => a.x - b.x)
+            .map((w) => w.text)
+            .join(' '),
+        )
       }
     }
     return lines.join('\n')
@@ -56,7 +61,11 @@ export async function pdfPageImages(file: File, maxPages: number): Promise<Blob[
       canvas.width = Math.round(viewport.width)
       canvas.height = Math.round(viewport.height)
       await page.render({ canvas, viewport }).promise
-      out.push(await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No image'))), 'image/png')))
+      out.push(
+        await new Promise<Blob>((resolve, reject) =>
+          canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No image'))), 'image/png'),
+        ),
+      )
     }
     return out
   } finally {

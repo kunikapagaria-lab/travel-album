@@ -108,10 +108,18 @@ const keysOf = (d: Pick<AlbumPhotoDoc, 'userId' | 'tripId' | '_id'>) => [
 /** Removes uploads that never confirmed within the hour and returns their space. */
 export async function cleanStalePending(userId: string): Promise<void> {
   const cutoff = new Date(Date.now() - PENDING_MAX_MS).toISOString()
-  const stale = await albumPhotos.find({ userId, state: 'pending', updatedAt: { $lt: cutoff } }).limit(50).toArray()
+  const stale = await albumPhotos
+    .find({ userId, state: 'pending', updatedAt: { $lt: cutoff } })
+    .limit(50)
+    .toArray()
   for (const d of stale) {
     // Claim first so two requests never return the same space twice.
-    const claimed = await albumPhotos.findOneAndDelete({ _id: d._id, userId, state: 'pending', updatedAt: { $lt: cutoff } })
+    const claimed = await albumPhotos.findOneAndDelete({
+      _id: d._id,
+      userId,
+      state: 'pending',
+      updatedAt: { $lt: cutoff },
+    })
     if (!claimed) continue
     await release(userId, claimed.fullBytes + claimed.thumbBytes)
     await bestEffort('stale photo', (s) => s.deleteObjects(keysOf(claimed)))
@@ -133,7 +141,9 @@ async function signed(d: AlbumPhotoDoc): Promise<NonNullable<CreatePhotoResult['
   return { full: { url: full, headers: header }, thumb: { url: thumb, headers: header } }
 }
 
-export type CreateOutcome = { kind: 'created'; result: CreatePhotoResult } | { kind: 'duplicate'; photo: AlbumPhotoView }
+export type CreateOutcome =
+  | { kind: 'created'; result: CreatePhotoResult }
+  | { kind: 'duplicate'; photo: AlbumPhotoView }
 
 /**
  * Starts an upload (AC-1, AC-9, AC-11, AC-13, AC-14). The record is `pending`
@@ -145,7 +155,8 @@ export async function createPhoto(userId: string, input: CreatePhotoInput): Prom
 
   const same = await albumPhotos.findOne({ _id: input.id })
   if (same) {
-    if (same.userId !== userId || same.state === 'deleted') throw new ApiError('conflict', 'That photo ID is already taken')
+    if (same.userId !== userId || same.state === 'deleted')
+      throw new ApiError('conflict', 'That photo ID is already taken')
     return {
       kind: 'created',
       result: {
@@ -292,7 +303,10 @@ export async function patchPhoto(userId: string, id: string, patch: PatchPhotoIn
  */
 async function clearOtherCovers(userId: string, tripId: string, keepId: string, keepCursor: number): Promise<void> {
   const others = await albumPhotos
-    .find({ userId, tripId, isCover: true, _id: { $ne: keepId }, cursor: { $lt: keepCursor } }, { projection: { _id: 1 } })
+    .find(
+      { userId, tripId, isCover: true, _id: { $ne: keepId }, cursor: { $lt: keepCursor } },
+      { projection: { _id: 1 } },
+    )
     .toArray()
   for (const other of others) {
     const cursor = await nextCursor(userId)
@@ -344,5 +358,7 @@ export async function photoUrl(userId: string, id: string, kind: 'full' | 'thumb
   const doc = await albumPhotos.findOne({ _id: id, userId, state: 'ready' })
   if (!doc) throw gone()
   const name = doc.fileName.replace(/\.[^.]+$/, '') || 'photo'
-  return { url: await storage().createDownloadUrl(photoKey(userId, doc.tripId, doc._id, kind), `${name}.jpg`, 'image/jpeg') }
+  return {
+    url: await storage().createDownloadUrl(photoKey(userId, doc.tripId, doc._id, kind), `${name}.jpg`, 'image/jpeg'),
+  }
 }

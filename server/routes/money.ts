@@ -1,7 +1,15 @@
 import { Hono, type Context } from 'hono'
 import { budgetInput, createExpenseInput, createSettlementInput, patchExpenseInput } from '../../shared/schema/index.js'
 import type { AppEnv } from '../guard.js'
-import { createExpense, createSettlement, deleteExpense, deleteSettlement, listMoney, patchExpense, setBudget } from '../money/money.js'
+import {
+  createExpense,
+  createSettlement,
+  deleteExpense,
+  deleteSettlement,
+  listMoney,
+  patchExpense,
+  setBudget,
+} from '../money/money.js'
 import { currentUser, jsonBody } from '../validate.js'
 
 /** The trip id from the parent mount (`/trips/:id`). */
@@ -32,4 +40,6 @@ export const moneyRoutes = new Hono<AppEnv>()
     await deleteSettlement(tripIdOf(c), c.req.param('settlementId'), currentUser(c).id)
     return c.body(null, 204)
   })
-  .put('/budget', jsonBody(budgetInput), async (c) => c.json(await setBudget(tripIdOf(c), currentUser(c).id, c.req.valid('json'))))
+  .put('/budget', jsonBody(budgetInput), async (c) =>
+    c.json(await setBudget(tripIdOf(c), currentUser(c).id, c.req.valid('json'))),
+  )

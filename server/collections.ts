@@ -86,5 +86,7 @@ export const users = db.collection<AuthUser>('user')
 
 /** Filter for `users` by app user IDs (hex strings). IDs that are not valid ObjectIds match nothing. */
 export function userIdFilter(ids: readonly string[]): Filter<AuthUser> {
-  return { _id: { $in: ids.filter((id) => ObjectId.isValid(id) && /^[0-9a-f]{24}$/i.test(id)).map((id) => new ObjectId(id)) } }
+  return {
+    _id: { $in: ids.filter((id) => ObjectId.isValid(id) && /^[0-9a-f]{24}$/i.test(id)).map((id) => new ObjectId(id)) },
+  }
 }

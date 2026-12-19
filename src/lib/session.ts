@@ -77,7 +77,10 @@ async function signedOutByServer(): Promise<SessionState> {
 export async function fetchSession(fetchImpl: typeof fetch = fetch): Promise<SessionState> {
   let res: Response
   try {
-    res = await fetchImpl('/api/auth/get-session', { credentials: 'same-origin', headers: { accept: 'application/json' } })
+    res = await fetchImpl('/api/auth/get-session', {
+      credentials: 'same-origin',
+      headers: { accept: 'application/json' },
+    })
   } catch {
     return { user: readLastUser(), offline: true }
   }

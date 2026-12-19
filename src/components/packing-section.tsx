@@ -6,7 +6,14 @@ import { ErrorState } from '@/components/empty-state'
 import { PackingItemSheet } from '@/components/packing-parts'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/components/ui/sonner'
-import { sectionsOn, packingQuery, undoInput, useCreatePacking, useDeletePacking, useUpdatePacking } from '@/lib/packing'
+import {
+  sectionsOn,
+  packingQuery,
+  undoInput,
+  useCreatePacking,
+  useDeletePacking,
+  useUpdatePacking,
+} from '@/lib/packing'
 import { errorText, isLostAccess } from '@/lib/trips'
 import type { PackingItemView } from '../../shared/schema/packing-api'
 import { useTripView } from '@/routes/_app/trips/-trip-parts'
@@ -70,7 +77,10 @@ export function PackingSection({ tripId }: { tripId: string }) {
       onSuccess: () =>
         toast('Item deleted', {
           duration: UNDO_MS,
-          action: { label: 'Undo', onClick: () => create.mutate(undoInput(item), { onError: (e) => toast(errorText(e)) }) },
+          action: {
+            label: 'Undo',
+            onClick: () => create.mutate(undoInput(item), { onError: (e) => toast(errorText(e)) }),
+          },
         }),
       onError: (e) => toast(errorText(e)),
     })

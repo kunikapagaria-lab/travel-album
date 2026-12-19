@@ -37,7 +37,9 @@ export const Route = createFileRoute('/_app/trips/$tripId/tickets')({
   },
   // A reminder opens a booking's details sheet (spec 0012, AC-6).
   validateSearch: (search: Record<string, unknown>): { booking?: string } =>
-    typeof search.booking === 'string' && search.booking.length > 0 && search.booking.length <= 64 ? { booking: search.booking } : {},
+    typeof search.booking === 'string' && search.booking.length > 0 && search.booking.length <= 64
+      ? { booking: search.booking }
+      : {},
   component: TicketsTab,
 })
 
@@ -129,7 +131,13 @@ function TicketsTab() {
 
   if (!bookings.data) {
     if (isLostAccess(bookings.error)) return null
-    return <ErrorState message={errorText(bookings.error)} onRetry={() => void bookings.refetch()} retrying={bookings.isFetching} />
+    return (
+      <ErrorState
+        message={errorText(bookings.error)}
+        onRetry={() => void bookings.refetch()}
+        retrying={bookings.isFetching}
+      />
+    )
   }
 
   if (groups.total === 0) {
@@ -172,7 +180,6 @@ function TicketsTab() {
           Add booking
         </Button>
       </div>
-
 
       {nothingShown && (
         <p className="rounded-xl bg-card px-4 py-8 text-center text-body text-muted-foreground shadow-card">
@@ -227,7 +234,11 @@ function TicketsTab() {
               onClick={() => setPastOpen((o) => !o)}
               className="press flex min-h-11 items-center gap-1 rounded-sm px-1 text-label text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              {pastOpen ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
+              {pastOpen ? (
+                <ChevronDown className="size-4" aria-hidden />
+              ) : (
+                <ChevronRight className="size-4" aria-hidden />
+              )}
               {`Past · ${past.length}`}
             </button>
           </h2>
@@ -243,7 +254,17 @@ function TicketsTab() {
   )
 }
 
-function BookingList({ id, title, list, onOpen }: { id: string; title: string; list: BookingView[]; onOpen: (b: BookingView) => void }) {
+function BookingList({
+  id,
+  title,
+  list,
+  onOpen,
+}: {
+  id: string
+  title: string
+  list: BookingView[]
+  onOpen: (b: BookingView) => void
+}) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-1">
       <SectionHeader id={id} title={title} />

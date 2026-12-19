@@ -20,7 +20,9 @@ const { trips } = await import('../server/collections.js')
 async function confirm(missing: number): Promise<boolean> {
   if (process.argv.includes('--yes')) return true
   const rl = createInterface({ input: process.stdin, output: process.stdout })
-  const answer = await rl.question(`Set rev to 1 on ${missing} trips in database "${db.databaseName}" (shared by dev and prod)? [y/N] `)
+  const answer = await rl.question(
+    `Set rev to 1 on ${missing} trips in database "${db.databaseName}" (shared by dev and prod)? [y/N] `,
+  )
   rl.close()
   return answer.trim().toLowerCase() === 'y'
 }

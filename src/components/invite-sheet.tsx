@@ -122,7 +122,10 @@ export function InviteSheet({ open, onOpenChange, tripName, link, canReset, onRe
         </div>
 
         {confirming ? (
-          <div role="alert" className="flex flex-col gap-1 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3">
+          <div
+            role="alert"
+            className="flex flex-col gap-1 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3"
+          >
             <p className="text-body font-semibold">Reset the invite link?</p>
             <p className="text-body-sm text-foreground">
               The old link stops working at once. People already in the trip stay in. Send the new link to anyone still

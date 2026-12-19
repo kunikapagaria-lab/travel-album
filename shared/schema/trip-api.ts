@@ -85,7 +85,10 @@ export const patchTripInput = z
     coverPhoto: coverPhotoPick.nullable().optional(),
   })
   .refine(
-    (p) => ['name', 'destinations', 'cover', 'startDay', 'endDay', 'currency', 'coverPhoto'].some((k) => p[k as keyof typeof p] !== undefined),
+    (p) =>
+      ['name', 'destinations', 'cover', 'startDay', 'endDay', 'currency', 'coverPhoto'].some(
+        (k) => p[k as keyof typeof p] !== undefined,
+      ),
     'Nothing to change',
   )
 export type PatchTripInput = z.infer<typeof patchTripInput>
@@ -94,7 +97,9 @@ export const handOverInput = z.object({ userId })
 
 /** Start or end a trip by hand, or null to go back to its dates (spec 0010, AC-2, AC-3). Never `planning`. */
 export const setStageInput = z.object({
-  stageOverride: z.enum(['live', 'completed'], { message: 'A trip can be started or ended by hand, not set back to planning' }).nullable(),
+  stageOverride: z
+    .enum(['live', 'completed'], { message: 'A trip can be started or ended by hand, not set back to planning' })
+    .nullable(),
 })
 export type SetStageInput = z.infer<typeof setStageInput>
 

@@ -149,7 +149,11 @@ export function ItemSheet(props: ItemSheetProps) {
       open={open}
       onOpenChange={onOpenChange}
       title={mode === 'create' ? 'Add to the plan' : 'Edit plan item'}
-      description={mode === 'create' ? 'Only the title is needed. Everyone in the trip can change it later.' : 'Changes show for everyone in the trip.'}
+      description={
+        mode === 'create'
+          ? 'Only the title is needed. Everyone in the trip can change it later.'
+          : 'Changes show for everyone in the trip.'
+      }
       footer={
         <>
           {mode === 'edit' && props.onDelete && (
@@ -206,7 +210,13 @@ export function ItemSheet(props: ItemSheetProps) {
               {/* Spec 0010, AC-17: optional, on the last day, only with a start time. */}
               <div className="flex items-end gap-2">
                 <Field
-                  label={!values.startTime ? 'End time (add a start time first)' : values.multiDay ? 'End time on the last day (optional)' : 'End time (optional)'}
+                  label={
+                    !values.startTime
+                      ? 'End time (add a start time first)'
+                      : values.multiDay
+                        ? 'End time on the last day (optional)'
+                        : 'End time (optional)'
+                  }
                   error={errors.endTime}
                   className="flex-1"
                 >
@@ -218,7 +228,13 @@ export function ItemSheet(props: ItemSheetProps) {
                   />
                 </Field>
                 {values.endTime && !errors.endTime && (
-                  <Button variant="ghost" size="icon" aria-label="Clear the end time" className="mb-0.5" onClick={() => set('endTime', '')}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Clear the end time"
+                    className="mb-0.5"
+                    onClick={() => set('endTime', '')}
+                  >
                     <X aria-hidden />
                   </Button>
                 )}
@@ -278,7 +294,11 @@ export function ItemSheet(props: ItemSheetProps) {
               onChange={(e) => set('placeAddress', e.target.value)}
             />
           </Field>
-          <Field label="Google Maps link" hint="Optional. Paste a shared link for the exact pin." error={errors['place.mapsUrl']}>
+          <Field
+            label="Google Maps link"
+            hint="Optional. Paste a shared link for the exact pin."
+            error={errors['place.mapsUrl']}
+          >
             <Input
               name="mapsUrl"
               type="url"
@@ -292,7 +312,12 @@ export function ItemSheet(props: ItemSheetProps) {
         </fieldset>
 
         <Field label="Notes" hint="Only your group sees these." error={errors.notes}>
-          <Textarea name="notes" maxLength={CAPS.notes} value={values.notes} onChange={(e) => set('notes', e.target.value)} />
+          <Textarea
+            name="notes"
+            maxLength={CAPS.notes}
+            value={values.notes}
+            onChange={(e) => set('notes', e.target.value)}
+          />
         </Field>
 
         <Field
@@ -312,7 +337,11 @@ export function ItemSheet(props: ItemSheetProps) {
 
         <fieldset className="flex flex-col gap-4">
           <legend className="pb-3 text-label text-muted-foreground">For the shared itinerary</legend>
-          <Field label={<LabelWithMark text="Tip" />} hint="Optional. Advice for anyone following your trip." error={errors.publicTip}>
+          <Field
+            label={<LabelWithMark text="Tip" />}
+            hint="Optional. Advice for anyone following your trip."
+            error={errors.publicTip}
+          >
             <Textarea
               name="publicTip"
               maxLength={CAPS.notes}

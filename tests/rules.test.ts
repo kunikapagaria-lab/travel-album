@@ -37,7 +37,9 @@ describe('AC-10: private records', () => {
   })
 
   it('never uses a personal collection, or db.collection, outside the allowed modules', () => {
-    const personal = Object.entries(COLLECTIONS).filter(([, c]) => c.personal).map(([n]) => n)
+    const personal = Object.entries(COLLECTIONS)
+      .filter(([, c]) => c.personal)
+      .map(([n]) => n)
     const files: string[] = []
     const walk = (dir: string) => {
       for (const f of readdirSync(dir)) {
@@ -54,7 +56,9 @@ describe('AC-10: private records', () => {
       }
       if (file !== 'server/membership.ts' && file !== 'server/collections.ts') {
         for (const name of personal) {
-          expect(src, `${file} uses personal collection ${name}`).not.toMatch(new RegExp(`collection\\(['"]${name}['"]\\)`))
+          expect(src, `${file} uses personal collection ${name}`).not.toMatch(
+            new RegExp(`collection\\(['"]${name}['"]\\)`),
+          )
         }
       }
     }
@@ -64,7 +68,10 @@ describe('AC-10: private records', () => {
 describe('AC-7: trip scoped registry', () => {
   it('registers every collection whose documents carry a tripId', () => {
     for (const [name, c] of Object.entries(COLLECTIONS)) {
-      const schema = c.schema as unknown as { shape?: Record<string, unknown>; options?: { shape: Record<string, unknown> }[] }
+      const schema = c.schema as unknown as {
+        shape?: Record<string, unknown>
+        options?: { shape: Record<string, unknown> }[]
+      }
       const shape = schema.shape ?? schema.options?.[0]?.shape ?? {}
       expect(c.tripScoped, `${name} has tripId but is not trip scoped`).toBe('tripId' in shape)
     }
@@ -80,8 +87,10 @@ describe('AC-6: trip date changes', () => {
   const day5 = makeItem(trip, { startDay: '2026-12-24', startAt: '2026-12-24T04:00:00.000Z' })
   const day6 = makeItem(trip, { startDay: '2026-12-25' })
   const spanning = makeItem(trip, {
-    startDay: '2026-12-22', endDay: '2026-12-24',
-    startAt: '2026-12-22T04:00:00.000Z', endAt: '2026-12-24T10:00:00.000Z',
+    startDay: '2026-12-22',
+    endDay: '2026-12-24',
+    startAt: '2026-12-22T04:00:00.000Z',
+    endAt: '2026-12-24T10:00:00.000Z',
   })
   const spanToLast = makeItem(trip, { startDay: '2026-12-23', endDay: '2026-12-25' })
   const kept = makeItem(trip, { startDay: '2026-12-21' })
@@ -96,7 +105,12 @@ describe('AC-6: trip date changes', () => {
     const cleared = { startDay: null, endDay: null, startAt: null, endAt: null }
     expect(byId.get(day5._id)).toEqual(cleared)
     expect(byId.get(day6._id)).toEqual(cleared)
-    expect(byId.get(spanning._id)).toEqual({ startDay: '2026-12-22', endDay: '2026-12-23', startAt: '2026-12-22T04:00:00.000Z', endAt: null })
+    expect(byId.get(spanning._id)).toEqual({
+      startDay: '2026-12-22',
+      endDay: '2026-12-23',
+      startAt: '2026-12-22T04:00:00.000Z',
+      endAt: null,
+    })
     expect(byId.get(spanToLast._id)).toEqual({ startDay: '2026-12-23', endDay: null, startAt: null, endAt: null })
     expect(byId.has(kept._id)).toBe(false)
     expect(byId.has(unscheduled._id)).toBe(false)
@@ -109,7 +123,10 @@ describe('AC-6: trip date changes', () => {
     const plan = planReschedule(trip, all, [contactDay2], '2026-12-22', '2026-12-27', 'shift')
     const byId = new Map(plan.items.map((p) => [p._id, p.set]))
     expect(byId.get(spanning._id)).toEqual({
-      startDay: '2026-12-24', endDay: '2026-12-26', startAt: '2026-12-24T04:00:00.000Z', endAt: '2026-12-26T10:00:00.000Z',
+      startDay: '2026-12-24',
+      endDay: '2026-12-26',
+      startAt: '2026-12-24T04:00:00.000Z',
+      endAt: '2026-12-26T10:00:00.000Z',
     })
     expect(byId.get(kept._id)?.startDay).toBe('2026-12-23')
     expect(byId.has(unscheduled._id)).toBe(false)

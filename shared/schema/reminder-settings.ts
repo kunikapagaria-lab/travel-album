@@ -32,7 +32,10 @@ const whole = (min: number, max: number, what: string) =>
     .min(min, `${what} must be at least ${min} minutes`)
     .max(max, `${what} can be at most ${max} minutes`)
 
-const morningTime = clockTime.refine((t) => t >= MORNING_TIME.min && t <= MORNING_TIME.max, 'Pick a time between 05:00 and 11:00')
+const morningTime = clockTime.refine(
+  (t) => t >= MORNING_TIME.min && t <= MORNING_TIME.max,
+  'Pick a time between 05:00 and 11:00',
+)
 
 /** The settings a person edits, saved with one full replace (AC-10). */
 export const reminderSettingsInput = z.object({
@@ -104,7 +107,10 @@ export const READ_WINDOW_HOURS = 48
 
 const readRef = z
   .object({ type: reminderType, dedupeKey: z.string().min(1).max(200) })
-  .refine((r) => r.dedupeKey.startsWith(`${r.type}:`), { message: 'The key does not match its type', path: ['dedupeKey'] })
+  .refine((r) => r.dedupeKey.startsWith(`${r.type}:`), {
+    message: 'The key does not match its type',
+    path: ['dedupeKey'],
+  })
 
 /** Mark reminders read for one trip (AC-8, AC-9). One trip per request. */
 export const markReadInput = z.object({ tripId: uuid, reads: z.array(readRef).min(1).max(MAX_READS_PER_REQUEST) })
@@ -143,4 +149,3 @@ export const notificationPrivacy = {
   readAt: 'private',
   expiresAt: 'private',
 } as const satisfies PrivacyMap<NotificationDoc>
-

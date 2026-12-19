@@ -68,7 +68,13 @@ export function undrawableText(preview: PublicItinerary): string[] {
   preview.days.forEach((d, i) => {
     note(`Day ${i + 1} title`, d.title)
     for (const e of d.entries) {
-      note(entryTitle(e), entryTitle(e), e.kind === 'item' ? e.category : undefined, e.kind === 'item' ? e.placeName : undefined, e.kind === 'item' ? e.publicTip : undefined)
+      note(
+        entryTitle(e),
+        entryTitle(e),
+        e.kind === 'item' ? e.category : undefined,
+        e.kind === 'item' ? e.placeName : undefined,
+        e.kind === 'item' ? e.publicTip : undefined,
+      )
     }
   })
   return found
@@ -100,7 +106,10 @@ export function textRuns(text: string): TextRun[] {
 
 /** A line of text as pdfmake content, in the right font per run. Empty text gives no content. */
 function line(text: string, style: Record<string, unknown> = {}): Content {
-  return { ...style, text: textRuns(text).map((r) => (r.font === 'Latin' ? { text: r.text } : { text: r.text, font: r.font })) }
+  return {
+    ...style,
+    text: textRuns(text).map((r) => (r.font === 'Latin' ? { text: r.text } : { text: r.text, font: r.font })),
+  }
 }
 
 /** The file name for a trip's PDF: its name in plain letters and numbers, then `-itinerary.pdf`. */
@@ -130,7 +139,8 @@ function entryBlock(entry: PublicEntry, currency: string | undefined, money: Mon
   const stack: Content[] = [line(entryTitle(entry), { fontSize: 11.5, bold: true, color: INK })]
   const meta = metaLine(entry)
   if (meta) stack.push(line(meta, { fontSize: 10.5, color: GREY }))
-  if (entry.kind === 'item' && entry.publicTip) stack.push(line(entry.publicTip, { fontSize: 10.5, color: INK, margin: [0, 2, 0, 0] }))
+  if (entry.kind === 'item' && entry.publicTip)
+    stack.push(line(entry.publicTip, { fontSize: 10.5, color: INK, margin: [0, 2, 0, 0] }))
   if (entry.kind === 'item' && entry.estimatedCost && currency) {
     stack.push(line(`About ${money(entry.estimatedCost, currency)}`, { fontSize: 10.5, color: GREY }))
   }
@@ -173,17 +183,33 @@ export function buildPdfDocument(preview: PublicItinerary, opts: PdfOptions): Pd
     if (trip.coverPhoto) {
       const credit = trip.coverPhoto.credit
       const source = trip.coverPhoto.provider === 'unsplash' ? 'Unsplash' : 'Wikimedia Commons'
-      content.push(line(`Photo: ${credit.name} on ${source}`, { fontSize: 9, color: GREY, link: credit.photoUrl, margin: [0, 0, 0, 10] }))
+      content.push(
+        line(`Photo: ${credit.name} on ${source}`, {
+          fontSize: 9,
+          color: GREY,
+          link: credit.photoUrl,
+          margin: [0, 0, 0, 10],
+        }),
+      )
     }
   }
   content.push(line(trip.name, { fontSize: 22, bold: true, color: INK, margin: [0, 0, 0, 3] }))
-  content.push(line([dateRange(trip.startDay, trip.endDay), ...trip.destinations].join(' · '), { fontSize: 11, color: GREY, margin: [0, 0, 0, 16] }))
+  content.push(
+    line([dateRange(trip.startDay, trip.endDay), ...trip.destinations].join(' · '), {
+      fontSize: 11,
+      color: GREY,
+      margin: [0, 0, 0, 16],
+    }),
+  )
 
   days.forEach((d, i) => {
-    const heading: Content[] = [line(`Day ${i + 1} · ${formatDayLabel(d.day)}`, { fontSize: 10.5, bold: true, color: GREY })]
+    const heading: Content[] = [
+      line(`Day ${i + 1} · ${formatDayLabel(d.day)}`, { fontSize: 10.5, bold: true, color: GREY }),
+    ]
     if (d.title) heading.push(line(d.title, { fontSize: 14, bold: true, color: INK }))
     const blocks = d.entries.map((e) => entryBlock(e, currency, money))
-    const first: Content = blocks[0] ?? line('Nothing planned yet.', { fontSize: 10.5, color: GREY, margin: [0, 0, 0, 9] })
+    const first: Content =
+      blocks[0] ?? line('Nothing planned yet.', { fontSize: 10.5, color: GREY, margin: [0, 0, 0, 9] })
     // The heading stays with the first entry, so a day never starts at the bottom of a page (AC-10).
     content.push({ stack: [{ stack: heading, margin: [0, 8, 0, 6] }, first], unbreakable: true })
     content.push(...blocks.slice(1))

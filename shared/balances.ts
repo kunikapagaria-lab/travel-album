@@ -28,7 +28,10 @@ export interface Payment {
  * negative is a debt. Everyone who appears anywhere is listed, and the nets
  * add up to exactly 0.00.
  */
-export function balances(expenses: readonly ExpenseLike[], settlements: readonly SettlementLike[]): Map<string, string> {
+export function balances(
+  expenses: readonly ExpenseLike[],
+  settlements: readonly SettlementLike[],
+): Map<string, string> {
   const net = new Map<string, Big>()
   const add = (userId: string, delta: Big | string) => net.set(userId, (net.get(userId) ?? new Big(0)).plus(delta))
   for (const e of expenses) {

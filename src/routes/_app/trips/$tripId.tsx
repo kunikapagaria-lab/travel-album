@@ -49,7 +49,10 @@ function TripLayout() {
             <ArrowLeft aria-hidden className="size-5" />
           </Link>
         </div>
-        <div aria-hidden className="fixed bottom-[calc(var(--pill-nav-gap)+env(safe-area-inset-bottom))] left-1/2 h-(--pill-nav-height) w-60 -translate-x-1/2 rounded-full border bg-popover shadow-float lg:hidden" />
+        <div
+          aria-hidden
+          className="fixed bottom-[calc(var(--pill-nav-gap)+env(safe-area-inset-bottom))] left-1/2 h-(--pill-nav-height) w-60 -translate-x-1/2 rounded-full border bg-popover shadow-float lg:hidden"
+        />
         <div role="status" aria-label="Loading the trip" className="immersive-hero">
           <div className="absolute inset-x-5 bottom-2 flex flex-col gap-3">
             <Skeleton className="h-10 w-48 rounded-md" />
@@ -84,23 +87,26 @@ function TripLayout() {
 function useBackToDeck(tripId: string) {
   const navigate = useNavigate()
   const leaving = React.useRef(false)
-  return React.useCallback(async (e: React.MouseEvent) => {
-    // A new tab or window is left to the link.
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-    e.preventDefault()
-    if (leaving.current) return
-    leaving.current = true
-    const main = document.getElementById('main')
-    if (main?.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const out = { duration: 200, easing: 'ease-in', fill: 'forwards' as const }
-      const sinking = main.animate([{ opacity: 0, translate: '0 1.5rem' }], out)
-      main.nextElementSibling?.animate([{ opacity: 0 }], out)
-      await sinking.finished.catch(() => undefined)
-      window.scrollTo({ top: 0, behavior: 'instant' })
-      noteReturn(tripId)
-    }
-    await navigate({ to: '/trips' })
-  }, [navigate, tripId])
+  return React.useCallback(
+    async (e: React.MouseEvent) => {
+      // A new tab or window is left to the link.
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      if (leaving.current) return
+      leaving.current = true
+      const main = document.getElementById('main')
+      if (main?.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const out = { duration: 200, easing: 'ease-in', fill: 'forwards' as const }
+        const sinking = main.animate([{ opacity: 0, translate: '0 1.5rem' }], out)
+        main.nextElementSibling?.animate([{ opacity: 0 }], out)
+        await sinking.finished.catch(() => undefined)
+        window.scrollTo({ top: 0, behavior: 'instant' })
+        noteReturn(tripId)
+      }
+      await navigate({ to: '/trips' })
+    },
+    [navigate, tripId],
+  )
 }
 
 function TripFrame({ t }: { t: TripView }) {
@@ -122,7 +128,9 @@ function TripFrame({ t }: { t: TripView }) {
         if (pathname.endsWith(String(tab.to).split('/').pop()!)) return
         timers.push(window.setTimeout(() => void router.preloadRoute(tab).catch(() => undefined), i * 250))
       })
-    const idle = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 2500 }) : window.setTimeout(run, 1200)
+    const idle = window.requestIdleCallback
+      ? window.requestIdleCallback(run, { timeout: 2500 })
+      : window.setTimeout(run, 1200)
     return () => {
       if (window.cancelIdleCallback) window.cancelIdleCallback(idle)
       else window.clearTimeout(idle)
@@ -138,7 +146,10 @@ function TripFrame({ t }: { t: TripView }) {
     if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: 'instant' })
   }, [pathname])
   // There is no separate front page: a trip opens on its plan (today's day once it has started), a finished one on its summary.
-  if (atStart) return <Navigate to={finished ? '/trips/$tripId/summary' : '/trips/$tripId/plan'} params={{ tripId: t.id }} replace />
+  if (atStart)
+    return (
+      <Navigate to={finished ? '/trips/$tripId/summary' : '/trips/$tripId/plan'} params={{ tripId: t.id }} replace />
+    )
   return (
     // Looks like the opened card (spec 0018 follow up): the cover melts into its own blurred colours.
     <div className="dark deck-page text-foreground">
@@ -163,7 +174,15 @@ type HeroTrip = React.ComponentProps<typeof TripHero>['trip']
  * The cover and its buttons. Memoised: changing tab re-renders the trip page, and
  * this part does not change, so it is left alone instead of being rebuilt each time.
  */
-const TripHeader = React.memo(function TripHeader({ t, hero, onBack }: { t: TripView; hero: HeroTrip; onBack: (e: React.MouseEvent) => Promise<void> }) {
+const TripHeader = React.memo(function TripHeader({
+  t,
+  hero,
+  onBack,
+}: {
+  t: TripView
+  hero: HeroTrip
+  onBack: (e: React.MouseEvent) => Promise<void>
+}) {
   return (
     <header className="relative">
       <TripHero trip={hero} viewTransitionName={coverTransitionName(t.id)} />

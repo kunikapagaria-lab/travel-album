@@ -70,7 +70,10 @@ export function TodoSection({ tripId }: { tripId: string }) {
       onSuccess: () =>
         toast('Task deleted', {
           duration: UNDO_MS,
-          action: { label: 'Undo', onClick: () => create.mutate(todoUndoInput(item), { onError: (e) => toast(errorText(e)) }) },
+          action: {
+            label: 'Undo',
+            onClick: () => create.mutate(todoUndoInput(item), { onError: (e) => toast(errorText(e)) }),
+          },
         }),
       onError: (e) => toast(errorText(e)),
     })

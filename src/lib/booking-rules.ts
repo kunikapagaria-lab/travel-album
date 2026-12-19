@@ -183,7 +183,9 @@ export function groupBookings(
   now: Date,
   onlyMineFor: string | null,
 ): TicketGroups {
-  const shown = (onlyMineFor ? list.filter((b) => b.travellerIds.includes(onlyMineFor)) : [...list]).sort(compareBookings)
+  const shown = (onlyMineFor ? list.filter((b) => b.travellerIds.includes(onlyMineFor)) : [...list]).sort(
+    compareBookings,
+  )
   const groups: TicketGroups = { nextUp: null, later: [], outside: [], past: [], total: list.length }
   for (const b of shown) {
     if (isBookingPast(b, now)) groups.past.push(b)
@@ -250,7 +252,10 @@ export function ticketFields(b: BookingView): { label: string; value: string }[]
 }
 
 /** Names of the travellers still in the trip; ids no longer in the trip are not shown. */
-export function travellerNames(b: Pick<BookingView, 'travellerIds'>, members: readonly { userId: string; name: string }[]): string[] {
+export function travellerNames(
+  b: Pick<BookingView, 'travellerIds'>,
+  members: readonly { userId: string; name: string }[],
+): string[] {
   return b.travellerIds.flatMap((id) => members.find((m) => m.userId === id)?.name ?? [])
 }
 
@@ -403,7 +408,8 @@ export function changedBookingFormFields(before: BookingFormValues, after: Booki
   }
   // A price typed as "1500" for a stored "1500.00" is not a change.
   if ('price' in out && a.price && b.price && Number(a.price) === Number(b.price)) delete out.price
-  if ('travellerIds' in out && [...a.travellerIds].sort().join() === [...b.travellerIds].sort().join()) delete out.travellerIds
+  if ('travellerIds' in out && [...a.travellerIds].sort().join() === [...b.travellerIds].sort().join())
+    delete out.travellerIds
   return out as PatchBookingInput
 }
 
@@ -430,7 +436,12 @@ export function checkBookingForm(v: BookingFormValues): Record<string, string> {
   if (errors.startDay?.startsWith('must be')) errors.startDay = 'Pick the start day'
   if (errors.endDay?.startsWith('must be')) errors.endDay = 'Pick a real day'
   // Zod skips the two field rules while any field has an error; check them too, so every error shows at once.
-  const t = { startDay: v.startDay || null, endDay: v.endDay || null, startTime: v.startTime || null, endTime: v.endTime || null }
+  const t = {
+    startDay: v.startDay || null,
+    endDay: v.endDay || null,
+    startTime: v.startTime || null,
+    endTime: v.endTime || null,
+  }
   if (t.startDay && t.endDay && t.endDay <= t.startDay) errors.endDay ??= END_DAY_RULE
   if (t.endTime && !t.startTime) errors.endTime ??= END_TIME_NEEDS_START
   if (!t.endDay && t.startTime && t.endTime && t.endTime < t.startTime) errors.endTime ??= END_TIME_RULE

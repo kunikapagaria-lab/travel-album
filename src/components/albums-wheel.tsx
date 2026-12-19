@@ -18,7 +18,15 @@ import { useForceDarkChrome } from '@/lib/theme'
  * gone cannot be opened, so it offers to delete its album instead. Reads the
  * device only.
  */
-export function AlbumsWheel({ albums, userId, goneIds }: { albums: readonly Album[]; userId: string; goneIds: ReadonlySet<string> }) {
+export function AlbumsWheel({
+  albums,
+  userId,
+  goneIds,
+}: {
+  albums: readonly Album[]
+  userId: string
+  goneIds: ReadonlySet<string>
+}) {
   useForceDarkChrome()
   const navigate = useNavigate()
   const [pickedId, setPickedId] = React.useState<string | null>(null)
@@ -64,7 +72,9 @@ export function AlbumsWheel({ albums, userId, goneIds }: { albums: readonly Albu
 
       {gone && (
         <div className="flex shrink-0 flex-col items-center gap-2 pt-2 text-center" aria-live="polite">
-          <p className="text-body-sm text-on-cover/80">{chosen.tripName} is gone. Its photos are still on this device until you delete them.</p>
+          <p className="text-body-sm text-on-cover/80">
+            {chosen.tripName} is gone. Its photos are still on this device until you delete them.
+          </p>
           <Button variant="destructive" onClick={() => setDeleting(true)}>
             Delete album
           </Button>

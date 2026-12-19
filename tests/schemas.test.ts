@@ -19,8 +19,15 @@ describe('AC-1: Release 1 schemas accept good documents', () => {
     const id = '0192f3a4-5b6c-7d8e-9f01-23456789abcd'
     expect(
       attachmentDoc.safeParse({
-        _id: id, tripId: trip._id, parent: { kind: 'trip' }, r2Key: `trips/${trip._id}/${id}`,
-        fileName: 'visa.pdf', contentType: 'application/pdf', size: 1000, createdAt: trip.createdAt, createdBy: OWNER,
+        _id: id,
+        tripId: trip._id,
+        parent: { kind: 'trip' },
+        r2Key: `trips/${trip._id}/${id}`,
+        fileName: 'visa.pdf',
+        contentType: 'application/pdf',
+        size: 1000,
+        createdAt: trip.createdAt,
+        createdBy: OWNER,
       }).success,
     ).toBe(true)
   })
@@ -58,7 +65,9 @@ describe('AC-1: Release 1 schemas reject broken documents', () => {
   })
 
   it('rejects a Not scheduled item that still has times', () => {
-    expect(issues(itemDoc.safeParse(makeItem(trip, { startDay: null, startAt: '2026-12-21T03:00:00.000Z' })))).toContain('startAt')
+    expect(
+      issues(itemDoc.safeParse(makeItem(trip, { startDay: null, startAt: '2026-12-21T03:00:00.000Z' }))),
+    ).toContain('startAt')
   })
 
   it('rejects an item day outside the trip dates', () => {

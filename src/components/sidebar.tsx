@@ -28,7 +28,12 @@ export function Sidebar() {
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-(--sidebar-w) flex-col gap-6 border-r bg-popover px-4 py-6 lg:flex">
       <p className="px-4 font-display text-2xl italic">Trip Album</p>
       <nav aria-label="App" className="flex flex-col gap-1">
-        <Link to="/trips" activeOptions={{ exact: true }} aria-current={onAllTrips ? 'page' : undefined} className={ITEM}>
+        <Link
+          to="/trips"
+          activeOptions={{ exact: true }}
+          aria-current={onAllTrips ? 'page' : undefined}
+          className={ITEM}
+        >
           Trips
         </Link>
         <Link to="/albums" search={{}} className={ITEM}>

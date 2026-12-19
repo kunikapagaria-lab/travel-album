@@ -11,8 +11,7 @@ import { useOnline } from '@/lib/hooks'
 export const placePhotosQuery = (place: string) =>
   queryOptions({
     queryKey: ['place-photos', place],
-    queryFn: async (): Promise<PlacePhotosResponse> =>
-      (await api['place-photos'].$get({ query: { place } })).json(),
+    queryFn: async (): Promise<PlacePhotosResponse> => (await api['place-photos'].$get({ query: { place } })).json(),
     staleTime: 60 * 60 * 1000,
     gcTime: 24 * 60 * 60 * 1000,
     retry: 1,

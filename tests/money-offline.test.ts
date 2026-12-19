@@ -53,8 +53,16 @@ describe('expenses on the phone (spec 0015, AC-22)', () => {
   it('a new expense shows at once with its shares and the default title', () => {
     const qc = clientWith()
     applyCreateExpense(qc, trip._id, input())
-    expect(money(qc).expenses[0]).toMatchObject({ title: 'Food', amount: '100.00', splitMode: 'equal', createdBy: OWNER })
-    expect(money(qc).expenses[0]!.shares).toEqual([{ userId: OWNER, amount: '50.00' }, { userId: EDITOR, amount: '50.00' }])
+    expect(money(qc).expenses[0]).toMatchObject({
+      title: 'Food',
+      amount: '100.00',
+      splitMode: 'equal',
+      createdBy: OWNER,
+    })
+    expect(money(qc).expenses[0]!.shares).toEqual([
+      { userId: OWNER, amount: '50.00' },
+      { userId: EDITOR, amount: '50.00' },
+    ])
   })
 
   it('sending the same id twice leaves one expense', () => {
@@ -69,7 +77,13 @@ describe('expenses on the phone (spec 0015, AC-22)', () => {
     const qc = clientWith()
     expect(() => applyCreateExpense(qc, trip._id, input({ amount: '0' }))).toThrow(ApiRequestError)
     expect(() => applyCreateExpense(qc, trip._id, input({ paidBy: STRANGER }))).toThrow(ApiRequestError)
-    const bad = { mode: 'exact', shares: [{ userId: OWNER, amount: '60' }, { userId: EDITOR, amount: '39.99' }] }
+    const bad = {
+      mode: 'exact',
+      shares: [
+        { userId: OWNER, amount: '60' },
+        { userId: EDITOR, amount: '39.99' },
+      ],
+    }
     expect(() => applyCreateExpense(qc, trip._id, input({ split: bad }))).toThrow(/add up to 99.99, not 100.00/)
     expect(money(qc).expenses).toEqual([])
   })
@@ -109,7 +123,13 @@ describe('expenses on the phone (spec 0015, AC-22)', () => {
 })
 
 describe('payments on the phone (AC-14, AC-15, AC-22)', () => {
-  const pay = (over: Record<string, unknown> = {}) => ({ id: uuidv7(), fromUserId: OWNER, toUserId: EDITOR, amount: '25', ...over })
+  const pay = (over: Record<string, unknown> = {}) => ({
+    id: uuidv7(),
+    fromUserId: OWNER,
+    toUserId: EDITOR,
+    amount: '25',
+    ...over,
+  })
 
   it('a payment shows at once and the same id twice leaves one', () => {
     const qc = clientWith()
@@ -120,13 +140,19 @@ describe('payments on the phone (AC-14, AC-15, AC-22)', () => {
     expect(money(qc).settlements[0]).toMatchObject({ amount: '25.00', fromUserId: OWNER })
   })
 
-  it('refuses the same person, a stranger, and someone else\'s payment', () => {
+  it("refuses the same person, a stranger, and someone else's payment", () => {
     const qc = clientWith({}, EDITOR)
-    expect(() => applyCreateSettlement(qc, trip._id, pay({ toUserId: OWNER, fromUserId: OWNER }))).toThrow(ApiRequestError)
-    expect(() => applyCreateSettlement(qc, trip._id, pay({ fromUserId: STRANGER, toUserId: EDITOR }))).toThrow(ApiRequestError)
+    expect(() => applyCreateSettlement(qc, trip._id, pay({ toUserId: OWNER, fromUserId: OWNER }))).toThrow(
+      ApiRequestError,
+    )
+    expect(() => applyCreateSettlement(qc, trip._id, pay({ fromUserId: STRANGER, toUserId: EDITOR }))).toThrow(
+      ApiRequestError,
+    )
     // Neither side is the signed in editor, and an editor is not the owner.
     const both = clientWith({ formerMembers: [{ userId: 'gone', name: 'Meera' }] }, EDITOR)
-    expect(() => applyCreateSettlement(both, trip._id, pay({ fromUserId: 'gone', toUserId: OWNER }))).toThrow(/Only the person paying/)
+    expect(() => applyCreateSettlement(both, trip._id, pay({ fromUserId: 'gone', toUserId: OWNER }))).toThrow(
+      /Only the person paying/,
+    )
   })
 
   it('the owner can record for a person who left', () => {

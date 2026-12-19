@@ -12,7 +12,10 @@ describe('the shared page link (spec 0024, AC-3)', () => {
 describe('entry titles on the shared page (AC-10)', () => {
   const item: PublicEntry = { kind: 'item', title: 'Tea garden walk', startDay: '2026-12-21' }
   const flight = (over: Partial<Extract<PublicEntry, { kind: 'booking' }>> = {}): PublicEntry => ({
-    kind: 'booking', type: 'flight', startDay: '2026-12-20', ...over,
+    kind: 'booking',
+    type: 'flight',
+    startDay: '2026-12-20',
+    ...over,
   })
 
   it('shows an item by its title', () => {
@@ -20,7 +23,9 @@ describe('entry titles on the shared page (AC-10)', () => {
   })
 
   it('shows a booking by its type and where from and to, never a reference or title', () => {
-    expect(entryTitle(flight({ fromName: 'Bengaluru airport', toName: 'Kochi airport' }))).toBe('Flight: Bengaluru airport to Kochi airport')
+    expect(entryTitle(flight({ fromName: 'Bengaluru airport', toName: 'Kochi airport' }))).toBe(
+      'Flight: Bengaluru airport to Kochi airport',
+    )
     expect(entryTitle(flight({ fromName: 'Fort House' }))).toBe('Flight: Fort House')
     expect(entryTitle(flight())).toBe('Flight')
     expect(entryTitle(flight({ type: 'hotel', fromName: 'Fort House' }))).toBe('Stay: Fort House')

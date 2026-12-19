@@ -35,7 +35,12 @@ const base = {
 /** Per type fields (spec 0002). Hotel: check in/out are startAt/endAt, the hotel is `from`. Car: pickup `from`, drop off `to`. */
 const details = {
   flight: z.object({
-    airline: short, flightNumber: short, fromTerminal: short, toTerminal: short, gate: short, cabinClass: short,
+    airline: short,
+    flightNumber: short,
+    fromTerminal: short,
+    toTerminal: short,
+    gate: short,
+    cabinClass: short,
   }),
   train: z.object({ trainNumber: short, trainName: short, coach: short, travelClass: short }),
   bus: z.object({ operator: short, busNumber: short, boardingPoint: short }),

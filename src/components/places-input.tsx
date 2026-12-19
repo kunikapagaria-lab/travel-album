@@ -20,7 +20,15 @@ type PlacesInputProps = Omit<React.ComponentProps<'input'>, 'value' | 'onChange'
  * Backspace in the empty box removes the last chip. Wrap it in a `Field`; the
  * label points at the text box.
  */
-export function PlacesInput({ value, onValueChange, draft, onDraftChange, max, maxLength, ...inputProps }: PlacesInputProps) {
+export function PlacesInput({
+  value,
+  onValueChange,
+  draft,
+  onDraftChange,
+  max,
+  maxLength,
+  ...inputProps
+}: PlacesInputProps) {
   const inputRef = React.useRef<HTMLInputElement>(null)
   const full = value.length >= max
 

@@ -32,7 +32,8 @@ export const expenseDoc = z
     ...authorship,
   })
   .superRefine((e, ctx) => {
-    if (compareMoney(e.amount, '0.00') <= 0) ctx.addIssue({ code: 'custom', path: ['amount'], message: 'must be more than 0' })
+    if (compareMoney(e.amount, '0.00') <= 0)
+      ctx.addIssue({ code: 'custom', path: ['amount'], message: 'must be more than 0' })
     const total = e.shares.reduce((acc, s) => acc.plus(s.amount), new Big(0))
     if (!total.eq(e.amount)) ctx.addIssue({ code: 'custom', path: ['shares'], message: 'must add up to the amount' })
     if (new Set(e.shares.map((s) => s.userId)).size !== e.shares.length) {

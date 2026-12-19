@@ -43,7 +43,9 @@ export function TodoRow({ item, shared, nameOf, onToggle, onOpen }: RowProps) {
         onClick={() => onOpen(item)}
         className="press -my-1 flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-sm py-1 text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <span className={cn('text-body break-words', item.done && 'text-muted-foreground line-through')}>{item.text}</span>
+        <span className={cn('text-body break-words', item.done && 'text-muted-foreground line-through')}>
+          {item.text}
+        </span>
         {doneBy && <span className="text-body-sm text-muted-foreground">{`Done by ${doneBy}`}</span>}
       </button>
       {assignee && (
@@ -125,7 +127,11 @@ export function TodoAddBox({ list, onAdd, onPaste }: AddBoxProps) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2" aria-label={list === 'shared' ? 'Add to the shared list' : 'Add to your list'}>
+    <form
+      onSubmit={submit}
+      className="flex flex-col gap-2"
+      aria-label={list === 'shared' ? 'Add to the shared list' : 'Add to your list'}
+    >
       <div className="flex gap-2">
         <Input
           ref={inputRef}
@@ -236,7 +242,13 @@ export function TodoSheet({ open, onOpenChange, item, members, onSave, onDelete 
     >
       <form id={formId} noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <Field label="Text">
-          <Input name="text" autoComplete="off" maxLength={CAPS.listText + 20} value={text} onChange={(e) => setText(e.target.value)} />
+          <Input
+            name="text"
+            autoComplete="off"
+            maxLength={CAPS.listText + 20}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
         </Field>
         {item.list === 'shared' && (
           <Field label="Assigned to">
@@ -310,20 +322,35 @@ export function TodoPasteSheet({ open, onOpenChange, list, room, onAdd }: PasteS
       open={open}
       onOpenChange={onOpenChange}
       title="Paste a list"
-      description={list === 'shared' ? 'One task per line. They go on the shared list.' : 'One task per line. They go on your own list.'}
+      description={
+        list === 'shared'
+          ? 'One task per line. They go on the shared list.'
+          : 'One task per line. They go on your own list.'
+      }
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="submit" form={formId} loading={saving} disabled={parsed.lines.length === 0 || parsed.problem !== null}>
+          <Button
+            type="submit"
+            form={formId}
+            loading={saving}
+            disabled={parsed.lines.length === 0 || parsed.problem !== null}
+          >
             {parsed.lines.length > 0 ? `Add ${taskCount(parsed.lines.length)}` : 'Add'}
           </Button>
         </>
       }
     >
       <form id={formId} noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-        <Field label="Your list" hint={parsed.lines.length > 0 ? taskCount(parsed.lines.length) : 'Bullets and checkboxes are removed for you.'} error={parsed.problem}>
+        <Field
+          label="Your list"
+          hint={
+            parsed.lines.length > 0 ? taskCount(parsed.lines.length) : 'Bullets and checkboxes are removed for you.'
+          }
+          error={parsed.problem}
+        >
           <Textarea
             name="list"
             rows={8}

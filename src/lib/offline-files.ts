@@ -99,7 +99,13 @@ function stillListed(qc: QueryClient, job: FileJob): boolean {
 
 async function setStatus(job: FileJob, state: FileState, reason: string | null) {
   await deviceDb()
-    .fileStatus.put({ attachmentId: job.attachment.id, tripId: job.tripId, state, reason, at: new Date().toISOString() })
+    .fileStatus.put({
+      attachmentId: job.attachment.id,
+      tripId: job.tripId,
+      state,
+      reason,
+      at: new Date().toISOString(),
+    })
     .catch(() => undefined)
 }
 
@@ -145,7 +151,9 @@ async function downloadOne(qc: QueryClient, job: FileJob, userId: string) {
 
 /** The file from storage through a short lived signed link. Throws ApiRequestError from the API, or a plain Error. */
 async function fetchFile(tripId: string, attachmentId: string): Promise<Blob> {
-  const { url } = await (await api.trips[':id'].attachments[':attachmentId'].url.$get({ param: { id: tripId, attachmentId } })).json()
+  const { url } = await (
+    await api.trips[':id'].attachments[':attachmentId'].url.$get({ param: { id: tripId, attachmentId } })
+  ).json()
   const res = await fetch(url)
   if (!res.ok) throw new Error(`Download failed (${res.status})`)
   return res.blob()
@@ -235,7 +243,9 @@ export function useViewerFile(file: { tripId: string; attachmentId: string } | n
     let live = true
     const setState = (value: ViewerFile) => setResult({ id: attachmentId, value })
     void (async () => {
-      const row = await deviceDb().offlineFiles.get(attachmentId).catch(() => undefined)
+      const row = await deviceDb()
+        .offlineFiles.get(attachmentId)
+        .catch(() => undefined)
       let blob = row?.blob
       if (!blob) {
         if (!onlineManager.isOnline()) {

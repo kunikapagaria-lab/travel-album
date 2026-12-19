@@ -1,6 +1,12 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import * as React from 'react'
-import { deriveReminders, type Reminder, type ReminderBooking, type ReminderItem, type ReminderTrip } from '../../shared/reminders'
+import {
+  deriveReminders,
+  type Reminder,
+  type ReminderBooking,
+  type ReminderItem,
+  type ReminderTrip,
+} from '../../shared/reminders'
 import { defaultReminderSettings } from '../../shared/schema/reminder-settings'
 import { notificationReadsQuery, reminderSettingsQuery } from '@/lib/reminder-data'
 import { reminderIdentity } from '@/lib/reminder-rules'
@@ -49,10 +55,18 @@ function subscribeClock(listener: () => void) {
 }
 
 function useReminderClock(): Date {
-  return React.useSyncExternalStore(subscribeClock, () => current, () => current)
+  return React.useSyncExternalStore(
+    subscribeClock,
+    () => current,
+    () => current,
+  )
 }
 
-type TripData = { trip: TripView | undefined; items: ReminderItem[] | undefined; bookings: ReminderBooking[] | undefined }
+type TripData = {
+  trip: TripView | undefined
+  items: ReminderItem[] | undefined
+  bookings: ReminderBooking[] | undefined
+}
 
 export interface RemindersState {
   userId: string | null
@@ -78,13 +92,11 @@ export function useReminders(): RemindersState {
       { queryKey: ['bookings', id], enabled: false },
     ]),
     combine: (results) =>
-      ids.map(
-        (_, i): TripData => ({
-          trip: results[i * 3]?.data as TripView | undefined,
-          items: results[i * 3 + 1]?.data as ReminderItem[] | undefined,
-          bookings: results[i * 3 + 2]?.data as ReminderBooking[] | undefined,
-        }),
-      ),
+      ids.map((_, i): TripData => ({
+        trip: results[i * 3]?.data as TripView | undefined,
+        items: results[i * 3 + 1]?.data as ReminderItem[] | undefined,
+        bookings: results[i * 3 + 2]?.data as ReminderBooking[] | undefined,
+      })),
   })
 
   const settings = useQuery({ ...reminderSettingsQuery, enabled: userId !== null })

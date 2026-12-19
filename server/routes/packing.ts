@@ -1,7 +1,19 @@
 import { Hono, type Context } from 'hono'
-import { bulkPackingInput, createPackingInput, patchPackingInput, untickPackingInput } from '../../shared/schema/index.js'
+import {
+  bulkPackingInput,
+  createPackingInput,
+  patchPackingInput,
+  untickPackingInput,
+} from '../../shared/schema/index.js'
 import type { AppEnv } from '../guard.js'
-import { createPacking, createPackingBulk, deletePacking, listPacking, patchPacking, untickPacking } from '../packing/packing.js'
+import {
+  createPacking,
+  createPackingBulk,
+  deletePacking,
+  listPacking,
+  patchPacking,
+  untickPacking,
+} from '../packing/packing.js'
 import { currentUser, jsonBody } from '../validate.js'
 
 /** The trip id from the parent mount (`/trips/:id`). */

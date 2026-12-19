@@ -53,7 +53,8 @@ export function pickRunnable<T extends RuleRow>(
 /** The soonest time a waiting change becomes due, or null when nothing is waiting on a timer. */
 export function nextWake(rows: readonly RuleRow[], now: number): number | null {
   let soonest: number | null = null
-  for (const r of rows) if (!r.blocked && r.nextTry > now && (soonest === null || r.nextTry < soonest)) soonest = r.nextTry
+  for (const r of rows)
+    if (!r.blocked && r.nextTry > now && (soonest === null || r.nextTry < soonest)) soonest = r.nextTry
   return soonest
 }
 
@@ -148,7 +149,10 @@ export function isNewerThan(updatedAt: string, held: string | null | undefined):
 }
 
 /** True when a cover change made here is still waiting to be sent for this trip (AC-27). */
-export function coverChangeWaiting(rows: readonly { kind: string; tripId: string; payload: Record<string, unknown> | null }[], tripId: string): boolean {
+export function coverChangeWaiting(
+  rows: readonly { kind: string; tripId: string; payload: Record<string, unknown> | null }[],
+  tripId: string,
+): boolean {
   return rows.some((r) => r.kind === 'patch' && r.tripId === tripId && r.payload !== null && 'isCover' in r.payload)
 }
 
@@ -162,17 +166,24 @@ export function coverChangeWaiting(rows: readonly { kind: string; tripId: string
 export function decideCover(own: CoverOwn, views: readonly CoverView[], waiting: boolean): CoverAction {
   if (waiting) return { kind: 'none' }
   const best = pickCover(views)
-  if (best && isNewerThan(best.updatedAt, own.changedAt) && (best.id !== own.pointer || own.changedAt !== best.updatedAt)) {
+  if (
+    best &&
+    isNewerThan(best.updatedAt, own.changedAt) &&
+    (best.id !== own.pointer || own.changedAt !== best.updatedAt)
+  ) {
     return { kind: 'set', photoId: best.id, updatedAt: best.updatedAt }
   }
   if (!best && own.pointer && own.changedAt) {
     const cleared = views.find((v) => v.id === own.pointer && !v.isCover)
-    if (cleared && isNewerThan(cleared.updatedAt, own.changedAt)) return { kind: 'clear', photoId: cleared.id, updatedAt: cleared.updatedAt }
+    if (cleared && isNewerThan(cleared.updatedAt, own.changedAt))
+      return { kind: 'clear', photoId: cleared.id, updatedAt: cleared.updatedAt }
   }
   return { kind: 'none' }
 }
 
 /** Albums whose cover was chosen before cover sync and still has to be sent once (AC-26). */
-export function coversToSend<T extends { coverPhotoId: string | null; coverUpdatedAt?: string }>(albums: readonly T[]): T[] {
+export function coversToSend<T extends { coverPhotoId: string | null; coverUpdatedAt?: string }>(
+  albums: readonly T[],
+): T[] {
   return albums.filter((a) => a.coverPhotoId && !a.coverUpdatedAt)
 }

@@ -35,18 +35,30 @@ export function TripPhotoCard({ card, link, shape = 'tall', sizes, transition = 
       image={image}
       sizes={sizes}
       style={transition ? { viewTransitionName: coverTransitionName(card.id) } : undefined}
-      className={cn('flex size-full flex-col justify-end rounded-xl p-5', shape === 'tall' ? 'aspect-[3/4]' : 'aspect-[4/5]')}
+      className={cn(
+        'flex size-full flex-col justify-end rounded-xl p-5',
+        shape === 'tall' ? 'aspect-[3/4]' : 'aspect-[4/5]',
+      )}
     >
       <Chip variant="cream" className="absolute top-4 left-4">
         {stageBadge(card, today)}
       </Chip>
       <span className={cn('text-balance', shape === 'tall' ? 'text-display' : 'text-display-sm')}>{card.name}</span>
-      <span className="mt-1 text-body-sm font-medium text-on-cover/90">{formatDayRange(card.startDay, card.endDay, today)}</span>
+      <span className="mt-1 text-body-sm font-medium text-on-cover/90">
+        {formatDayRange(card.startDay, card.endDay, today)}
+      </span>
     </Cover>
   )
-  return React.cloneElement(link as React.ReactElement<{ className?: string; children?: React.ReactNode }>, {
-    className: cn('press block rounded-xl outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring', className),
-  }, body)
+  return React.cloneElement(
+    link as React.ReactElement<{ className?: string; children?: React.ReactNode }>,
+    {
+      className: cn(
+        'press block rounded-xl outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring',
+        className,
+      ),
+    },
+    body,
+  )
 }
 
 /** The "New trip" card at the end of the carousel and at the start of the grid. */

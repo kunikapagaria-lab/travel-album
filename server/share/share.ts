@@ -4,7 +4,15 @@
  * its address and never reach live trip data.
  */
 import { isDeepStrictEqual } from 'node:util'
-import { SHARE_SLUG, type PublicItinerary, type PublicShare, type PutShareInput, type ShareView, type SharedItineraryDoc, type TripDoc } from '../../shared/schema/index.js'
+import {
+  SHARE_SLUG,
+  type PublicItinerary,
+  type PublicShare,
+  type PutShareInput,
+  type ShareView,
+  type SharedItineraryDoc,
+  type TripDoc,
+} from '../../shared/schema/index.js'
 import { bookings, items, sharedItineraries } from '../collections.js'
 import { ApiError } from '../errors.js'
 import { requireTripMember } from '../membership.js'
@@ -137,4 +145,3 @@ export async function getPublicShare(slug: string): Promise<PublicShare> {
   if (!record?.snapshot || !record.publishedAt) throw notShared()
   return { snapshot: record.snapshot, publishedAt: record.publishedAt }
 }
-

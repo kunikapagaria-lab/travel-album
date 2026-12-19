@@ -110,7 +110,15 @@ async function applySync(qc: QueryClient, res: SyncResponse, waitingAtStart: Set
   for (const c of res.changed) {
     const id = c.trip.id
     if (busy(id)) continue
-    const keys = [['trip', id], ['items', id], ['bookings', id], ['contacts', id], ['packing', id], ['todos', id], ['money', id]] as const
+    const keys = [
+      ['trip', id],
+      ['items', id],
+      ['bookings', id],
+      ['contacts', id],
+      ['packing', id],
+      ['todos', id],
+      ['money', id],
+    ] as const
     await Promise.all(keys.map((queryKey) => qc.cancelQueries({ queryKey, exact: true })))
     qc.setQueryData(['trip', id], c.trip)
     qc.setQueryData(['items', id], c.items)
@@ -126,7 +134,14 @@ async function applySync(qc: QueryClient, res: SyncResponse, waitingAtStart: Set
   // A trip with changes waiting is never treated as gone (a trip created offline, AC-16).
   for (const id of res.gone) if (!busy(id)) await removeTripFromPhone(qc, id, { tellIfLost: true })
 
-  const failedTrips = new Set(await deviceDb().failedChanges.toArray().then((rows) => rows.map((r) => r.tripId), () => []))
+  const failedTrips = new Set(
+    await deviceDb()
+      .failedChanges.toArray()
+      .then(
+        (rows) => rows.map((r) => r.tripId),
+        () => [],
+      ),
+  )
   await qc.cancelQueries({ queryKey: ['trips'], exact: true })
   const waitingAtMerge = waitingTripIds(qc)
   qc.setQueryData<TripCard[]>(['trips'], (cached) =>
@@ -142,9 +157,14 @@ async function applySync(qc: QueryClient, res: SyncResponse, waitingAtStart: Set
  */
 export async function removeTripFromPhone(qc: QueryClient, id: string, opts: { tellIfLost?: boolean } = {}) {
   const name =
-    qc.getQueryData<TripCard[]>(['trips'])?.find((t) => t.id === id)?.name ?? qc.getQueryData<TripView>(['trip', id])?.name
+    qc.getQueryData<TripCard[]>(['trips'])?.find((t) => t.id === id)?.name ??
+    qc.getQueryData<TripView>(['trip', id])?.name
   const db = deviceDb()
-  const failed = await db.failedChanges.where('tripId').equals(id).count().catch(() => 0)
+  const failed = await db.failedChanges
+    .where('tripId')
+    .equals(id)
+    .count()
+    .catch(() => 0)
   const lost = failed + takeLostChanges(id)
 
   qc.setQueryData<TripCard[]>(['trips'], (old) => old?.filter((t) => t.id !== id))
@@ -153,7 +173,8 @@ export async function removeTripFromPhone(qc: QueryClient, id: string, opts: { t
     const { [id]: _drop, ...rest } = old
     return rest
   })
-  for (const root of ['items', 'bookings', 'contacts', 'packing', 'todos', 'money']) qc.removeQueries({ queryKey: [root, id], exact: true })
+  for (const root of ['items', 'bookings', 'contacts', 'packing', 'todos', 'money'])
+    qc.removeQueries({ queryKey: [root, id], exact: true })
   // Someone looking at the trip right now: reload it, so the "no longer in this trip" screen shows.
   const tripQuery = qc.getQueryCache().find({ queryKey: ['trip', id], exact: true })
   if (tripQuery && tripQuery.getObserversCount() > 0) void qc.invalidateQueries({ queryKey: ['trip', id], exact: true })
@@ -195,7 +216,10 @@ export function startSyncLoop(qc: QueryClient = queryClient) {
   // The queue finished sending: refresh the trips it touched.
   let waiting = 0
   qc.getMutationCache().subscribe(() => {
-    const now = qc.getMutationCache().getAll().filter((m) => m.state.status === 'pending').length
+    const now = qc
+      .getMutationCache()
+      .getAll()
+      .filter((m) => m.state.status === 'pending').length
     if (waiting > 0 && now === 0) requestSync()
     waiting = now
   })

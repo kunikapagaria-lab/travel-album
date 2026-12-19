@@ -70,7 +70,10 @@ export const tripDoc = z
     coverPhoto: coverPhoto.nullable().optional(),
     members: z.array(member).min(1).max(LIMITS.members),
     formerMembers: z.array(formerMember),
-    inviteToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/).nullable(),
+    inviteToken: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{43}$/)
+      .nullable(),
     days: z.record(day, dayDetail),
     categories: z.array(category).max(LIMITS.categories),
     stageOverride: z.enum(STAGES).nullable(),

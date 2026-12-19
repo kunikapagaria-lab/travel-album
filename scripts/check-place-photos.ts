@@ -45,7 +45,11 @@ const ref = (id: string, place: string): PhotoRef => ({
   height: 3000,
   alt: `a view of ${place}`,
   place,
-  credit: { name: 'Some One', profileUrl: 'https://unsplash.com/@someone', photoUrl: `https://unsplash.com/photos/${id}` },
+  credit: {
+    name: 'Some One',
+    profileUrl: 'https://unsplash.com/@someone',
+    photoUrl: `https://unsplash.com/photos/${id}`,
+  },
   downloadLocation: `https://api.unsplash.com/photos/${id}/download`,
 })
 
@@ -88,7 +92,8 @@ async function call(user: string | null, method: string, path: string, body?: un
   const text = await res.text()
   return { status: res.status, body: text ? JSON.parse(text) : null }
 }
-const photosFor = (user: string | null, place: string) => call(user, 'GET', `/place-photos?place=${encodeURIComponent(place)}`)
+const photosFor = (user: string | null, place: string) =>
+  call(user, 'GET', `/place-photos?place=${encodeURIComponent(place)}`)
 
 let passed = 0
 async function check(name: string, fn: () => Promise<void>) {
@@ -110,7 +115,13 @@ const newTrip = (over: Record<string, unknown> = {}) => ({
 console.log(`Using throwaway database ${db.databaseName}`)
 try {
   await ensureIndexes(db)
-  await users.insertMany([OWNER, EDITOR, STRANGER].map((id) => ({ _id: new ObjectId(id), name: NAMES[id], email: `${NAMES[id]}@example.com` })))
+  await users.insertMany(
+    [OWNER, EDITOR, STRANGER].map((id) => ({
+      _id: new ObjectId(id),
+      name: NAMES[id],
+      email: `${NAMES[id]}@example.com`,
+    })),
+  )
   setPhotoSource(fake)
 
   await check('AC-18 signed out gets 401; a bad place gets 400', async () => {
@@ -181,21 +192,30 @@ try {
   })
 
   await check('AC-13 forgery: an unknown photo id or a place not on the trip is 400', async () => {
-    const unknown = await call(OWNER, 'PATCH', `/trips/${input.id}`, { coverPhoto: { place: 'Goa, India', photoId: 'made-up' } })
+    const unknown = await call(OWNER, 'PATCH', `/trips/${input.id}`, {
+      coverPhoto: { place: 'Goa, India', photoId: 'made-up' },
+    })
     assert.equal(unknown.status, 400)
-    const wrongPlace = await call(OWNER, 'PATCH', `/trips/${input.id}`, { coverPhoto: { place: 'Paris, France', photoId: 'keralaindia1' } })
+    const wrongPlace = await call(OWNER, 'PATCH', `/trips/${input.id}`, {
+      coverPhoto: { place: 'Paris, France', photoId: 'keralaindia1' },
+    })
     assert.equal(wrongPlace.status, 400)
   })
 
   await check('AC-13 a photo outside the cache is looked up by id', async () => {
-    const r = await call(OWNER, 'PATCH', `/trips/${input.id}`, { coverPhoto: { place: 'Goa, India', photoId: 'remote1' } })
+    const r = await call(OWNER, 'PATCH', `/trips/${input.id}`, {
+      coverPhoto: { place: 'Goa, India', photoId: 'remote1' },
+    })
     assert.equal(r.status, 200)
     assert.equal(r.body.coverPhoto.photoId, 'remote1')
   })
 
   await check('AC-13 permissions: a stranger gets 403; an editor may change it; null clears it', async () => {
     assert.equal((await call(STRANGER, 'PATCH', `/trips/${input.id}`, { coverPhoto: null })).status, 403)
-    await trips.updateOne({ _id: input.id }, { $push: { members: { userId: EDITOR, role: 'editor', joinedAt: new Date().toISOString() } } })
+    await trips.updateOne(
+      { _id: input.id },
+      { $push: { members: { userId: EDITOR, role: 'editor', joinedAt: new Date().toISOString() } } },
+    )
     const r = await call(EDITOR, 'PATCH', `/trips/${input.id}`, { coverPhoto: null })
     assert.equal(r.status, 200)
     assert.equal(r.body.coverPhoto, null)

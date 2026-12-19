@@ -12,7 +12,14 @@ import './index.css'
 import './lib/theme'
 // Catches the browser's one time install offer before React renders (spec 0011, AC-1).
 import './lib/install'
-import { adoptUser, clearSavedData, createDevicePersister, flushOnHide, keepSavedQueries, persistOptions } from './lib/offline-cache'
+import {
+  adoptUser,
+  clearSavedData,
+  createDevicePersister,
+  flushOnHide,
+  keepSavedQueries,
+  persistOptions,
+} from './lib/offline-cache'
 import { setFlushBeforeFiles } from './lib/offline-files'
 import { markRestoredQueued } from './lib/offline-queue'
 import { queryClient } from './lib/query'

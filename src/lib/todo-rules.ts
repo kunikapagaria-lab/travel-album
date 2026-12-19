@@ -57,9 +57,13 @@ export function parseTodoPaste(raw: string, room: number): PasteResult {
   if (lines.length === 0) return { lines, problem: null }
   const long = lines.find((l) => l.length > CAPS.listText)
   if (long) return { lines, problem: `This line is over ${CAPS.listText} characters: "${long.slice(0, 40)}…"` }
-  if (lines.length > MAX_PASTE_ITEMS) return { lines, problem: `Paste at most ${MAX_PASTE_ITEMS} tasks at a time; your paste has ${lines.length}` }
+  if (lines.length > MAX_PASTE_ITEMS)
+    return { lines, problem: `Paste at most ${MAX_PASTE_ITEMS} tasks at a time; your paste has ${lines.length}` }
   if (lines.length > room) {
-    return { lines, problem: `You can add ${room} more ${room === 1 ? 'task' : 'tasks'} to this list; your paste has ${lines.length}` }
+    return {
+      lines,
+      problem: `You can add ${room} more ${room === 1 ? 'task' : 'tasks'} to this list; your paste has ${lines.length}`,
+    }
   }
   return { lines, problem: null }
 }

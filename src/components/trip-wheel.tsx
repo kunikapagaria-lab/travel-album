@@ -72,7 +72,10 @@ export function TripWheel({
   React.useLayoutEffect(() => {
     const el = scrollRef.current
     if (!el || height === 0 || width === 0) return
-    const at = Math.max(0, idsRef.current.findIndex((t) => t.id === activeId))
+    const at = Math.max(
+      0,
+      idsRef.current.findIndex((t) => t.id === activeId),
+    )
     el.scrollTop = wheelScrollTop(at)
     pose()
     // Only when the size or the list changes: later changes come from turning the wheel.
@@ -103,7 +106,10 @@ export function TripWheel({
     scrollRef.current?.scrollTo({ top: wheelScrollTop(clamped), behavior: calm ? 'auto' : 'smooth' })
   }
 
-  const at = Math.max(0, trips.findIndex((t) => t.id === activeId))
+  const at = Math.max(
+    0,
+    trips.findIndex((t) => t.id === activeId),
+  )
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') turnTo(at + 1)
     else if (e.key === 'ArrowUp') turnTo(at - 1)
@@ -115,14 +121,28 @@ export function TripWheel({
 
   const padding = Math.max(0, (height - WHEEL_ITEM) / 2)
   // The thin circle the names sit on: its right edge is just left of the middle name.
-  const circle = { width: WHEEL_RADIUS * 2, height: WHEEL_RADIUS * 2, left: gutter - 10 - WHEEL_RADIUS * 2, top: height / 2 - WHEEL_RADIUS }
+  const circle = {
+    width: WHEEL_RADIUS * 2,
+    height: WHEEL_RADIUS * 2,
+    left: gutter - 10 - WHEEL_RADIUS * 2,
+    top: height / 2 - WHEEL_RADIUS,
+  }
 
   return (
     <div className="relative min-h-72 flex-1 overflow-hidden">
-      {height > 0 && <div aria-hidden className="pointer-events-none absolute rounded-full border border-on-cover/30" style={circle} />}
+      {height > 0 && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute rounded-full border border-on-cover/30"
+          style={circle}
+        />
+      )}
       {height > 0 && trips.length > 1 && (
         // A thin track on the right with a handle that follows the wheel.
-        <div aria-hidden className="pointer-events-none absolute top-[12%] right-3 bottom-[12%] w-0.5 rounded-full bg-on-cover/15">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-[12%] right-3 bottom-[12%] w-0.5 rounded-full bg-on-cover/15"
+        >
           <span
             className="absolute left-1/2 h-9 w-2.5 -translate-x-1/2 rounded-full bg-on-cover/80 transition-[top] duration-(--duration-base)"
             style={{ top: `calc((100% - 2.25rem) * ${index / (trips.length - 1)})` }}

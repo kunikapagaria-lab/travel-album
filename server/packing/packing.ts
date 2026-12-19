@@ -33,7 +33,8 @@ const ownerOf = (list: PackingList, userId: string) => (list === 'shared' ? null
 
 const byKey = (a: PackingItemDoc, b: PackingItemDoc) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0)
 
-const limitMessage = (list: PackingList) => (list === 'shared' ? 'The shared list' : 'Your list') + ` already has ${LIMITS.packingItems} items`
+const limitMessage = (list: PackingList) =>
+  (list === 'shared' ? 'The shared list' : 'Your list') + ` already has ${LIMITS.packingItems} items`
 
 type Scope = ReturnType<typeof tripScope>
 
@@ -119,7 +120,10 @@ export async function createPackingBulk(
   const onList = await listOf(scope, input.list, userId)
   const room = Math.max(0, LIMITS.packingItems - onList.length)
   if (fresh.length > room) {
-    throw new ApiError('conflict', `You can add ${room} more ${room === 1 ? 'item' : 'items'} to this list; your paste has ${fresh.length}`)
+    throw new ApiError(
+      'conflict',
+      `You can add ${room} more ${room === 1 ? 'item' : 'items'} to this list; your paste has ${fresh.length}`,
+    )
   }
   if (fresh.length === 0) return already
 
@@ -128,7 +132,15 @@ export async function createPackingBulk(
   const keys = keysAtEnd(lastKeyOf(onList), fresh.length)
   const now = nowIso()
   const docs = fresh.map((i, n) =>
-    newPackingDoc({ id: i.id, list: input.list, text: i.text, section: input.section, assigneeId: null }, trip._id, userId, memberIds, sections, keys[n]!, now),
+    newPackingDoc(
+      { id: i.id, list: input.list, text: i.text, section: input.section, assigneeId: null },
+      trip._id,
+      userId,
+      memberIds,
+      sections,
+      keys[n]!,
+      now,
+    ),
   )
   // Built here from the session (tripId, owner), never from the request, so no scope check is skipped.
   await packingItems.insertMany(docs)
@@ -149,7 +161,14 @@ export async function patchPacking(
   if (!old) throw gone()
   const list: PackingList = old.ownerId === null ? 'shared' : 'mine'
   const sections = patch.section === undefined ? [] : (await listOf(scope, list, userId)).map((x) => x.section)
-  const doc = applyPackingPatch(old, patch, userId, trip.members.map((m) => m.userId), sections, nowIso())
+  const doc = applyPackingPatch(
+    old,
+    patch,
+    userId,
+    trip.members.map((m) => m.userId),
+    sections,
+    nowIso(),
+  )
 
   const set: Partial<PackingItemDoc> = { updatedAt: doc.updatedAt, updatedBy: userId }
   if (patch.text !== undefined) set.text = doc.text

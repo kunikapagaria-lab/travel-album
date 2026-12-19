@@ -36,7 +36,10 @@ const create = (over: Record<string, unknown> = {}) =>
 
 describe('booking input schemas (AC-3, AC-4)', () => {
   it('accepts each type with its own detail fields', () => {
-    expect(create({ details: { airline: 'IndiGo', fromTerminal: 'T1' } }).details).toEqual({ airline: 'IndiGo', fromTerminal: 'T1' })
+    expect(create({ details: { airline: 'IndiGo', fromTerminal: 'T1' } }).details).toEqual({
+      airline: 'IndiGo',
+      fromTerminal: 'T1',
+    })
     expect(create({ type: 'train', details: { coach: 'B2' } }).details).toEqual({ coach: 'B2' })
     expect(create({ type: 'hotel', details: { guests: 2 } }).details).toEqual({ guests: 2 })
     expect(create({ type: 'event', details: { venue: 'Vagator' } }).details).toEqual({ venue: 'Vagator' })
@@ -45,7 +48,9 @@ describe('booking input schemas (AC-3, AC-4)', () => {
   })
 
   it('needs a title and a start day; caps short fields and notes', () => {
-    expect(createBookingInput.safeParse({ id: uuidv7(), type: 'flight', title: ' ', startDay: '2026-12-20' }).success).toBe(false)
+    expect(
+      createBookingInput.safeParse({ id: uuidv7(), type: 'flight', title: ' ', startDay: '2026-12-20' }).success,
+    ).toBe(false)
     expect(createBookingInput.safeParse({ id: uuidv7(), type: 'flight', title: 'X' }).success).toBe(false)
     expect(() => create({ seat: 'x'.repeat(61) })).toThrow()
     expect(() => create({ notes: 'x'.repeat(5001) })).toThrow()
@@ -64,7 +69,9 @@ describe('booking input schemas (AC-3, AC-4)', () => {
   it('keeps the end after the start (AC-4)', () => {
     expect(() => create({ endDay: '2026-12-20' })).toThrow('The end day must be after the start day')
     expect(() => create({ endTime: '10:00' })).toThrow('Add a start time before an end time')
-    expect(() => create({ startTime: '10:00', endTime: '09:00' })).toThrow("The end time can't be before the start time")
+    expect(() => create({ startTime: '10:00', endTime: '09:00' })).toThrow(
+      "The end time can't be before the start time",
+    )
     // On a later day, an earlier clock time is fine (an overnight train).
     expect(create({ startTime: '22:00', endDay: '2026-12-21', endTime: '06:00' }).endTime).toBe('06:00')
   })
@@ -129,7 +136,17 @@ describe('applyBookingPatch (AC-6)', () => {
 
   it('details are checked against the booking type and keep the type', () => {
     expect(patch({ details: { gate: '12' } }).details).toEqual({ gate: '12' })
-    expect(errorFields(() => applyBookingPatch(makeBooking(trip, { type: 'hotel', details: {} }), patchBookingInput.parse({ details: { guests: 40 } }), trip, OWNER, NOW))).toHaveProperty(['details.guests'])
+    expect(
+      errorFields(() =>
+        applyBookingPatch(
+          makeBooking(trip, { type: 'hotel', details: {} }),
+          patchBookingInput.parse({ details: { guests: 40 } }),
+          trip,
+          OWNER,
+          NOW,
+        ),
+      ),
+    ).toHaveProperty(['details.guests'])
   })
 })
 
@@ -145,7 +162,13 @@ describe('booking form (AC-4, AC-5, AC-6)', () => {
 
   it('shows errors next to the field', () => {
     const v = emptyBookingForm('hotel', '2026-12-20', [OWNER])
-    const errors = checkBookingForm({ ...v, travellerIds: [], endDay: '2026-12-19', details: { guests: 'two' }, price: '1.234' })
+    const errors = checkBookingForm({
+      ...v,
+      travellerIds: [],
+      endDay: '2026-12-19',
+      details: { guests: 'two' },
+      price: '1.234',
+    })
     expect(Object.keys(errors).sort()).toEqual(['details.guests', 'endDay', 'price', 'title', 'travellerIds'])
   })
 
@@ -153,7 +176,9 @@ describe('booking form (AC-4, AC-5, AC-6)', () => {
     const b = view({ price: '1500.00' })
     const before = formFromBooking(b)
     expect(changedBookingFormFields(before, { ...before, price: '1500' })).toEqual({})
-    expect(changedBookingFormFields(before, { ...before, seat: '2A', details: { ...before.details, gate: '4' } })).toEqual({
+    expect(
+      changedBookingFormFields(before, { ...before, seat: '2A', details: { ...before.details, gate: '4' } }),
+    ).toEqual({
       seat: '2A',
       details: { airline: 'IndiGo', flightNumber: '6E 123', gate: '4' },
     })
@@ -170,10 +195,19 @@ describe('booking form (AC-4, AC-5, AC-6)', () => {
 
 describe('groupBookings (AC-1, AC-2)', () => {
   const now = new Date('2026-12-20T08:00:00.000Z') // 13:30 India time on the first day
-  const past = view({ title: 'Past', startAt: istMoment('2026-12-20', '06:00'), endAt: istMoment('2026-12-20', '08:00') })
+  const past = view({
+    title: 'Past',
+    startAt: istMoment('2026-12-20', '06:00'),
+    endAt: istMoment('2026-12-20', '08:00'),
+  })
   const next = view({ title: 'Next', startAt: istMoment('2026-12-20', '18:00'), endAt: null, travellerIds: [EDITOR] })
   const untimed = view({ title: 'Untimed', startDay: '2026-12-22', startAt: null, endAt: null })
-  const timedSameDay = view({ title: 'Timed', startDay: '2026-12-22', startAt: istMoment('2026-12-22', '09:00'), endAt: null })
+  const timedSameDay = view({
+    title: 'Timed',
+    startDay: '2026-12-22',
+    startAt: istMoment('2026-12-22', '09:00'),
+    endAt: null,
+  })
   const after = view({ title: 'After', startDay: '2026-12-27', startAt: null, endAt: null })
 
   it('orders by time, untimed at noon, with next up, later, outside and past', () => {
@@ -228,17 +262,29 @@ describe('bookings in the Plan (AC-11)', () => {
   })
 
   it('other multi day bookings show Day n/m', () => {
-    const train = view({ type: 'train', title: 'Night train', startDay: '2026-12-20', endDay: '2026-12-21', endAt: null, details: {} })
+    const train = view({
+      type: 'train',
+      title: 'Night train',
+      startDay: '2026-12-20',
+      endDay: '2026-12-21',
+      endAt: null,
+      details: {},
+    })
     expect(bookingPlanRows(train).map((r) => r.part)).toEqual([null, { n: 2, of: 2 }])
   })
 
   it('merges with items by time and leaves out days outside the trip', () => {
-    const lunch = { ...toItemViewLike(makeItem(trip, { startDay: '2026-12-20', startAt: istMoment('2026-12-20', '13:00') })) }
+    const lunch = {
+      ...toItemViewLike(makeItem(trip, { startDay: '2026-12-20', startAt: istMoment('2026-12-20', '13:00') })),
+    }
     const flight = view({ startDay: '2026-12-20', startAt: istMoment('2026-12-20', '09:00'), endAt: null })
     const early = view({ startDay: '2026-12-19', endDay: '2026-12-20', startAt: null, endAt: null })
     const plan = layoutPlan(trip, [lunch], [flight, early])
     const day1 = plan.days[0]!
-    expect(timedRows(day1).map((r) => (r.kind === 'item' ? r.item.title : r.row.title))).toEqual(['BLR to COK', 'Tea garden walk'])
+    expect(timedRows(day1).map((r) => (r.kind === 'item' ? r.item.title : r.row.title))).toEqual([
+      'BLR to COK',
+      'Tea garden walk',
+    ])
     expect(day1.continuingBookings.map((r) => r.part)).toEqual([{ n: 2, of: 2 }])
     expect(plan.days.flatMap((d) => d.timedBookings.concat(d.untimedBookings, d.continuingBookings)).length).toBe(2)
   })
@@ -256,14 +302,23 @@ describe('ticket files (AC-7, AC-9)', async () => {
   const MB = 1024 * 1024
 
   it('accepts the five file types, up to 10 MB', () => {
-    expect(checkPickedFile({ name: 'pass.pdf', type: 'application/pdf', size: 10 * MB })).toEqual({ ok: true, contentType: 'application/pdf' })
+    expect(checkPickedFile({ name: 'pass.pdf', type: 'application/pdf', size: 10 * MB })).toEqual({
+      ok: true,
+      contentType: 'application/pdf',
+    })
     expect(checkPickedFile({ name: 'a.png', type: 'image/png', size: 1 }).ok).toBe(true)
     expect(checkPickedFile({ name: 'a.webp', type: 'image/webp', size: 1 }).ok).toBe(true)
   })
 
   it('refuses a wrong type or a too large file, naming it', () => {
-    expect(checkPickedFile({ name: 'page.html', type: 'text/html', size: 10 })).toEqual({ ok: false, error: "page.html isn't a PDF, JPEG, PNG, WebP or HEIC file" })
-    expect(checkPickedFile({ name: 'big.jpg', type: 'image/jpeg', size: 12 * MB })).toEqual({ ok: false, error: 'big.jpg is over 10 MB' })
+    expect(checkPickedFile({ name: 'page.html', type: 'text/html', size: 10 })).toEqual({
+      ok: false,
+      error: "page.html isn't a PDF, JPEG, PNG, WebP or HEIC file",
+    })
+    expect(checkPickedFile({ name: 'big.jpg', type: 'image/jpeg', size: 12 * MB })).toEqual({
+      ok: false,
+      error: 'big.jpg is over 10 MB',
+    })
     expect(checkPickedFile({ name: 'empty.pdf', type: 'application/pdf', size: 0 }).ok).toBe(false)
   })
 
@@ -285,8 +340,12 @@ describe('ticket files (AC-7, AC-9)', async () => {
 
   it('opens inline under the file name, with quotes and non ASCII made safe', () => {
     expect(inlineDisposition('ticket.pdf')).toBe(`inline; filename="ticket.pdf"; filename*=UTF-8''ticket.pdf`)
-    expect(inlineDisposition('Voucher "Goa".pdf')).toBe(`inline; filename="Voucher _Goa_.pdf"; filename*=UTF-8''Voucher%20%22Goa%22.pdf`)
-    expect(inlineDisposition('Café ✈ (1).png')).toBe(`inline; filename="Cafe _ (1).png"; filename*=UTF-8''Caf%C3%A9%20%E2%9C%88%20%281%29.png`)
+    expect(inlineDisposition('Voucher "Goa".pdf')).toBe(
+      `inline; filename="Voucher _Goa_.pdf"; filename*=UTF-8''Voucher%20%22Goa%22.pdf`,
+    )
+    expect(inlineDisposition('Café ✈ (1).png')).toBe(
+      `inline; filename="Cafe _ (1).png"; filename*=UTF-8''Caf%C3%A9%20%E2%9C%88%20%281%29.png`,
+    )
     expect(inlineDisposition('a\\b.pdf')).toBe(`inline; filename="a_b.pdf"; filename*=UTF-8''a%5Cb.pdf`)
   })
 

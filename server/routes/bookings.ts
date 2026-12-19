@@ -1,5 +1,10 @@
 import { Hono, type Context } from 'hono'
-import { confirmUploadInput, createBookingInput, patchBookingInput, uploadRequestInput } from '../../shared/schema/index.js'
+import {
+  confirmUploadInput,
+  createBookingInput,
+  patchBookingInput,
+  uploadRequestInput,
+} from '../../shared/schema/index.js'
 import { confirmUpload, deleteAttachment, downloadUrl, requestUpload } from '../bookings/attachments.js'
 import { createBooking, deleteBooking, listBookings, patchBooking } from '../bookings/bookings.js'
 import type { AppEnv } from '../guard.js'

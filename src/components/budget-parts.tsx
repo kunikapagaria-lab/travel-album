@@ -13,7 +13,15 @@ import { formatMoney, saveBudget } from '@/lib/money'
 import { errorText } from '@/lib/trips'
 import { useQueryClient } from '@tanstack/react-query'
 import { balances, suggestedPayments, type Payment } from '../../shared/balances'
-import { budgetLeft, canDeleteSettlement, canRecordSettlement, SPEND_CATEGORIES, SPEND_LABELS, spentByCategory, totalSpent } from '../../shared/spend'
+import {
+  budgetLeft,
+  canDeleteSettlement,
+  canRecordSettlement,
+  SPEND_CATEGORIES,
+  SPEND_LABELS,
+  spentByCategory,
+  totalSpent,
+} from '../../shared/spend'
 import { positiveMoney, type BudgetInput, type ExpenseView, type SettlementView } from '../../shared/schema/money-api'
 import type { Budget, SpendCategory } from '../../shared/schema/trip'
 import type { TripView } from '../../shared/schema/trip-api'
@@ -48,7 +56,10 @@ function BudgetLine({ label, icon, spent, budget, currency }: BarProps) {
           <p className="flex items-center gap-1.5 text-body-sm text-muted-foreground">
             {status.over && <TriangleAlert className="size-4 text-destructive" aria-hidden />}
             <span>
-              Budget {formatMoney(budget, currency)} · {status.over ? `Over by ${formatMoney(status.left, currency)}` : `${formatMoney(status.left, currency)} left`}
+              Budget {formatMoney(budget, currency)} ·{' '}
+              {status.over
+                ? `Over by ${formatMoney(status.left, currency)}`
+                : `${formatMoney(status.left, currency)} left`}
             </span>
           </p>
         </>
@@ -95,7 +106,9 @@ export function BudgetTab({ trip, expenses, isOwner, online, onSet }: BudgetTabP
         <ul className="divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
           <BudgetLine label="Total" spent={total} budget={budget?.total} currency={trip.currency} />
         </ul>
-        {isOwner && !online && <p className="px-1 text-body-sm text-muted-foreground">Setting the budget needs a connection.</p>}
+        {isOwner && !online && (
+          <p className="px-1 text-body-sm text-muted-foreground">Setting the budget needs a connection.</p>
+        )}
       </section>
       <section aria-labelledby="budget-cats" className="flex flex-col gap-1">
         <SectionHeader id="budget-cats" title="By category" />
@@ -129,7 +142,13 @@ export function BudgetSheet({ open, onOpenChange, tripId, currency, budget }: Bu
   const formId = React.useId()
   const qc = useQueryClient()
   const start = React.useCallback(
-    () => ({ total: budget?.total ?? '', cats: Object.fromEntries(SPEND_CATEGORIES.map((c) => [c, budget?.byCategory[c] ?? ''])) as Record<SpendCategory, string> }),
+    () => ({
+      total: budget?.total ?? '',
+      cats: Object.fromEntries(SPEND_CATEGORIES.map((c) => [c, budget?.byCategory[c] ?? ''])) as Record<
+        SpendCategory,
+        string
+      >,
+    }),
     [budget],
   )
   const [vals, setVals] = React.useState(start)
@@ -199,7 +218,14 @@ export function BudgetSheet({ open, onOpenChange, tripId, currency, budget }: Bu
     >
       <form id={formId} noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <Field label={`Whole trip (${currency})`} error={errors.total}>
-          <Input name="total" inputMode="decimal" autoComplete="off" placeholder="Not set" value={vals.total} onChange={(e) => setVals((v) => ({ ...v, total: e.target.value }))} />
+          <Input
+            name="total"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="Not set"
+            value={vals.total}
+            onChange={(e) => setVals((v) => ({ ...v, total: e.target.value }))}
+          />
         </Field>
         {SPEND_CATEGORIES.map((c) => (
           <Field key={c} label={SPEND_LABELS[c]} error={errors[c]}>
@@ -241,26 +267,36 @@ export function SettleTab({ trip, expenses, settlements, nameOf, meId, onMarkPai
   const mine = new Big(nets.get(meId) ?? '0')
   const you = (id: string) => (id === meId ? 'You' : nameOf(id))
   const money = (a: string) => formatMoney(a, trip.currency)
-  const recent = React.useMemo(() => [...settlements].sort((a, b) => (a.settledAt < b.settledAt ? 1 : -1)), [settlements])
+  const recent = React.useMemo(
+    () => [...settlements].sort((a, b) => (a.settledAt < b.settledAt ? 1 : -1)),
+    [settlements],
+  )
 
   return (
     <>
       <div className="rounded-xl bg-card px-4 py-4 shadow-card" aria-live="polite">
         <p className="text-body font-semibold">
-          {mine.gt(0) ? `You are owed ${money(mine.toFixed(2))}` : mine.lt(0) ? `You owe ${money(mine.abs().toFixed(2))}` : 'You are all settled up'}
+          {mine.gt(0)
+            ? `You are owed ${money(mine.toFixed(2))}`
+            : mine.lt(0)
+              ? `You owe ${money(mine.abs().toFixed(2))}`
+              : 'You are all settled up'}
         </p>
       </div>
 
       <section aria-labelledby="settle-suggested" className="flex flex-col gap-1">
         <SectionHeader id="settle-suggested" title="Suggested payments" />
         {payments.length === 0 ? (
-          <p className="rounded-xl bg-card px-4 py-8 text-center text-body text-muted-foreground shadow-card">Everyone is settled up</p>
+          <p className="rounded-xl bg-card px-4 py-8 text-center text-body text-muted-foreground shadow-card">
+            Everyone is settled up
+          </p>
         ) : (
           <ul className="divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
             {payments.map((p) => (
               <li key={`${p.from}-${p.to}`} className="flex min-h-14 items-center gap-3 px-4 py-2 sm:px-5">
                 <span className="min-w-0 flex-1 text-body">
-                  <span className="font-medium">{you(p.from)}</span> {p.from === meId ? 'pay' : 'pays'} <span className="font-medium">{you(p.to)}</span>
+                  <span className="font-medium">{you(p.from)}</span> {p.from === meId ? 'pay' : 'pays'}{' '}
+                  <span className="font-medium">{you(p.to)}</span>
                 </span>
                 <span className="shrink-0 text-body font-semibold tabular-nums">{money(p.amount)}</span>
                 {canRecordSettlement({ fromUserId: p.from, toUserId: p.to }, meId, trip.myRole) && (
@@ -277,7 +313,9 @@ export function SettleTab({ trip, expenses, settlements, nameOf, meId, onMarkPai
       <section aria-labelledby="settle-recorded" className="flex flex-col gap-1">
         <SectionHeader id="settle-recorded" title="Payments recorded" />
         {recent.length === 0 ? (
-          <p className="rounded-xl bg-card px-4 py-6 text-center text-body-sm text-muted-foreground shadow-card">No payments recorded yet</p>
+          <p className="rounded-xl bg-card px-4 py-6 text-center text-body-sm text-muted-foreground shadow-card">
+            No payments recorded yet
+          </p>
         ) : (
           <ul className="divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
             {recent.map((s) => (
@@ -291,7 +329,12 @@ export function SettleTab({ trip, expenses, settlements, nameOf, meId, onMarkPai
                 </span>
                 <span className="shrink-0 text-body font-semibold tabular-nums">{money(s.amount)}</span>
                 {canDeleteSettlement(s, meId, trip.myRole) && (
-                  <Button size="icon" variant="ghost" aria-label={`Delete payment from ${you(s.fromUserId)} to ${you(s.toUserId)}`} onClick={() => onDelete(s)}>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`Delete payment from ${you(s.fromUserId)} to ${you(s.toUserId)}`}
+                    onClick={() => onDelete(s)}
+                  >
                     <Trash2 aria-hidden />
                   </Button>
                 )}
@@ -355,7 +398,11 @@ export function MarkPaidSheet({ open, onOpenChange, payment, currency, nameOf, m
       open={open}
       onOpenChange={onOpenChange}
       title="Record a payment"
-      description={payment ? `${who(payment.from)} paid ${who(payment.to)}. Trip Album only keeps the record; it does not move money.` : undefined}
+      description={
+        payment
+          ? `${who(payment.from)} paid ${who(payment.to)}. Trip Album only keeps the record; it does not move money.`
+          : undefined
+      }
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
@@ -369,7 +416,14 @@ export function MarkPaidSheet({ open, onOpenChange, payment, currency, nameOf, m
     >
       <form id={formId} noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <Field label={`Amount (${currency})`}>
-          <Input name="amount" inputMode="decimal" autoComplete="off" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <Input
+            name="amount"
+            inputMode="decimal"
+            autoComplete="off"
+            autoFocus
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
         </Field>
         {error && <FormMessage>{error}</FormMessage>}
       </form>

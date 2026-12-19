@@ -22,7 +22,9 @@ export function CoverOptions({ value, onValueChange, size = 'default', legend }:
   const compact = size === 'compact'
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className={legend ? 'mb-2 px-1 text-body-sm font-medium text-foreground' : 'sr-only'}>{legend ?? 'Cover'}</legend>
+      <legend className={legend ? 'mb-2 px-1 text-body-sm font-medium text-foreground' : 'sr-only'}>
+        {legend ?? 'Cover'}
+      </legend>
       <div className={compact ? 'grid grid-cols-5 gap-2' : 'grid grid-cols-2 gap-3 sm:grid-cols-3'}>
         {COVER_PRESETS.map((key) => (
           <label key={key} className="press group relative block cursor-pointer">

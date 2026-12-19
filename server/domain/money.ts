@@ -36,17 +36,27 @@ export function sharesFor(amount: string, split: Split): { splitMode: 'equal' | 
     const msg = `The shares add up to ${total.toFixed(2)}, not ${amount}`
     throw new ApiError('validation_error', msg, { split: msg })
   }
-  return { splitMode: 'exact', shares: split.shares.map((s) => ({ userId: s.userId, amount: new Big(s.amount).toFixed(2) })) }
-}
-
-/** Every person named must be a current member, except `allowed` (people already on the expense, AC-19). */
-function checkPeople(ids: readonly string[], memberIds: readonly string[], allowed: readonly string[], field: string): void {
-  for (const id of ids) {
-    if (!memberIds.includes(id) && !allowed.includes(id)) throw new ApiError('validation_error', NOT_A_MEMBER, { [field]: NOT_A_MEMBER })
+  return {
+    splitMode: 'exact',
+    shares: split.shares.map((s) => ({ userId: s.userId, amount: new Big(s.amount).toFixed(2) })),
   }
 }
 
-const splitUserIds = (split: Split): string[] => (split.mode === 'equal' ? split.userIds : split.shares.map((s) => s.userId))
+/** Every person named must be a current member, except `allowed` (people already on the expense, AC-19). */
+function checkPeople(
+  ids: readonly string[],
+  memberIds: readonly string[],
+  allowed: readonly string[],
+  field: string,
+): void {
+  for (const id of ids) {
+    if (!memberIds.includes(id) && !allowed.includes(id))
+      throw new ApiError('validation_error', NOT_A_MEMBER, { [field]: NOT_A_MEMBER })
+  }
+}
+
+const splitUserIds = (split: Split): string[] =>
+  split.mode === 'equal' ? split.userIds : split.shares.map((s) => s.userId)
 
 /** A new expense. `memberIds` are the current members of the trip. */
 export function newExpenseDoc(
@@ -112,7 +122,10 @@ export function applyExpensePatch(
       const msg = 'Enter the exact amounts again for the new total'
       throw new ApiError('validation_error', msg, { split: msg })
     }
-    next.shares = splitEqual(next.amount, old.shares.map((s) => s.userId))
+    next.shares = splitEqual(
+      next.amount,
+      old.shares.map((s) => s.userId),
+    )
   }
   return expenseDoc.parse(next)
 }
@@ -131,7 +144,8 @@ export function newSettlementDoc(
   knownIds: readonly string[],
   now: string,
 ): SettlementDoc {
-  if (input.fromUserId === input.toUserId) throw new ApiError('validation_error', SAME_PERSON, { toUserId: SAME_PERSON })
+  if (input.fromUserId === input.toUserId)
+    throw new ApiError('validation_error', SAME_PERSON, { toUserId: SAME_PERSON })
   for (const id of [input.fromUserId, input.toUserId]) {
     if (!knownIds.includes(id)) throw new ApiError('validation_error', NOT_A_MEMBER, { fromUserId: NOT_A_MEMBER })
   }

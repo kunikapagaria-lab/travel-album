@@ -53,24 +53,38 @@ describe('to dos on the phone (spec 0014, AC-17)', () => {
   it('refuses what the server would: empty text, a stranger as assignee, a full list', () => {
     const qc = clientWith()
     expect(() => applyCreateTodo(qc, trip._id, { id: uuidv7(), list: 'shared', text: '   ' })).toThrow(ApiRequestError)
-    expect(() => applyCreateTodo(qc, trip._id, { id: uuidv7(), list: 'shared', text: 'x', assigneeId: 'stranger' })).toThrow(ApiRequestError)
+    expect(() =>
+      applyCreateTodo(qc, trip._id, { id: uuidv7(), list: 'shared', text: 'x', assigneeId: 'stranger' }),
+    ).toThrow(ApiRequestError)
     const full = keysAtEnd(null, LIMITS.todos).map((sortKey) => toTodoView(makeTodo(trip, { sortKey })))
     const crowded = clientWith(full)
-    expect(() => applyCreateTodo(crowded, trip._id, { id: uuidv7(), list: 'shared', text: 'one more' })).toThrow(/already has 300 tasks/)
+    expect(() => applyCreateTodo(crowded, trip._id, { id: uuidv7(), list: 'shared', text: 'one more' })).toThrow(
+      /already has 300 tasks/,
+    )
     expect(rows(crowded)).toHaveLength(LIMITS.todos)
   })
 
   it('a paste adds the lines in order, or nothing when it does not fit', () => {
     const qc = clientWith()
-    applyBulkTodos(qc, trip._id, { list: 'mine', items: ['Insurance', 'Visa', 'Cab'].map((text) => ({ id: uuidv7(), text })) })
+    applyBulkTodos(qc, trip._id, {
+      list: 'mine',
+      items: ['Insurance', 'Visa', 'Cab'].map((text) => ({ id: uuidv7(), text })),
+    })
     const added = rows(qc)
     expect(added.map((x) => x.text)).toEqual(['Insurance', 'Visa', 'Cab'])
     expect(added.every((x) => x.list === 'mine')).toBe(true)
     expect([...added.map((x) => x.sortKey)].sort()).toEqual(added.map((x) => x.sortKey))
 
-    const nearlyFull = clientWith(keysAtEnd(null, LIMITS.todos - 1).map((sortKey) => toTodoView(makeTodo(trip, { sortKey }))))
-    const two = [{ id: uuidv7(), text: 'a' }, { id: uuidv7(), text: 'b' }]
-    expect(() => applyBulkTodos(nearlyFull, trip._id, { list: 'shared', items: two })).toThrow(/1 more task to this list; your paste has 2/)
+    const nearlyFull = clientWith(
+      keysAtEnd(null, LIMITS.todos - 1).map((sortKey) => toTodoView(makeTodo(trip, { sortKey }))),
+    )
+    const two = [
+      { id: uuidv7(), text: 'a' },
+      { id: uuidv7(), text: 'b' },
+    ]
+    expect(() => applyBulkTodos(nearlyFull, trip._id, { list: 'shared', items: two })).toThrow(
+      /1 more task to this list; your paste has 2/,
+    )
     expect(rows(nearlyFull)).toHaveLength(LIMITS.todos - 1)
   })
 

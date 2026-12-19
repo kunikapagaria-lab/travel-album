@@ -4,7 +4,13 @@ import { v7 as uuidv7 } from 'uuid'
 import { applyBookingPatch, newBookingDoc, toBookingView } from '../server/domain/bookings.js'
 import { applyItemPatch, keyAtEnd, newItemDoc, toItemView } from '../server/domain/items.js'
 import { toTripView } from '../server/domain/trip-view.js'
-import { createBookingInput, createItemInput, patchItemInput, type BookingView, type ItemView } from '../shared/schema/index.js'
+import {
+  createBookingInput,
+  createItemInput,
+  patchItemInput,
+  type BookingView,
+  type ItemView,
+} from '../shared/schema/index.js'
 import { ApiRequestError } from '../src/lib/api-error.js'
 import { retryDelay, shouldRetry } from '../src/lib/replay-rules.js'
 import { applyCreateBooking, applyCreateItem, applyUpdateBooking, applyUpdateItem } from '../src/lib/optimistic.js'
@@ -60,7 +66,6 @@ describe('replay rules (AC-11)', () => {
     expect(retryDelay(0)).toBe(1000)
     expect(retryDelay(10)).toBe(30_000)
   })
-
 })
 
 describe('last write wins per field (AC-9)', () => {
@@ -73,8 +78,20 @@ describe('last write wins per field (AC-9)', () => {
       keyAtEnd(null),
     )
     // You change the time offline; a companion changes the notes online first.
-    const theirs = applyItemPatch(base, patchItemInput.parse({ notes: 'Bring rain jackets' }), trip, EDITOR, '2026-12-01T01:00:00.000Z').doc
-    const yours = applyItemPatch(theirs, patchItemInput.parse({ startTime: '10:30' }), trip, OWNER, '2026-12-01T02:00:00.000Z').doc
+    const theirs = applyItemPatch(
+      base,
+      patchItemInput.parse({ notes: 'Bring rain jackets' }),
+      trip,
+      EDITOR,
+      '2026-12-01T01:00:00.000Z',
+    ).doc
+    const yours = applyItemPatch(
+      theirs,
+      patchItemInput.parse({ startTime: '10:30' }),
+      trip,
+      OWNER,
+      '2026-12-01T02:00:00.000Z',
+    ).doc
     expect(yours.notes).toBe('Bring rain jackets')
     expect(toItemView(yours).startTime).toBe('10:30')
   })
@@ -83,7 +100,13 @@ describe('last write wins per field (AC-9)', () => {
 describe('records built on the phone match the server (AC-6)', () => {
   it('builds a new item like the server, at the end of its day', () => {
     const first = toItemView(
-      newItemDoc(createItemInput.parse({ id: uuidv7(), title: 'Breakfast', startDay: '2026-12-21' }), trip, OWNER, NOW, keyAtEnd(null)),
+      newItemDoc(
+        createItemInput.parse({ id: uuidv7(), title: 'Breakfast', startDay: '2026-12-21' }),
+        trip,
+        OWNER,
+        NOW,
+        keyAtEnd(null),
+      ),
     )
     const qc = clientWith([first])
     const input = { id: uuidv7(), title: 'Spice market', startDay: '2026-12-21' }
@@ -97,7 +120,13 @@ describe('records built on the phone match the server (AC-6)', () => {
 
   it('applies an item edit like the server', () => {
     const item = toItemView(
-      newItemDoc(createItemInput.parse({ id: uuidv7(), title: 'Boat ride', startDay: '2026-12-22', startTime: '08:00' }), trip, OWNER, NOW, keyAtEnd(null)),
+      newItemDoc(
+        createItemInput.parse({ id: uuidv7(), title: 'Boat ride', startDay: '2026-12-22', startTime: '08:00' }),
+        trip,
+        OWNER,
+        NOW,
+        keyAtEnd(null),
+      ),
     )
     const qc = clientWith([item])
     applyUpdateItem(qc, trip._id, item.id, { title: 'Houseboat ride', startDay: '2026-12-23' })
@@ -123,13 +152,27 @@ describe('records built on the phone match the server (AC-6)', () => {
 
   it('builds a booking like the server, keeping its files on edit', () => {
     const qc = clientWith()
-    const input = { id: uuidv7(), type: 'hotel' as const, title: 'Tea estate bungalow', startDay: '2026-12-21', endDay: '2026-12-23' }
+    const input = {
+      id: uuidv7(),
+      type: 'hotel' as const,
+      title: 'Tea estate bungalow',
+      startDay: '2026-12-21',
+      endDay: '2026-12-23',
+    }
     applyCreateBooking(qc, trip._id, input)
     const server = toBookingView(newBookingDoc(createBookingInput.parse(input), trip, OWNER, NOW))
     const shown = qc.getQueryData<BookingView[]>(['bookings', trip._id])!.find((x) => x.id === input.id)!
     expect(withoutStamps(shown)).toEqual(withoutStamps(server))
 
-    const file = { id: uuidv7(), bookingId: input.id, fileName: 'voucher.pdf', contentType: 'application/pdf' as const, size: 10, createdAt: 'x', createdBy: OWNER }
+    const file = {
+      id: uuidv7(),
+      bookingId: input.id,
+      fileName: 'voucher.pdf',
+      contentType: 'application/pdf' as const,
+      size: 10,
+      createdAt: 'x',
+      createdBy: OWNER,
+    }
     qc.setQueryData<BookingView[]>(['bookings', trip._id], (old) => old!.map((b) => ({ ...b, attachments: [file] })))
     applyUpdateBooking(qc, trip._id, input.id, { seat: 'Room 4' })
     const edited = qc.getQueryData<BookingView[]>(['bookings', trip._id])!.find((x) => x.id === input.id)!

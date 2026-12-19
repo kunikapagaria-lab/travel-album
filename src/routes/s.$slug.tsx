@@ -51,7 +51,11 @@ function SharedPage() {
             }
           />
         ) : (
-          <ErrorState message={errorText(share.error)} onRetry={() => void share.refetch()} retrying={share.isFetching} />
+          <ErrorState
+            message={errorText(share.error)}
+            onRetry={() => void share.refetch()}
+            retrying={share.isFetching}
+          />
         )}
       </main>
     )

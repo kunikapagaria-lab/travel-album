@@ -70,11 +70,14 @@ const UPDATE = ['todos', 'update'] as const
 defineOffline<UpdateVars, TodoView>({
   key: UPDATE,
   run: async ({ tripId, todoId, patch }) =>
-    (await api.trips[':id'].todos[':todoId'].$patch({ param: { id: tripId, todoId }, json: patch })).json() as Promise<TodoView>,
+    (
+      await api.trips[':id'].todos[':todoId'].$patch({ param: { id: tripId, todoId }, json: patch })
+    ).json() as Promise<TodoView>,
   apply: (qc, { tripId, todoId, patch }) => applyUpdateTodo(qc, tripId, todoId, patch),
   touches: ({ tripId }) => [key(tripId)],
   saved: (qc, item, { tripId }) => upsertMany(qc, tripId, [item]),
-  describe: (qc, v) => named(textOf(qc, v.tripId, v.todoId), v.patch.done === undefined ? 'Edit' : v.patch.done ? 'Tick' : 'Reopen'),
+  describe: (qc, v) =>
+    named(textOf(qc, v.tripId, v.todoId), v.patch.done === undefined ? 'Edit' : v.patch.done ? 'Tick' : 'Reopen'),
   recordId: (v) => v.todoId,
   on404: 'drop',
 })
@@ -92,7 +95,8 @@ defineOffline<DeleteVars, void>({
       if (!isTodoGone(e)) throw e
     }
   },
-  apply: (qc, { tripId, todoId }) => qc.setQueryData<TodoView[]>(key(tripId), (old) => old?.filter((x) => x.id !== todoId)),
+  apply: (qc, { tripId, todoId }) =>
+    qc.setQueryData<TodoView[]>(key(tripId), (old) => old?.filter((x) => x.id !== todoId)),
   touches: ({ tripId }) => [key(tripId)],
   describe: (qc, v) => named(textOf(qc, v.tripId, v.todoId), 'Delete'),
   recordId: (v) => v.todoId,
@@ -106,7 +110,9 @@ const REOPEN = ['todos', 'reopen'] as const
 defineOffline<ReopenVars, { changed: number }>({
   key: REOPEN,
   run: async ({ tripId, list }) =>
-    (await api.trips[':id'].todos.reopen.$post({ param: { id: tripId }, json: { list } })).json() as Promise<{ changed: number }>,
+    (await api.trips[':id'].todos.reopen.$post({ param: { id: tripId }, json: { list } })).json() as Promise<{
+      changed: number
+    }>,
   apply: (qc, { tripId, list }) => applyReopenTodos(qc, tripId, list),
   touches: ({ tripId }) => [key(tripId)],
   describe: (_qc, v) => (v.list === 'shared' ? 'Reopen all done on the shared list' : 'Reopen all done on your list'),
@@ -124,7 +130,8 @@ export function useDeleteTodo(tripId: string) {
   const change = useOfflineChange<DeleteVars, void>(DELETE, tripId)
   return {
     isPending: change.isPending,
-    mutate: (todoId: string, opts?: { onSuccess?: () => void; onError?: (e: unknown) => void }) => change.mutate({ todoId }, opts),
+    mutate: (todoId: string, opts?: { onSuccess?: () => void; onError?: (e: unknown) => void }) =>
+      change.mutate({ todoId }, opts),
   }
 }
 

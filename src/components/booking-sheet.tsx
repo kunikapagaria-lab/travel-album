@@ -72,7 +72,10 @@ export function BookingSheet(props: BookingSheetProps) {
   // What reading a PDF ticket filled in, shown above the form.
   const [ticketNote, setTicketNote] = React.useState<string | null>(null)
   // A PDF with several tickets: each to tick, and the PDF itself.
-  const [many, setMany] = React.useState<{ rows: { values: BookingFormValues; on: boolean; error: string | null }[]; file: PickedFile } | null>(null)
+  const [many, setMany] = React.useState<{
+    rows: { values: BookingFormValues; on: boolean; error: string | null }[]
+    file: PickedFile
+  } | null>(null)
 
   // Start fresh every time the sheet opens.
   const [wasOpen, setWasOpen] = React.useState(open)
@@ -155,7 +158,14 @@ export function BookingSheet(props: BookingSheetProps) {
             <Button
               loading={saving}
               disabled={chosen.length === 0}
-              onClick={() => void run(() => props.onAddMany!(chosen.map((r) => withRouteTitle(r.values)), many.file))}
+              onClick={() =>
+                void run(() =>
+                  props.onAddMany!(
+                    chosen.map((r) => withRouteTitle(r.values)),
+                    many.file,
+                  ),
+                )
+              }
             >
               Add {chosen.length}
             </Button>
@@ -168,11 +178,15 @@ export function BookingSheet(props: BookingSheetProps) {
               <Checkbox
                 checked={r.on}
                 disabled={r.error !== null}
-                onCheckedChange={(v) => setMany((m) => m && { ...m, rows: m.rows.map((x, j) => (j === i ? { ...x, on: v === true } : x)) })}
+                onCheckedChange={(v) =>
+                  setMany((m) => m && { ...m, rows: m.rows.map((x, j) => (j === i ? { ...x, on: v === true } : x)) })
+                }
                 className="mt-0.5"
               />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-body-sm">{withRouteTitle(r.values).title || typeConfig(r.values.type).label}</span>
+                <span className="text-body-sm">
+                  {withRouteTitle(r.values).title || typeConfig(r.values.type).label}
+                </span>
                 <span className="text-xs text-muted-foreground">
                   {[r.values.startDay, r.values.startTime].filter(Boolean).join(' ')}
                   {r.values.endTime ? ` to ${r.values.endTime}` : ''}
@@ -189,7 +203,12 @@ export function BookingSheet(props: BookingSheetProps) {
 
   if (!values) {
     return (
-      <ResponsiveSheet open={open} onOpenChange={onOpenChange} title="Add a booking" description="What kind of booking is it?">
+      <ResponsiveSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title="Add a booking"
+        description="What kind of booking is it?"
+      >
         <div className="flex flex-col gap-5">
           <TicketPdfButton
             newForm={newForm}
@@ -328,7 +347,9 @@ export function BookingSheet(props: BookingSheetProps) {
 
         {config.fromLabel && (
           <fieldset className="flex flex-col gap-4">
-            <legend className="pb-3 text-label text-muted-foreground">{config.fromIsAddress ? 'Where' : 'Route'}</legend>
+            <legend className="pb-3 text-label text-muted-foreground">
+              {config.fromIsAddress ? 'Where' : 'Route'}
+            </legend>
             <div className={cn('grid gap-4', config.toLabel && 'sm:grid-cols-2')}>
               <Field label={config.fromLabel} error={errors['from.name']}>
                 <Input
@@ -362,7 +383,11 @@ export function BookingSheet(props: BookingSheetProps) {
                     onChange={(e) => set('fromAddress', e.target.value, 'from.address', 'from.name')}
                   />
                 </Field>
-                <Field label="Google Maps link" hint="Optional. Paste a shared link for the exact pin." error={errors['from.mapsUrl']}>
+                <Field
+                  label="Google Maps link"
+                  hint="Optional. Paste a shared link for the exact pin."
+                  error={errors['from.mapsUrl']}
+                >
                   <Input
                     name="fromMapsUrl"
                     type="url"
@@ -494,7 +519,10 @@ export function BookingSheet(props: BookingSheetProps) {
                   checked={checked}
                   aria-invalid={errors.travellerIds ? true : undefined}
                   onCheckedChange={(on) =>
-                    set('travellerIds', on ? [...values.travellerIds, m.userId] : values.travellerIds.filter((id) => id !== m.userId))
+                    set(
+                      'travellerIds',
+                      on ? [...values.travellerIds, m.userId] : values.travellerIds.filter((id) => id !== m.userId),
+                    )
                   }
                 />
                 <span className="text-body">{m.name}</span>
@@ -509,10 +537,21 @@ export function BookingSheet(props: BookingSheetProps) {
         </fieldset>
 
         <Field label="Notes" hint="Only your group sees these." error={errors.notes}>
-          <Textarea name="notes" maxLength={CAPS.notes} value={values.notes} onChange={(e) => set('notes', e.target.value)} />
+          <Textarea
+            name="notes"
+            maxLength={CAPS.notes}
+            value={values.notes}
+            onChange={(e) => set('notes', e.target.value)}
+          />
         </Field>
 
-        <FormFiles picked={picked} onPickedChange={setPicked} bookingId={props.bookingId} saving={saving} online={online} />
+        <FormFiles
+          picked={picked}
+          onPickedChange={setPicked}
+          bookingId={props.bookingId}
+          saving={saving}
+          online={online}
+        />
 
         {!online && <FormMessage tone="note">Adding files needs a connection.</FormMessage>}
         {formError && <FormMessage>{formError}</FormMessage>}
@@ -521,14 +560,32 @@ export function BookingSheet(props: BookingSheetProps) {
   )
 }
 
-function TimeInput({ label, name, value, error, onChange }: { label: string; name: string; value: string; error?: string; onChange: (v: string) => void }) {
+function TimeInput({
+  label,
+  name,
+  value,
+  error,
+  onChange,
+}: {
+  label: string
+  name: string
+  value: string
+  error?: string
+  onChange: (v: string) => void
+}) {
   return (
     <div className="flex items-start gap-1">
       <Field label={label} error={error} className="flex-1">
         <TimeField name={name} value={value} onValueChange={onChange} />
       </Field>
       {value && (
-        <Button variant="ghost" size="icon" aria-label={`Clear ${label.toLowerCase()}`} className="mt-7.5 shrink-0" onClick={() => onChange('')}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`Clear ${label.toLowerCase()}`}
+          className="mt-7.5 shrink-0"
+          onClick={() => onChange('')}
+        >
           <X aria-hidden />
         </Button>
       )}

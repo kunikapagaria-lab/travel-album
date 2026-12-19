@@ -35,13 +35,18 @@ function TripsCarouselPage() {
   // Null while the search is closed.
   const [query, setQuery] = React.useState<string | null>(null)
   const searching = !!query?.trim()
-  const shown = React.useMemo(() => (searching ? sorted.filter((t) => matchesTrip(t, query!)) : sorted), [sorted, searching, query])
+  const shown = React.useMemo(
+    () => (searching ? sorted.filter((t) => matchesTrip(t, query!)) : sorted),
+    [sorted, searching, query],
+  )
 
   let body: React.ReactNode
   if (trips.isPending) {
     body = <CarouselSkeleton />
   } else if (trips.isError && !trips.data) {
-    body = <ErrorState message={errorText(trips.error)} onRetry={() => void trips.refetch()} retrying={trips.isFetching} />
+    body = (
+      <ErrorState message={errorText(trips.error)} onRetry={() => void trips.refetch()} retrying={trips.isFetching} />
+    )
   } else if (trips.data.length === 0) {
     body = <NoTrips onNewTrip={startNewTrip} />
   } else if (shown.length === 0) {
@@ -76,7 +81,7 @@ function TripsCarouselPage() {
         }
         nav={<TripsDock />}
       >
-          {/* The cards sit around the middle of the screen. */}
+        {/* The cards sit around the middle of the screen. */}
         <div className="flex flex-1 flex-col justify-center">{body}</div>
         {newTripElement}
       </AppShell>
@@ -86,7 +91,11 @@ function TripsCarouselPage() {
 
 function CarouselSkeleton() {
   return (
-    <div role="status" aria-label="Loading your trips" className="mx-page-bleed flex justify-center gap-6 overflow-hidden py-6">
+    <div
+      role="status"
+      aria-label="Loading your trips"
+      className="mx-page-bleed flex justify-center gap-6 overflow-hidden py-6"
+    >
       {[0, 1, 2].map((i) => (
         <Skeleton key={i} className="aspect-[3/4] w-[min(72vw,20rem)] shrink-0 rounded-xl" />
       ))}

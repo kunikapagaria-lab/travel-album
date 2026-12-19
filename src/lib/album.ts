@@ -115,7 +115,10 @@ export async function ensureAlbum(userId: string, trip: TripFacts): Promise<void
 export async function refreshAlbum(userId: string, trip: TripFacts): Promise<void> {
   try {
     const existing = await deviceDb().albums.get([userId, trip.id] as never)
-    if (existing && (existing.tripName !== trip.name || existing.startDay !== trip.startDay || existing.endDay !== trip.endDay)) {
+    if (
+      existing &&
+      (existing.tripName !== trip.name || existing.startDay !== trip.startDay || existing.endDay !== trip.endDay)
+    ) {
       await ensureAlbum(userId, trip)
     }
   } catch {
@@ -140,7 +143,14 @@ export interface AddOptions {
 export async function addPhotos(opts: AddOptions): Promise<BatchResult> {
   const { files, userId, trip, context, onProgress, signal } = opts
   const db = deviceDb()
-  const result: BatchResult = { added: 0, duplicates: 0, unreadable: [], notAdded: 0, stoppedFull: false, stoppedByUser: false }
+  const result: BatchResult = {
+    added: 0,
+    duplicates: 0,
+    unreadable: [],
+    notAdded: 0,
+    stoppedFull: false,
+    stoppedByUser: false,
+  }
   const known = await db.photos.where('[userId+tripId]').equals([userId, trip.id]).toArray()
   const seen = known.map((p) => ({ fileName: p.fileName, fileSize: p.fileSize, fileModified: p.fileModified }))
   const startedAt = Date.now()
@@ -297,10 +307,17 @@ export async function movePhotos(
 }
 
 /** Attaches a photo to one item or booking, or detaches it with null (AC-16). */
-export const attachPhoto = (id: string, link: { itemId: string | null; bookingId: string | null }) => updatePhoto(id, link)
+export const attachPhoto = (id: string, link: { itemId: string | null; bookingId: string | null }) =>
+  updatePhoto(id, link)
 
 /** Drops a photo between two neighbours of its day: only the dragged photo changes unless the gap ran out (AC-17). */
-export async function reorderPhoto(userId: string, tripId: string, id: string, dayPhotos: readonly AlbumPhoto[], toIndex: number): Promise<void> {
+export async function reorderPhoto(
+  userId: string,
+  tripId: string,
+  id: string,
+  dayPhotos: readonly AlbumPhoto[],
+  toIndex: number,
+): Promise<void> {
   await fail(async () => {
     const others = dayPhotos.filter((p) => p.id !== id)
     const before = others[toIndex - 1]?.sortKey ?? null
@@ -343,7 +360,11 @@ export async function deletePhotos(userId: string, tripId: string, ids: readonly
       await db.photos.bulkDelete([...ids])
       await db.photoFiles.bulkDelete([...ids])
       if (album?.coverPhotoId && ids.includes(album.coverPhotoId)) {
-        await db.albums.update([userId, tripId] as never, { coverPhotoId: null, coverUpdatedAt: new Date().toISOString(), coverPending: false })
+        await db.albums.update([userId, tripId] as never, {
+          coverPhotoId: null,
+          coverUpdatedAt: new Date().toISOString(),
+          coverPending: false,
+        })
         await db.deviceCovers.delete([userId, tripId] as never)
       }
     })
@@ -372,7 +393,11 @@ export async function setAlbumCover(userId: string, trip: TripFacts, photoId: st
     const stamp = new Date().toISOString()
     await db.transaction('rw', ['albums', 'deviceCovers', 'photoOutbox'], async () => {
       const before = (await db.albums.get([userId, trip.id] as never))?.coverPhotoId ?? null
-      await db.albums.update([userId, trip.id] as never, { coverPhotoId: photoId, coverUpdatedAt: stamp, coverPending: false })
+      await db.albums.update([userId, trip.id] as never, {
+        coverPhotoId: photoId,
+        coverUpdatedAt: stamp,
+        coverPending: false,
+      })
       if (full) await db.deviceCovers.put({ userId, tripId: trip.id, blob: full, updatedAt: stamp })
       else await db.deviceCovers.delete([userId, trip.id] as never)
       // One patch: setting a cover clears the old flag on the server, removing sends false for the photo that was the cover.
@@ -552,7 +577,10 @@ export function useBlobUrl(blob: Blob | null | undefined, active = true): string
 /** True when this browser can hand a photo file to the phone's share sheet (AC-19). */
 export function canShareFiles(): boolean {
   try {
-    return typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([new Blob()], 'a.jpg', { type: 'image/jpeg' })] })
+    return (
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [new File([new Blob()], 'a.jpg', { type: 'image/jpeg' })] })
+    )
   } catch {
     return false
   }
@@ -563,7 +591,10 @@ export function canShareFiles(): boolean {
  * the browser cannot share files. The photo leaves the device only here, by
  * your choice, one photo at a time (AC-19).
  */
-export async function sharePhoto(photo: Pick<AlbumPhoto, 'id' | 'fileName'>, jpgFileName: string): Promise<'shared' | 'saved' | 'cancelled' | 'missing'> {
+export async function sharePhoto(
+  photo: Pick<AlbumPhoto, 'id' | 'fileName'>,
+  jpgFileName: string,
+): Promise<'shared' | 'saved' | 'cancelled' | 'missing'> {
   const blob = await getFull(photo.id)
   if (!blob) return 'missing'
   const file = new File([blob], jpgFileName, { type: 'image/jpeg' })

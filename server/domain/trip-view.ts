@@ -1,6 +1,12 @@
 import { v7 as uuidv7 } from 'uuid'
 import type { CoverPhoto } from '../../shared/schema/photo.js'
-import { capitalizeFirst, type CreateTripInput, type MemberView, type TripCard, type TripView } from '../../shared/schema/trip-api.js'
+import {
+  capitalizeFirst,
+  type CreateTripInput,
+  type MemberView,
+  type TripCard,
+  type TripView,
+} from '../../shared/schema/trip-api.js'
 import { DEFAULT_CATEGORIES, tripDoc, type TripDoc } from '../../shared/schema/trip.js'
 import { tripStage } from '../../shared/time.js'
 import { ApiError } from '../errors.js'
@@ -71,7 +77,13 @@ export function toTripCard(trip: TripDoc, profiles: Profiles, now: Date = new Da
 export function toTripView(trip: TripDoc, profiles: Profiles, viewerId: string, now: Date = new Date()): TripView {
   const members: MemberView[] = trip.members.map((m) => {
     const p = profiles.get(m.userId)
-    return { userId: m.userId, name: p?.name ?? 'Unknown member', email: p?.email ?? null, image: p?.image ?? null, role: m.role }
+    return {
+      userId: m.userId,
+      name: p?.name ?? 'Unknown member',
+      email: p?.email ?? null,
+      image: p?.image ?? null,
+      role: m.role,
+    }
   })
   const me = trip.members.find((m) => m.userId === viewerId)
   if (!me) throw new ApiError('forbidden', 'You are not a member of this trip')

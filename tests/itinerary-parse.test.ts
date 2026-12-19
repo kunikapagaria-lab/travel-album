@@ -86,14 +86,20 @@ Cancellation Policy
 Within 14 Days of Departure: 100% of the total trip cost will be deducted.`
   const r = parseItinerary(text, op)
   it('names each day from its heading', () => {
-    expect(r.dayTitles).toEqual({ '2026-10-20': 'Pathankot to Dharamshala - Transfer and Sightseeing', '2026-10-21': 'Dharamshala to Dalhousie - Transfer' })
+    expect(r.dayTitles).toEqual({
+      '2026-10-20': 'Pathankot to Dharamshala - Transfer and Sightseeing',
+      '2026-10-21': 'Dharamshala to Dalhousie - Transfer',
+    })
   })
   it('makes one item per sentence group, joining wrapped lines', () => {
     expect(r.items.map((i) => [i.day.slice(8), i.title])).toEqual([
       ['20', 'Arrive at Pathankot Railway Station and meet the driver'],
       ['20', 'Begin your scenic drive to Dharamshala, surrounded by pine forests and mountain views'],
       ['20', 'Next, visit the Tibetan Museum and the waterfall'],
-      ['21', 'After breakfast, check out from your hotel in Dharamshala and proceed towards the picturesque hill station of Dalhousie'],
+      [
+        '21',
+        'After breakfast, check out from your hotel in Dharamshala and proceed towards the picturesque hill station of Dalhousie',
+      ],
       ['21', 'Later, explore the Mall Road, including Gandhi Chowk and Subhash Chowk'],
       ['21', 'Dinner followed by an overnight stay'],
     ])

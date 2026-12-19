@@ -90,7 +90,8 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
       // A day with no title yet takes the one the PDF gave it ("Pathankot to Dharamshala").
       for (const day of new Set(chosen.map((r) => r.day))) {
         const title = titles[day]
-        if (title && !trip.days[day]?.title) await setDay.mutateAsync({ day, details: { title, note: trip.days[day]?.note ?? '' } })
+        if (title && !trip.days[day]?.title)
+          await setDay.mutateAsync({ day, details: { title, note: trip.days[day]?.note ?? '' } })
       }
       toast(`Added ${chosen.length} ${chosen.length === 1 ? 'item' : 'items'} to the plan`)
       setRows(null)
@@ -106,7 +107,13 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
   return (
     <>
       <div className="flex flex-col items-end gap-1">
-        <Button type="button" variant="ghost" loading={busy} onClick={() => input.current?.click()} className="text-muted-foreground">
+        <Button
+          type="button"
+          variant="ghost"
+          loading={busy}
+          onClick={() => input.current?.click()}
+          className="text-muted-foreground"
+        >
           <FileText aria-hidden />
           {busy && progress !== null ? `Reading… ${Math.round(progress * 100)}%` : 'Import itinerary'}
         </Button>
@@ -157,7 +164,9 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
                   <label key={r.id} className="flex items-start gap-3 border-b border-border py-2.5">
                     <Checkbox
                       checked={r.on}
-                      onCheckedChange={(v) => setRows((all) => all && all.map((x) => (x.id === r.id ? { ...x, on: v === true } : x)))}
+                      onCheckedChange={(v) =>
+                        setRows((all) => all && all.map((x) => (x.id === r.id ? { ...x, on: v === true } : x)))
+                      }
                       className="mt-0.5"
                     />
                     <span className="flex min-w-0 flex-1 flex-col">

@@ -77,20 +77,37 @@ async function bumps(tripId: string, write: () => Promise<{ status: number }>, s
   const before = await revOf(tripId)
   const r = await write()
   assert.equal(r.status, status, `status ${r.status}, expected ${status}`)
-  assert.equal(await revOf(tripId), (before ?? 0) + by, `rev moved from ${before} by ${(await revOf(tripId))! - before!}, expected ${by}`)
+  assert.equal(
+    await revOf(tripId),
+    (before ?? 0) + by,
+    `rev moved from ${before} by ${(await revOf(tripId))! - before!}, expected ${by}`,
+  )
 }
 
 console.log(`Using throwaway database ${db.databaseName}`)
 try {
   await ensureIndexes(db)
-  await users.insertMany([OWNER, EDITOR, STRANGER].map((id) => ({ _id: new ObjectId(id), name: NAMES[id], email: `${NAMES[id]}@example.com` })))
+  await users.insertMany(
+    [OWNER, EDITOR, STRANGER].map((id) => ({
+      _id: new ObjectId(id),
+      name: NAMES[id],
+      email: `${NAMES[id]}@example.com`,
+    })),
+  )
 
   const tripId = uuidv7()
   const base = `/trips/${tripId}`
   let inviteToken = ''
 
   await check('AC-13 a new trip starts at rev 1', async () => {
-    const r = await call(OWNER, 'POST', '/trips', { id: tripId, name: 'Goa', destinations: ['Goa'], startDay: '2026-12-20', endDay: '2026-12-24', cover: 'ocean' })
+    const r = await call(OWNER, 'POST', '/trips', {
+      id: tripId,
+      name: 'Goa',
+      destinations: ['Goa'],
+      startDay: '2026-12-20',
+      endDay: '2026-12-24',
+      cover: 'ocean',
+    })
     assert.equal(r.status, 201)
     assert.equal(await revOf(tripId), 1)
     inviteToken = r.body.inviteToken
@@ -109,21 +126,45 @@ try {
     await bumps(tripId, () => call(EDITOR, 'PUT', `${base}/stage`, { stageOverride: 'live' }), 200)
     await bumps(tripId, () => call(EDITOR, 'PUT', `${base}/days/2026-12-21`, { title: 'Beach day' }), 200)
     await bumps(tripId, () => call(EDITOR, 'PUT', `${base}/days/2026-12-21`, { title: '', note: '' }), 200)
-    await bumps(tripId, () => call(EDITOR, 'POST', `${base}/categories`, { id: uuidv7(), name: 'Nightlife', icon: 'activity' }), 200)
+    await bumps(
+      tripId,
+      () => call(EDITOR, 'POST', `${base}/categories`, { id: uuidv7(), name: 'Nightlife', icon: 'activity' }),
+      200,
+    )
     await bumps(tripId, () => call(OWNER, 'POST', `${base}/invite/reset`), 200)
   })
 
   const itemA = uuidv7()
   const itemB = uuidv7()
-  await check('AC-13 item create, edit, tick done, move and delete bump once each; a repeat create does not', async () => {
-    await bumps(tripId, () => call(EDITOR, 'POST', `${base}/items`, { id: itemA, title: 'Fort walk', startDay: '2026-12-21' }), 201)
-    await bumps(tripId, () => call(EDITOR, 'POST', `${base}/items`, { id: itemA, title: 'Fort walk', startDay: '2026-12-21' }), 200, 0)
-    await bumps(tripId, () => call(EDITOR, 'POST', `${base}/items`, { id: itemB, title: 'Lunch', startDay: '2026-12-21' }), 201)
-    await bumps(tripId, () => call(OWNER, 'PATCH', `${base}/items/${itemA}`, { notes: 'Bring water' }), 200)
-    await bumps(tripId, () => call(OWNER, 'PUT', `${base}/items/${itemA}/done`, { doneOverride: 'done' }), 200)
-    await bumps(tripId, () => call(OWNER, 'POST', `${base}/items/${itemB}/move`, { beforeId: null, afterId: itemA }), 200)
-    await bumps(tripId, () => call(OWNER, 'DELETE', `${base}/items/${itemB}`), 204)
-  })
+  await check(
+    'AC-13 item create, edit, tick done, move and delete bump once each; a repeat create does not',
+    async () => {
+      await bumps(
+        tripId,
+        () => call(EDITOR, 'POST', `${base}/items`, { id: itemA, title: 'Fort walk', startDay: '2026-12-21' }),
+        201,
+      )
+      await bumps(
+        tripId,
+        () => call(EDITOR, 'POST', `${base}/items`, { id: itemA, title: 'Fort walk', startDay: '2026-12-21' }),
+        200,
+        0,
+      )
+      await bumps(
+        tripId,
+        () => call(EDITOR, 'POST', `${base}/items`, { id: itemB, title: 'Lunch', startDay: '2026-12-21' }),
+        201,
+      )
+      await bumps(tripId, () => call(OWNER, 'PATCH', `${base}/items/${itemA}`, { notes: 'Bring water' }), 200)
+      await bumps(tripId, () => call(OWNER, 'PUT', `${base}/items/${itemA}/done`, { doneOverride: 'done' }), 200)
+      await bumps(
+        tripId,
+        () => call(OWNER, 'POST', `${base}/items/${itemB}/move`, { beforeId: null, afterId: itemA }),
+        200,
+      )
+      await bumps(tripId, () => call(OWNER, 'DELETE', `${base}/items/${itemB}`), 204)
+    },
+  )
 
   await check('AC-13 a refused write does not bump: missing item, stranger, bad input', async () => {
     await bumps(tripId, () => call(OWNER, 'PATCH', `${base}/items/${itemB}`, { notes: 'gone' }), 404, 0)
@@ -136,23 +177,67 @@ try {
   const fileId = uuidv7()
   const pdf = { fileName: 'Voucher.pdf', contentType: 'application/pdf', size: 4096 }
   await check('AC-13 booking create, edit, file confirm, file delete and booking delete bump once each', async () => {
-    await bumps(tripId, () => call(EDITOR, 'POST', `${base}/bookings`, { id: bookingId, type: 'hotel', title: 'Beach stay', startDay: '2026-12-20', endDay: '2026-12-23' }), 201)
+    await bumps(
+      tripId,
+      () =>
+        call(EDITOR, 'POST', `${base}/bookings`, {
+          id: bookingId,
+          type: 'hotel',
+          title: 'Beach stay',
+          startDay: '2026-12-20',
+          endDay: '2026-12-23',
+        }),
+      201,
+    )
     await bumps(tripId, () => call(OWNER, 'PATCH', `${base}/bookings/${bookingId}`, { notes: 'Late check in' }), 200)
     // Asking for an upload link writes nothing, so it bumps nothing.
-    await bumps(tripId, () => call(OWNER, 'POST', `${base}/bookings/${bookingId}/attachments/upload`, { id: fileId, ...pdf }), 200, 0)
+    await bumps(
+      tripId,
+      () => call(OWNER, 'POST', `${base}/bookings/${bookingId}/attachments/upload`, { id: fileId, ...pdf }),
+      200,
+      0,
+    )
     files.put(attachmentKey(tripId, fileId), pdf.size, pdf.contentType)
-    await bumps(tripId, () => call(OWNER, 'POST', `${base}/bookings/${bookingId}/attachments/${fileId}/confirm`, pdf), 201)
-    await bumps(tripId, () => call(OWNER, 'POST', `${base}/bookings/${bookingId}/attachments/${fileId}/confirm`, pdf), 200, 0)
+    await bumps(
+      tripId,
+      () => call(OWNER, 'POST', `${base}/bookings/${bookingId}/attachments/${fileId}/confirm`, pdf),
+      201,
+    )
+    await bumps(
+      tripId,
+      () => call(OWNER, 'POST', `${base}/bookings/${bookingId}/attachments/${fileId}/confirm`, pdf),
+      200,
+      0,
+    )
     await bumps(tripId, () => call(OWNER, 'DELETE', `${base}/attachments/${fileId}`), 204)
   })
 
   const contactId = uuidv7()
-  await check('AC-13 contact create, edit and delete bump once each; a booking delete that unlinks a contact bumps once', async () => {
-    await bumps(tripId, () => call(EDITOR, 'POST', `${base}/contacts`, { id: contactId, name: 'Raju', role: 'driver', phone: '098765 43210', hasWhatsApp: true, link: { kind: 'booking', id: bookingId } }), 201)
-    await bumps(tripId, () => call(OWNER, 'PATCH', `${base}/contacts/${contactId}`, { notes: 'Waits at gate 2' }), 200)
-    await bumps(tripId, () => call(OWNER, 'DELETE', `${base}/bookings/${bookingId}`), 204)
-    await bumps(tripId, () => call(OWNER, 'DELETE', `${base}/contacts/${contactId}`), 204)
-  })
+  await check(
+    'AC-13 contact create, edit and delete bump once each; a booking delete that unlinks a contact bumps once',
+    async () => {
+      await bumps(
+        tripId,
+        () =>
+          call(EDITOR, 'POST', `${base}/contacts`, {
+            id: contactId,
+            name: 'Raju',
+            role: 'driver',
+            phone: '098765 43210',
+            hasWhatsApp: true,
+            link: { kind: 'booking', id: bookingId },
+          }),
+        201,
+      )
+      await bumps(
+        tripId,
+        () => call(OWNER, 'PATCH', `${base}/contacts/${contactId}`, { notes: 'Waits at gate 2' }),
+        200,
+      )
+      await bumps(tripId, () => call(OWNER, 'DELETE', `${base}/bookings/${bookingId}`), 204)
+      await bumps(tripId, () => call(OWNER, 'DELETE', `${base}/contacts/${contactId}`), 204)
+    },
+  )
 
   await check('AC-14 sync sends every trip when the phone has none, and nothing when it is up to date', async () => {
     const first = await call(EDITOR, 'POST', '/sync', { have: {} })
@@ -162,7 +247,10 @@ try {
     const t = first.body.changed[0]
     assert.equal(t.trip.id, tripId)
     assert.equal(t.rev, await revOf(tripId))
-    assert.deepEqual(t.items.map((i: { id: string }) => i.id), [itemA])
+    assert.deepEqual(
+      t.items.map((i: { id: string }) => i.id),
+      [itemA],
+    )
     assert.deepEqual(first.body.gone, [])
 
     const again = await call(EDITOR, 'POST', '/sync', { have: { [tripId]: t.rev } })
@@ -191,10 +279,21 @@ try {
     const leaveId = uuidv7()
     const deleteId = uuidv7()
     for (const id of [leaveId, deleteId]) {
-      const r = await call(OWNER, 'POST', '/trips', { id, name: 'Side trip', destinations: ['Pune'], startDay: '2027-01-10', endDay: '2027-01-12', cover: 'city' })
+      const r = await call(OWNER, 'POST', '/trips', {
+        id,
+        name: 'Side trip',
+        destinations: ['Pune'],
+        startDay: '2027-01-10',
+        endDay: '2027-01-12',
+        cover: 'city',
+      })
       await call(EDITOR, 'POST', `/invites/${r.body.inviteToken}/join`)
     }
-    const have = Object.fromEntries((await call(EDITOR, 'POST', '/sync', { have: {} })).body.changed.map((c: { trip: { id: string }; rev: number }) => [c.trip.id, c.rev]))
+    const have = Object.fromEntries(
+      (await call(EDITOR, 'POST', '/sync', { have: {} })).body.changed.map(
+        (c: { trip: { id: string }; rev: number }) => [c.trip.id, c.rev],
+      ),
+    )
     assert.equal(Object.keys(have).length, 3)
 
     await bumps(leaveId, () => call(EDITOR, 'POST', `/trips/${leaveId}/leave`), 204)

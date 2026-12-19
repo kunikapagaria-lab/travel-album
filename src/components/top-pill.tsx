@@ -14,8 +14,17 @@ const SIDE =
  * `aria-current="page"`), then search, new trip and your profile. `extras`
  * are the page's own buttons and sit before search.
  */
-export function TopPill({ current, extras, className }: { current: 'trips' | 'albums'; extras?: React.ReactNode; className?: string }) {
-  const side = (on: boolean) => cn(SIDE, on ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-foreground/10')
+export function TopPill({
+  current,
+  extras,
+  className,
+}: {
+  current: 'trips' | 'albums'
+  extras?: React.ReactNode
+  className?: string
+}) {
+  const side = (on: boolean) =>
+    cn(SIDE, on ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-foreground/10')
   return (
     <nav
       aria-label="Trips, albums and your account"
@@ -27,7 +36,12 @@ export function TopPill({ current, extras, className }: { current: 'trips' | 'al
       <Link to="/trips" aria-current={current === 'trips' ? 'page' : undefined} className={side(current === 'trips')}>
         Trips
       </Link>
-      <Link to="/albums" search={{}} aria-current={current === 'albums' ? 'page' : undefined} className={side(current === 'albums')}>
+      <Link
+        to="/albums"
+        search={{}}
+        aria-current={current === 'albums' ? 'page' : undefined}
+        className={side(current === 'albums')}
+      >
         Albums
       </Link>
       <span aria-hidden className="mx-1 h-6 w-px bg-border" />

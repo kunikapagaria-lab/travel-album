@@ -21,7 +21,8 @@ import {
  * server (AC-20).
  */
 
-export const EXPORT_NO_ROOM = 'Not enough room to build this part on this device. Free up space or close other tabs and try again.'
+export const EXPORT_NO_ROOM =
+  'Not enough room to build this part on this device. Free up space or close other tabs and try again.'
 export const EXPORT_FAILED = "Couldn't build this part. Try again."
 
 /** Why a build stopped: you pressed Cancel, or the browser ran out of room or failed. */
@@ -135,4 +136,3 @@ export async function buildPart(plan: ExportPlan, part: PlannedPart, options: Bu
   }
   return { blob, fileName: partZipName(plan.album.tripName, part.number, part.of), skipped: skippedNames }
 }
-

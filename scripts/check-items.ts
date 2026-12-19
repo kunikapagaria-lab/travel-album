@@ -64,7 +64,13 @@ async function check(name: string, fn: () => Promise<void>) {
 console.log(`Using throwaway database ${db.databaseName}`)
 try {
   await ensureIndexes(db)
-  await users.insertMany([OWNER, EDITOR, STRANGER].map((id) => ({ _id: new ObjectId(id), name: NAMES[id], email: `${NAMES[id]}@example.com` })))
+  await users.insertMany(
+    [OWNER, EDITOR, STRANGER].map((id) => ({
+      _id: new ObjectId(id),
+      name: NAMES[id],
+      email: `${NAMES[id]}@example.com`,
+    })),
+  )
 
   const trip = (
     await call(OWNER, 'POST', '/trips', {
@@ -80,7 +86,13 @@ try {
   const base = `/trips/${trip.id}`
   const list = async (user = OWNER) => (await call(user, 'GET', `${base}/items`)).body as ItemView[]
 
-  const lunch = { id: uuidv7(), title: 'Lunch at Ritz', startDay: '2026-12-21', startTime: '13:00', categoryId: trip.categories[1]!.id }
+  const lunch = {
+    id: uuidv7(),
+    title: 'Lunch at Ritz',
+    startDay: '2026-12-21',
+    startTime: '13:00',
+    categoryId: trip.categories[1]!.id,
+  }
   const checkIn = { id: uuidv7(), title: 'Check in', startDay: '2026-12-21' }
   const snacks = { id: uuidv7(), title: 'Buy snacks', startDay: '2026-12-21' }
 
@@ -100,10 +112,22 @@ try {
   })
 
   await check('AC-16 the same create again returns the item once; an id from another trip is 409', async () => {
-    const [x, y] = await Promise.all([call(OWNER, 'POST', `${base}/items`, checkIn), call(OWNER, 'POST', `${base}/items`, checkIn)])
+    const [x, y] = await Promise.all([
+      call(OWNER, 'POST', `${base}/items`, checkIn),
+      call(OWNER, 'POST', `${base}/items`, checkIn),
+    ])
     assert.deepEqual([x.status, y.status], [200, 200])
     assert.equal(await items.countDocuments({ _id: checkIn.id }), 1)
-    const other = (await call(STRANGER, 'POST', '/trips', { id: uuidv7(), name: 'Other', destinations: [], startDay: '2026-12-20', endDay: '2026-12-21', cover: 'dusk' })).body as TripView
+    const other = (
+      await call(STRANGER, 'POST', '/trips', {
+        id: uuidv7(),
+        name: 'Other',
+        destinations: [],
+        startDay: '2026-12-20',
+        endDay: '2026-12-21',
+        cover: 'dusk',
+      })
+    ).body as TripView
     assert.equal((await call(STRANGER, 'POST', `/trips/${other.id}/items`, checkIn)).status, 409)
   })
 
@@ -117,7 +141,14 @@ try {
   })
 
   await check('AC-4 a multi day item keeps its length; a span past the trip is refused on the last day', async () => {
-    const trek = (await call(OWNER, 'POST', `${base}/items`, { id: uuidv7(), title: 'Trek', startDay: '2026-12-20', endDay: '2026-12-22' })).body as ItemView
+    const trek = (
+      await call(OWNER, 'POST', `${base}/items`, {
+        id: uuidv7(),
+        title: 'Trek',
+        startDay: '2026-12-20',
+        endDay: '2026-12-22',
+      })
+    ).body as ItemView
     const moved = await call(OWNER, 'PATCH', `${base}/items/${trek.id}`, { startDay: '2026-12-21' })
     assert.equal(moved.body.endDay, '2026-12-23')
     const tooFar = await call(OWNER, 'PATCH', `${base}/items/${trek.id}`, { startDay: '2026-12-23' })
@@ -131,16 +162,29 @@ try {
     const day = (await list())
       .filter((x) => x.id === snacks.id || x.id === checkIn.id)
       .sort((a, b) => (a.sortKey < b.sortKey ? -1 : 1))
-    assert.deepEqual(day.map((x) => x.title), ['Buy snacks', 'Check in'])
+    assert.deepEqual(
+      day.map((x) => x.title),
+      ['Buy snacks', 'Check in'],
+    )
     // Neighbours given in the wrong order (a companion moved them): goes to the end, still valid.
-    const back = await call(OWNER, 'POST', `${base}/items/${snacks.id}/move`, { beforeId: checkIn.id, afterId: lunch.id })
+    const back = await call(OWNER, 'POST', `${base}/items/${snacks.id}/move`, {
+      beforeId: checkIn.id,
+      afterId: lunch.id,
+    })
     assert.equal(back.status, 200)
     assert.ok(back.body.sortKey > day[1]!.sortKey)
-    assert.equal((await call(OWNER, 'POST', `${base}/items/${lunch.id}/move`, { beforeId: null, afterId: null })).status, 400)
+    assert.equal(
+      (await call(OWNER, 'POST', `${base}/items/${lunch.id}/move`, { beforeId: null, afterId: null })).status,
+      400,
+    )
   })
 
   await check('AC-7, AC-12 bad input is a 400 with field messages', async () => {
-    const js = await call(OWNER, 'POST', `${base}/items`, { id: uuidv7(), title: 'X', place: { name: 'Y', mapsUrl: 'javascript:alert(1)' } })
+    const js = await call(OWNER, 'POST', `${base}/items`, {
+      id: uuidv7(),
+      title: 'X',
+      place: { name: 'Y', mapsUrl: 'javascript:alert(1)' },
+    })
     assert.equal(js.status, 400)
     assert.ok(js.body.error.fields['place.mapsUrl'])
     const outside = await call(OWNER, 'POST', `${base}/items`, { id: uuidv7(), title: 'X', startDay: '2026-12-28' })
@@ -152,7 +196,18 @@ try {
   await check('AC-5 delete then Undo puts it back with the same id and order', async () => {
     const before = (await list()).find((x) => x.id === checkIn.id)!
     assert.equal((await call(OWNER, 'DELETE', `${base}/items/${checkIn.id}`)).status, 204)
-    const { id: _ignore, tripId: _t, createdAt: _c, updatedAt: _u, createdBy: _cb, updatedBy: _ub, startAt: _s, endAt: _e, doneOverride: _d, ...rest } = before
+    const {
+      id: _ignore,
+      tripId: _t,
+      createdAt: _c,
+      updatedAt: _u,
+      createdBy: _cb,
+      updatedBy: _ub,
+      startAt: _s,
+      endAt: _e,
+      doneOverride: _d,
+      ...rest
+    } = before
     void [_ignore, _t, _c, _u, _cb, _ub, _s, _e, _d]
     const restored = await call(OWNER, 'POST', `${base}/items`, { id: before.id, ...rest, place: null })
     assert.equal(restored.status, 201)
@@ -162,19 +217,26 @@ try {
   await check('AC-14 editing, moving or deleting an item that is gone is a 404', async () => {
     const gone = uuidv7()
     assert.equal((await call(OWNER, 'PATCH', `${base}/items/${gone}`, { title: 'x' })).status, 404)
-    assert.equal((await call(OWNER, 'POST', `${base}/items/${gone}/move`, { beforeId: null, afterId: null })).status, 404)
+    assert.equal(
+      (await call(OWNER, 'POST', `${base}/items/${gone}/move`, { beforeId: null, afterId: null })).status,
+      404,
+    )
     assert.equal((await call(OWNER, 'DELETE', `${base}/items/${gone}`)).status, 404)
   })
 
-  await check('AC-13 a stranger gets 403 on every route; another trip\'s item id is 404 here', async () => {
+  await check("AC-13 a stranger gets 403 on every route; another trip's item id is 404 here", async () => {
     assert.equal((await call(STRANGER, 'GET', `${base}/items`)).status, 403)
     assert.equal((await call(STRANGER, 'POST', `${base}/items`, { id: uuidv7(), title: 'X' })).status, 403)
     assert.equal((await call(STRANGER, 'PATCH', `${base}/items/${snacks.id}`, { title: 'X' })).status, 403)
     assert.equal((await call(STRANGER, 'DELETE', `${base}/items/${snacks.id}`)).status, 403)
     assert.equal((await call(STRANGER, 'PUT', `${base}/days/2026-12-21`, { title: 'X' })).status, 403)
-    assert.equal((await call(STRANGER, 'POST', `${base}/categories`, { id: uuidv7(), name: 'X', icon: 'other' })).status, 403)
+    assert.equal(
+      (await call(STRANGER, 'POST', `${base}/categories`, { id: uuidv7(), name: 'X', icon: 'other' })).status,
+      403,
+    )
     const other = (await call(STRANGER, 'GET', '/trips')).body[0] as { id: string }
-    const theirs = (await call(STRANGER, 'POST', `/trips/${other.id}/items`, { id: uuidv7(), title: 'Theirs' })).body as ItemView
+    const theirs = (await call(STRANGER, 'POST', `/trips/${other.id}/items`, { id: uuidv7(), title: 'Theirs' }))
+      .body as ItemView
     assert.equal((await call(OWNER, 'PATCH', `${base}/items/${theirs.id}`, { title: 'Mine now' })).status, 404)
     assert.equal((await call(OWNER, 'DELETE', `${base}/items/${theirs.id}`)).status, 404)
   })
@@ -192,10 +254,16 @@ try {
     const r = await call(EDITOR, 'POST', `${base}/categories`, { id: uuidv7(), name: 'Nightlife', icon: 'drinks' })
     assert.equal(r.status, 200)
     assert.ok(r.body.categories.some((c: { name: string }) => c.name === 'Nightlife'))
-    assert.equal((await call(OWNER, 'POST', `${base}/categories`, { id: uuidv7(), name: ' nightlife ', icon: 'other' })).status, 409)
+    assert.equal(
+      (await call(OWNER, 'POST', `${base}/categories`, { id: uuidv7(), name: ' nightlife ', icon: 'other' })).status,
+      409,
+    )
     const fill = Array.from({ length: 25 }, (_, i) => ({ id: uuidv7(), name: `C${i}`, icon: 'other' }))
     await trips.updateOne({ _id: trip.id }, { $push: { categories: { $each: fill } } })
-    assert.equal((await call(OWNER, 'POST', `${base}/categories`, { id: uuidv7(), name: 'One more', icon: 'other' })).status, 409)
+    assert.equal(
+      (await call(OWNER, 'POST', `${base}/categories`, { id: uuidv7(), name: 'One more', icon: 'other' })).status,
+      409,
+    )
   })
 
   await check('AC-10 currency changes freely, then locks once an item has a cost', async () => {
@@ -210,7 +278,9 @@ try {
   await check('AC-12 the 501st item is refused', async () => {
     const now = await items.countDocuments({ tripId: trip.id })
     const t = (await trips.findOne({ _id: trip.id }))!
-    await items.insertMany(Array.from({ length: 500 - now }, (_, i) => makeItem(t, { startDay: null, sortKey: `b${i}`, categoryId: null })))
+    await items.insertMany(
+      Array.from({ length: 500 - now }, (_, i) => makeItem(t, { startDay: null, sortKey: `b${i}`, categoryId: null })),
+    )
     const r = await call(OWNER, 'POST', `${base}/items`, { id: uuidv7(), title: 'Too many' })
     assert.equal(r.status, 409)
   })

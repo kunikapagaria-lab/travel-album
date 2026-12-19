@@ -13,7 +13,13 @@ const ITEM =
  * and Albums on the left, and a round glass + on the right. Phone only: the
  * laptop sidebar carries the same links. Hidden while the keyboard is open.
  */
-export function TripsDock({ current = 'home', always = false }: { current?: 'home' | 'albums'; /** Show on laptops too (full screen pages have no sidebar). */ always?: boolean }) {
+export function TripsDock({
+  current = 'home',
+  always = false,
+}: {
+  current?: 'home' | 'albums'
+  /** Show on laptops too (full screen pages have no sidebar). */ always?: boolean
+}) {
   const keyboardOpen = useKeyboardOpen()
   return (
     <div
@@ -24,11 +30,20 @@ export function TripsDock({ current = 'home', always = false }: { current?: 'hom
         keyboardOpen && 'invisible opacity-0',
       )}
     >
-      <nav aria-label="Home and albums" className={cn('pointer-events-auto flex items-center gap-1 rounded-full p-1.5', GLASS)}>
+      <nav
+        aria-label="Home and albums"
+        className={cn('pointer-events-auto flex items-center gap-1 rounded-full p-1.5', GLASS)}
+      >
         <Link to="/trips" aria-current={current === 'home' ? 'page' : undefined} aria-label="Home" className={ITEM}>
           <House className="size-6" strokeWidth={1.5} aria-hidden />
         </Link>
-        <Link to="/albums" search={{}} aria-current={current === 'albums' ? 'page' : undefined} aria-label="Albums" className={ITEM}>
+        <Link
+          to="/albums"
+          search={{}}
+          aria-current={current === 'albums' ? 'page' : undefined}
+          aria-label="Albums"
+          className={ITEM}
+        >
           <Images className="size-6" strokeWidth={1.5} aria-hidden />
         </Link>
       </nav>

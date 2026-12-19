@@ -156,7 +156,14 @@ export function useBookingFlows(
           onEdit={() => openEdit(shown)}
           onDelete={() => askDelete(shown)}
           extra={options.detailsExtra?.(shown, () => setDetailsOpen(false))}
-          photos={<AttachedPhotos trip={trip} link={{ bookingId: shown.id }} day={shown.startDay} onNavigate={() => setDetailsOpen(false)} />}
+          photos={
+            <AttachedPhotos
+              trip={trip}
+              link={{ bookingId: shown.id }}
+              day={shown.startDay}
+              onNavigate={() => setDetailsOpen(false)}
+            />
+          }
         />
       )}
       {form && (
@@ -179,7 +186,11 @@ export function useBookingFlows(
         <ConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          title={fileCount > 0 ? `Delete ${confirm.title} and its ${fileCount} ${fileCount === 1 ? 'file' : 'files'}?` : `Delete ${confirm.title}?`}
+          title={
+            fileCount > 0
+              ? `Delete ${confirm.title} and its ${fileCount} ${fileCount === 1 ? 'file' : 'files'}?`
+              : `Delete ${confirm.title}?`
+          }
           body="It goes for everyone in the trip. This can't be undone."
           confirmLabel="Delete"
           destructive

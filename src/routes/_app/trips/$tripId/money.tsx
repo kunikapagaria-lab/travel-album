@@ -76,7 +76,10 @@ function MoneyPage() {
 
   const expenses = React.useMemo(() => money.data?.expenses ?? [], [money.data])
   const settlements = React.useMemo(() => money.data?.settlements ?? [], [money.data])
-  const formerNames = React.useMemo(() => new Map((money.data?.formerMembers ?? []).map((f) => [f.userId, f.name])), [money.data])
+  const formerNames = React.useMemo(
+    () => new Map((money.data?.formerMembers ?? []).map((f) => [f.userId, f.name])),
+    [money.data],
+  )
 
   const nameOf = React.useCallback<PersonName>(
     (id) => trip.members.find((m) => m.userId === id)?.name ?? formerNames.get(id) ?? 'Someone who left',
@@ -94,7 +97,10 @@ function MoneyPage() {
       onSuccess: () =>
         toast('Expense deleted', {
           duration: UNDO_MS,
-          action: { label: 'Undo', onClick: () => createExpense.mutate(expenseUndoInput(e), { onError: (err) => toast(errorText(err)) }) },
+          action: {
+            label: 'Undo',
+            onClick: () => createExpense.mutate(expenseUndoInput(e), { onError: (err) => toast(errorText(err)) }),
+          },
         }),
       onError: (err) => toast(isMoneyGone(err) ? 'Someone already deleted it' : errorText(err)),
     })
@@ -105,7 +111,10 @@ function MoneyPage() {
       onSuccess: () =>
         toast('Payment deleted', {
           duration: UNDO_MS,
-          action: { label: 'Undo', onClick: () => createSettlement.mutate(settlementUndoInput(s), { onError: (err) => toast(errorText(err)) }) },
+          action: {
+            label: 'Undo',
+            onClick: () => createSettlement.mutate(settlementUndoInput(s), { onError: (err) => toast(errorText(err)) }),
+          },
         }),
       onError: (err) => toast(errorText(err)),
     })
@@ -168,7 +177,12 @@ function MoneyPage() {
         ))}
       </div>
 
-      <div id="budget-panel" role="tabpanel" aria-labelledby={`budget-tab-${tab}`} className="lines flex flex-col gap-4">
+      <div
+        id="budget-panel"
+        role="tabpanel"
+        aria-labelledby={`budget-tab-${tab}`}
+        className="lines flex flex-col gap-4"
+      >
         {tab === 'expenses' && (
           <>
             <div className="flex items-center justify-between gap-3">
@@ -183,11 +197,25 @@ function MoneyPage() {
             {expenses.length === 0 ? (
               <p className="py-4 text-body-sm text-muted-foreground">No expenses yet.</p>
             ) : (
-              <ExpenseList expenses={expenses} currency={trip.currency} nameOf={nameOf} meId={user.id} onOpen={openExpense} />
+              <ExpenseList
+                expenses={expenses}
+                currency={trip.currency}
+                nameOf={nameOf}
+                meId={user.id}
+                onOpen={openExpense}
+              />
             )}
           </>
         )}
-        {tab === 'budget' && <BudgetTab trip={trip} expenses={expenses} isOwner={isOwner} online={online} onSet={() => setBudgetOpen(true)} />}
+        {tab === 'budget' && (
+          <BudgetTab
+            trip={trip}
+            expenses={expenses}
+            isOwner={isOwner}
+            online={online}
+            onSet={() => setBudgetOpen(true)}
+          />
+        )}
         {tab === 'settle' && (
           <SettleTab
             trip={trip}
@@ -220,7 +248,13 @@ function MoneyPage() {
         onDelete={removeExpense}
       />
 
-      <BudgetSheet open={budgetOpen} onOpenChange={setBudgetOpen} tripId={tripId} currency={trip.currency} budget={trip.budget} />
+      <BudgetSheet
+        open={budgetOpen}
+        onOpenChange={setBudgetOpen}
+        tripId={tripId}
+        currency={trip.currency}
+        budget={trip.budget}
+      />
 
       <MarkPaidSheet
         open={payOpen}

@@ -19,8 +19,10 @@ const USER_AGENT = 'TripAlbum/1.0 (travel planning app)'
 const NOT_A_VIEW = /map|flag|locator|logo|coat[ _]of[ _]arms|seal|diagram|chart|plan|stamp|emblem/i
 
 /** Names that suggest a travel view, and names that suggest something duller. */
-const SCENIC = /landscape|panorama|view|hill|mountain|beach|coast|backwater|lake|river|valley|waterfall|sunset|sunrise|skyline|temple|palace|fort|mosque|church|bridge|garden|forest|desert|island|village|boat/i
-const DULL = /stadium|terminal|station|airport|museum|portrait|ceramic|league|office|building site|container|factory|election|protest|army|minister|president/i
+const SCENIC =
+  /landscape|panorama|view|hill|mountain|beach|coast|backwater|lake|river|valley|waterfall|sunset|sunrise|skyline|temple|palace|fort|mosque|church|bridge|garden|forest|desert|island|village|boat/i
+const DULL =
+  /stadium|terminal|station|airport|museum|portrait|ceramic|league|office|building site|container|factory|election|protest|army|minister|president/i
 
 /** Higher is a better cover. Equal scores keep the article's order. */
 export const scenicScore = (title: string) => (SCENIC.test(title) ? 1 : 0) - (DULL.test(title) ? 2 : 0)
@@ -43,7 +45,11 @@ interface CommonsPage {
 
 const plain = (html: unknown) =>
   typeof html === 'string'
-    ? html.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+    ? html
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/\s+/g, ' ')
+        .trim()
     : ''
 
 /** Turns a Commons file into our shape. Null unless it is a wide JPEG photograph that validates. */
@@ -59,7 +65,10 @@ export function toCommonsRef(page: CommonsPage, placeName: string): PhotoRef | n
     color: '#3a3f4a',
     width: info.thumbwidth ?? info.width,
     height: info.thumbheight ?? info.height,
-    alt: page.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, '').slice(0, 300),
+    alt: page.title
+      .replace(/^File:/, '')
+      .replace(/\.[a-z]+$/i, '')
+      .slice(0, 300),
     place: placeName,
     credit: { name: author || 'Wikimedia Commons', profileUrl: info.descriptionurl, photoUrl: info.descriptionurl },
     downloadLocation: info.descriptionurl,
@@ -71,7 +80,10 @@ async function call(url: string, params: Record<string, string>): Promise<{ quer
   const search = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', ...params })
   let res: Response
   try {
-    res = await fetch(`${url}?${search}`, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    res = await fetch(`${url}?${search}`, {
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
   } catch (e) {
     throw new PhotoSourceError(`Wikimedia unreachable: ${String(e)}`)
   }
@@ -120,7 +132,10 @@ export function wikimediaSource(): PhotoSource {
       const pages = await files({ titles: titles.join('|') })
       const order = new Map(titles.map((t, i) => [t, i]))
       return pages
-        .sort((a, b) => scenicScore(b.title) - scenicScore(a.title) || (order.get(a.title) ?? 99) - (order.get(b.title) ?? 99))
+        .sort(
+          (a, b) =>
+            scenicScore(b.title) - scenicScore(a.title) || (order.get(a.title) ?? 99) - (order.get(b.title) ?? 99),
+        )
         .map((p) => toCommonsRef(p, placeName))
         .filter((p): p is PhotoRef => p !== null)
         .slice(0, 10)

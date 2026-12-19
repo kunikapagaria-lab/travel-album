@@ -1,6 +1,22 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { Bell, BellOff, Download, type LucideIcon, ImageMinus, ImagePlus, LogOut, MonitorSmartphone, Moon, Settings, Share2, SlidersHorizontal, Sun, Trash2, UserRound } from 'lucide-react'
+import {
+  Bell,
+  BellOff,
+  Download,
+  type LucideIcon,
+  ImageMinus,
+  ImagePlus,
+  LogOut,
+  MonitorSmartphone,
+  Moon,
+  Settings,
+  Share2,
+  SlidersHorizontal,
+  Sun,
+  Trash2,
+  UserRound,
+} from 'lucide-react'
 import * as React from 'react'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { useInstallAction } from '@/components/install-card'
@@ -115,10 +131,17 @@ export const AccountMenu = React.memo(function AccountMenu({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           {placement === 'sidebar' ? (
-            <Button type="button" variant="ghost" className="h-12 w-full justify-start gap-3 px-2" aria-label={`Account: ${user.name}`}>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-12 w-full justify-start gap-3 px-2"
+              aria-label={`Account: ${user.name}`}
+            >
               <Avatar className="size-9">
                 {user.image && <AvatarImage src={user.image} alt="" />}
-                <AvatarFallback><UserRound className="size-5" strokeWidth={1.5} aria-hidden /></AvatarFallback>
+                <AvatarFallback>
+                  <UserRound className="size-5" strokeWidth={1.5} aria-hidden />
+                </AvatarFallback>
               </Avatar>
               <span className="truncate text-body font-medium">{user.name}</span>
             </Button>
@@ -128,21 +151,30 @@ export const AccountMenu = React.memo(function AccountMenu({
               size="icon"
               variant="ghost"
               aria-label={`Account: ${user.name}`}
-              className={cn('group-data-[sidebar=on]/app:lg:hidden', glassTrigger && 'border border-on-cover/25 bg-scrim/65 text-on-cover shadow-float hover:bg-scrim/80')}
+              className={cn(
+                'group-data-[sidebar=on]/app:lg:hidden',
+                glassTrigger && 'border border-on-cover/25 bg-scrim/65 text-on-cover shadow-float hover:bg-scrim/80',
+              )}
             >
               <Avatar className="size-9">
                 {user.image && <AvatarImage src={user.image} alt="" />}
-                <AvatarFallback><UserRound className="size-5" strokeWidth={1.5} aria-hidden /></AvatarFallback>
+                <AvatarFallback>
+                  <UserRound className="size-5" strokeWidth={1.5} aria-hidden />
+                </AvatarFallback>
               </Avatar>
             </Button>
           )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align={placement === 'sidebar' ? 'start' : 'end'} side={placement === 'sidebar' ? 'top' : 'bottom'} className={cn(
+        <DropdownMenuContent
+          align={placement === 'sidebar' ? 'start' : 'end'}
+          side={placement === 'sidebar' ? 'top' : 'bottom'}
+          className={cn(
             'min-w-64',
             // On a photo (the home page): a see through glass panel, like the round buttons.
             glass &&
               'on-cover border-on-cover/20 bg-scrim/90 text-on-cover [&_[data-slot=dropdown-menu-separator]]:bg-on-cover/15 [&_[role=menuitem]:focus]:bg-on-cover/15 [&_[role=menuitem][data-highlighted]]:bg-on-cover/15 [&_.text-muted-foreground]:text-on-cover/70',
-          )}>
+          )}
+        >
           <DropdownMenuLabel className="flex flex-col gap-0.5 normal-case">
             <span className="text-body font-semibold tracking-normal text-foreground">{user.name}</span>
             <span className="text-body-sm tracking-normal break-all text-muted-foreground">{user.email}</span>
@@ -177,71 +209,75 @@ export const AccountMenu = React.memo(function AccountMenu({
             <DialogTitle>Settings</DialogTitle>
           </DialogHeader>
           <DialogBody className="pt-2 pb-6">
-        <ul className="flex flex-col">
-          <SettingRow
-            icon={resolved === 'light' ? Moon : Sun}
-            label={resolved === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-            onClick={toggleTheme}
-          />
-          {preference !== 'system' && (
-            <SettingRow icon={MonitorSmartphone} label="Use device theme" onClick={() => setThemePreference('system')} />
-          )}
-          <SettingRow
-            icon={ImagePlus}
-            label="Opening background"
-            onClick={() => {
-              setSettingsOpen(false)
-              pickBackground()
-            }}
-          />
-          {background && (
-            <SettingRow
-              icon={ImageMinus}
-              label="Use the default background"
-              onClick={() => {
-                void removeOpeningBackground(user.id)
-                  .then(() => toast('Back to the default background'))
-                  .catch(() => undefined)
-              }}
-            />
-          )}
-          {tripId && (
-            <SettingRow
-              icon={mute.muted ? Bell : BellOff}
-              label={mute.muted ? 'Unmute reminders for this trip' : 'Mute reminders for this trip'}
-              onClick={() => {
-                setSettingsOpen(false)
-                void mute.toggle()
-              }}
-            />
-          )}
-          <SettingRow
-            icon={Bell}
-            label="Reminders"
-            onClick={() => {
-              setSettingsOpen(false)
-              setRemindersOpen(true)
-            }}
-          />
-          <SettingRow
-            icon={Trash2}
-            label="Remove all my photos from this device"
-            onClick={() => {
-              setSettingsOpen(false)
-              setRemoveAllOpen(true)
-            }}
-          />
-          {!installed && (
-            <SettingRow
-              icon={Download}
-              label="Install app"
-              onClick={() => {
-                setSettingsOpen(false)
-                startInstall()
-              }}
-            />
-          )}
-        </ul>
+            <ul className="flex flex-col">
+              <SettingRow
+                icon={resolved === 'light' ? Moon : Sun}
+                label={resolved === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+                onClick={toggleTheme}
+              />
+              {preference !== 'system' && (
+                <SettingRow
+                  icon={MonitorSmartphone}
+                  label="Use device theme"
+                  onClick={() => setThemePreference('system')}
+                />
+              )}
+              <SettingRow
+                icon={ImagePlus}
+                label="Opening background"
+                onClick={() => {
+                  setSettingsOpen(false)
+                  pickBackground()
+                }}
+              />
+              {background && (
+                <SettingRow
+                  icon={ImageMinus}
+                  label="Use the default background"
+                  onClick={() => {
+                    void removeOpeningBackground(user.id)
+                      .then(() => toast('Back to the default background'))
+                      .catch(() => undefined)
+                  }}
+                />
+              )}
+              {tripId && (
+                <SettingRow
+                  icon={mute.muted ? Bell : BellOff}
+                  label={mute.muted ? 'Unmute reminders for this trip' : 'Mute reminders for this trip'}
+                  onClick={() => {
+                    setSettingsOpen(false)
+                    void mute.toggle()
+                  }}
+                />
+              )}
+              <SettingRow
+                icon={Bell}
+                label="Reminders"
+                onClick={() => {
+                  setSettingsOpen(false)
+                  setRemindersOpen(true)
+                }}
+              />
+              <SettingRow
+                icon={Trash2}
+                label="Remove all my photos from this device"
+                onClick={() => {
+                  setSettingsOpen(false)
+                  setRemoveAllOpen(true)
+                }}
+              />
+              {!installed && (
+                <SettingRow
+                  icon={Download}
+                  label="Install app"
+                  onClick={() => {
+                    setSettingsOpen(false)
+                    startInstall()
+                  }}
+                />
+              )}
+            </ul>
           </DialogBody>
         </DialogContent>
       </Dialog>
@@ -292,7 +328,8 @@ function SettingRow({ icon: Icon, label, onClick }: { icon: LucideIcon; label: s
 }
 
 function signOutBody(waiting: number): string {
-  const base = 'Your trips stay in your account. Photos on this phone stay here too, and come back when you sign in again.'
+  const base =
+    'Your trips stay in your account. Photos on this phone stay here too, and come back when you sign in again.'
   if (waiting === 0) return base
   const changes = waiting === 1 ? "1 change hasn't" : `${waiting} changes haven't`
   return `${changes} reached the server yet and will be lost. ${base}`

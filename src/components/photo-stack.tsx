@@ -49,7 +49,10 @@ export function PhotoStack({ photos, status, index, onIndexChange, fallbackCover
     const message = status === 'ok' ? STACK_MESSAGES.empty : STACK_MESSAGES[status]
     return (
       <div className={cn('flex flex-col items-center gap-3', className)}>
-        <Cover cover={fallbackCover} className="grid aspect-[4/5] w-full max-w-[22rem] place-items-center rounded-xl p-6">
+        <Cover
+          cover={fallbackCover}
+          className="grid aspect-[4/5] w-full max-w-[22rem] place-items-center rounded-xl p-6"
+        >
           <p className="flex flex-col items-center gap-2 text-center text-body text-on-cover">
             <ImageOff className="size-6" strokeWidth={1.5} aria-hidden />
             {message}
@@ -114,11 +117,21 @@ export function PhotoStack({ photos, status, index, onIndexChange, fallbackCover
           className="absolute inset-0 flex flex-col justify-end rounded-xl p-4 shadow-float"
         >
           <span className="text-label">{current.place}</span>
-          {current.alt && <span className="mt-1 line-clamp-2 text-body-sm text-on-cover/90 first-letter:uppercase">{current.alt}</span>}
+          {current.alt && (
+            <span className="mt-1 line-clamp-2 text-body-sm text-on-cover/90 first-letter:uppercase">
+              {current.alt}
+            </span>
+          )}
         </Cover>
       </div>
       <div className="flex w-full max-w-[22rem] items-center justify-between gap-2">
-        <Button size="icon" variant="secondary" aria-label="Previous photo" disabled={count < 2} onClick={() => move(-1)}>
+        <Button
+          size="icon"
+          variant="secondary"
+          aria-label="Previous photo"
+          disabled={count < 2}
+          onClick={() => move(-1)}
+        >
           <ChevronLeft aria-hidden />
         </Button>
         <span aria-live="polite" className="text-body-sm text-muted-foreground tabular-nums">

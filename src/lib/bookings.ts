@@ -17,7 +17,8 @@ export * from '@/lib/booking-rules'
 export const bookingsQuery = (tripId: string) =>
   queryOptions({
     queryKey: ['bookings', tripId],
-    queryFn: async (): Promise<BookingView[]> => (await api.trips[':id'].bookings.$get({ param: { id: tripId } })).json(),
+    queryFn: async (): Promise<BookingView[]> =>
+      (await api.trips[':id'].bookings.$get({ param: { id: tripId } })).json(),
     retry: noRetryOnLostAccess,
   })
 
@@ -84,7 +85,8 @@ defineOffline<DeleteVars, void>({
       if (!isBookingGone(e)) throw e
     }
   },
-  apply: (qc, { tripId, bookingId }) => qc.setQueryData<BookingView[]>(key(tripId), (old) => old?.filter((x) => x.id !== bookingId)),
+  apply: (qc, { tripId, bookingId }) =>
+    qc.setQueryData<BookingView[]>(key(tripId), (old) => old?.filter((x) => x.id !== bookingId)),
   // Deleting a booking unlinks contacts (spec 0009, AC-12).
   touches: ({ tripId }) => [key(tripId), ['contacts', tripId]],
   describe: (qc, v) => named(bookingTitle(qc, v.tripId, v.bookingId), 'Delete'),
@@ -101,6 +103,7 @@ export function useDeleteBooking(tripId: string) {
   return {
     isPending: change.isPending,
     mutateAsync: (bookingId: string) => change.mutateAsync({ bookingId }),
-    mutate: (bookingId: string, opts?: { onSuccess?: () => void; onError?: (e: unknown) => void }) => change.mutate({ bookingId }, opts),
+    mutate: (bookingId: string, opts?: { onSuccess?: () => void; onError?: (e: unknown) => void }) =>
+      change.mutate({ bookingId }, opts),
   }
 }

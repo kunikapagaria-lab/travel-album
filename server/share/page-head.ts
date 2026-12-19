@@ -51,6 +51,9 @@ export function sharePageHtml(template: string, head: PageHead, pageUrl: string)
   ].join('\n    ')
   return template
     .replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`)
-    .replace(/<meta name="description" content="[^"]*"\s*\/?>/, () => `<meta name="description" content="${description}" />`)
+    .replace(
+      /<meta name="description" content="[^"]*"\s*\/?>/,
+      () => `<meta name="description" content="${description}" />`,
+    )
     .replace('</head>', () => `    ${tags}\n  </head>`)
 }

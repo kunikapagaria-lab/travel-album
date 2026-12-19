@@ -56,7 +56,8 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
       />
     ),
   })
-  const contactsOfDay = (day: string) => (contacts.data ?? []).filter((c) => c.link?.kind === 'day' && c.link.day === day)
+  const contactsOfDay = (day: string) =>
+    (contacts.data ?? []).filter((c) => c.link?.kind === 'day' && c.link.day === day)
 
   const itemFlows = useItemFlows(trip)
   const { openCreate, openEdit, deleteItem } = itemFlows
@@ -68,7 +69,10 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
   // The day you picked: null is Ideas, undefined means you have not picked, so the default shows.
   const [picked, setPicked] = React.useState<string | null | undefined>(undefined)
 
-  const layout = React.useMemo(() => layoutPlan(trip, items.data ?? [], bookings.data ?? []), [trip, items.data, bookings.data])
+  const layout = React.useMemo(
+    () => layoutPlan(trip, items.data ?? [], bookings.data ?? []),
+    [trip, items.data, bookings.data],
+  )
   // Done marks follow the shared rule (spec 0010, AC-8), checked again each minute.
   const doneRule = React.useMemo(() => itemDoneRule(layout.days, now), [layout.days, now])
   const chips = React.useMemo<DayChip[]>(
@@ -98,7 +102,11 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
   // first day. Today is checked each minute, so the day moves on by itself at midnight.
   const dayKeys = layout.days.map((d) => d.day)
   const liveToday = today >= trip.startDay && today <= trip.endDay ? today : null
-  const firstShown = (targetDay && dayKeys.includes(targetDay) ? targetDay : null) ?? (liveToday && dayKeys.includes(liveToday) ? liveToday : null) ?? dayKeys[0] ?? null
+  const firstShown =
+    (targetDay && dayKeys.includes(targetDay) ? targetDay : null) ??
+    (liveToday && dayKeys.includes(liveToday) ? liveToday : null) ??
+    dayKeys[0] ??
+    null
   const shownDay = picked === null || (picked !== undefined && dayKeys.includes(picked)) ? picked : firstShown
 
   const jump = (day: string | null) => setPicked(day)
@@ -148,7 +156,9 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
 
   if (!items.data) {
     if (isLostAccess(items.error)) return null
-    return <ErrorState message={errorText(items.error)} onRetry={() => void items.refetch()} retrying={items.isFetching} />
+    return (
+      <ErrorState message={errorText(items.error)} onRetry={() => void items.refetch()} retrying={items.isFetching} />
+    )
   }
 
   const sheetDayLabel = daySheet?.label ?? ''
@@ -175,58 +185,62 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
           if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(t.clientY - from.y) * 2) step(dx < 0 ? 1 : -1)
         }}
       >
-      {layout.days.filter((d) => d.day === shownDay).map((d) => {
-        const detail = trip.days[d.day]
-        const label = `Day ${d.number}`
-        return (
+        {layout.days
+          .filter((d) => d.day === shownDay)
+          .map((d) => {
+            const detail = trip.days[d.day]
+            const label = `Day ${d.number}`
+            return (
+              <PlanSection
+                key={d.day}
+                id={daySectionId(d.day)}
+                heading={label}
+                subheading={formatDayLabel(d.day)}
+                title={detail?.title}
+                note={detail?.note}
+                isToday={d.day === today}
+                continuing={d.continuing.filter(
+                  (e): e is typeof e & { part: { n: number; of: number } } => e.part !== null,
+                )}
+                timed={d.timed}
+                untimed={d.untimed}
+                continuingBookings={d.continuingBookings}
+                timedBookings={d.timedBookings}
+                untimedBookings={d.untimedBookings}
+                onOpenBooking={(row) => bookingFlows.openDetails(row.booking)}
+                categories={trip.categories}
+                currency={trip.currency}
+                online={online}
+                emptyText="Nothing planned yet"
+                onAdd={() => openCreate(d.day)}
+                onEditDay={() => openDay(d.day, `${label} · ${formatDayLabel(d.day)}`)}
+                onOpenItem={openEdit}
+                onDeleteItem={deleteItem}
+                onMove={moveItem}
+                done={doneRule.done}
+                contacts={contactsOfDay(d.day)}
+                onOpenContact={contactEditor.openEdit}
+                onAddContact={() => contactEditor.openNew({ kind: 'day', day: d.day })}
+              />
+            )
+          })}
+
+        {shownDay === null && (
           <PlanSection
-            key={d.day}
-            id={daySectionId(d.day)}
-            heading={label}
-            subheading={formatDayLabel(d.day)}
-            title={detail?.title}
-            note={detail?.note}
-            isToday={d.day === today}
-            continuing={d.continuing.filter((e): e is typeof e & { part: { n: number; of: number } } => e.part !== null)}
-            timed={d.timed}
-            untimed={d.untimed}
-            continuingBookings={d.continuingBookings}
-            timedBookings={d.timedBookings}
-            untimedBookings={d.untimedBookings}
-            onOpenBooking={(row) => bookingFlows.openDetails(row.booking)}
+            id={daySectionId(null)}
+            heading="Not scheduled"
+            subheading="Ideas without a day yet"
+            untimed={layout.notScheduled}
             categories={trip.categories}
             currency={trip.currency}
             online={online}
-            emptyText="Nothing planned yet"
-            onAdd={() => openCreate(d.day)}
-            onEditDay={() => openDay(d.day, `${label} · ${formatDayLabel(d.day)}`)}
+            emptyText="Park ideas here until you pick a day."
+            onAdd={() => openCreate(null)}
             onOpenItem={openEdit}
             onDeleteItem={deleteItem}
             onMove={moveItem}
-            done={doneRule.done}
-            contacts={contactsOfDay(d.day)}
-            onOpenContact={contactEditor.openEdit}
-            onAddContact={() => contactEditor.openNew({ kind: 'day', day: d.day })}
           />
-        )
-      })}
-
-      {shownDay === null && (
-      <PlanSection
-        id={daySectionId(null)}
-        heading="Not scheduled"
-        subheading="Ideas without a day yet"
-        untimed={layout.notScheduled}
-        categories={trip.categories}
-        currency={trip.currency}
-        online={online}
-        emptyText="Park ideas here until you pick a day."
-        onAdd={() => openCreate(null)}
-        onOpenItem={openEdit}
-        onDeleteItem={deleteItem}
-        onMove={moveItem}
-      />
-      )}
+        )}
       </div>
 
       {itemFlows.element}

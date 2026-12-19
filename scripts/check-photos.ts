@@ -149,13 +149,19 @@ try {
   await check('AC-8 list since a cursor returns only newer changes', async () => {
     const all = await call(OWNER, 'GET', '/photos?since=0')
     assert.equal(all.status, 200)
-    assert.deepEqual(all.body.photos.map((p: { id: string }) => p.id), [first.id])
+    assert.deepEqual(
+      all.body.photos.map((p: { id: string }) => p.id),
+      [first.id],
+    )
     const none = await call(OWNER, 'GET', `/photos?since=${all.body.cursor}`)
     assert.equal(none.body.photos.length, 0)
     assert.equal(none.body.cursor, all.body.cursor)
     const second = await upload(OWNER)
     const next = await call(OWNER, 'GET', `/photos?since=${all.body.cursor}`)
-    assert.deepEqual(next.body.photos.map((p: { id: string }) => p.id), [second.p.id])
+    assert.deepEqual(
+      next.body.photos.map((p: { id: string }) => p.id),
+      [second.p.id],
+    )
   })
 
   await check('AC-7, AC-17 url gives a signed link for a ready photo only', async () => {
@@ -169,7 +175,12 @@ try {
   })
 
   await check('AC-5 patch changes caption, favorite, order; empty patch is 400', async () => {
-    const r = await call(OWNER, 'PATCH', `/photos/${first.id}`, { caption: 'Sunset', favorite: true, sortKey: 5, day: null })
+    const r = await call(OWNER, 'PATCH', `/photos/${first.id}`, {
+      caption: 'Sunset',
+      favorite: true,
+      sortKey: 5,
+      day: null,
+    })
     assert.equal(r.status, 200)
     assert.equal(r.body.caption, 'Sunset')
     assert.equal(r.body.day, null)
@@ -204,7 +215,9 @@ try {
     assert.equal(doc?.state, 'deleted')
     assert.equal(doc?.fileName, '')
     assert.equal(doc?.caption, '')
-    const tomb = (await call(OWNER, 'GET', '/photos?since=0')).body.photos.find((p: { id: string }) => p.id === first.id)
+    const tomb = (await call(OWNER, 'GET', '/photos?since=0')).body.photos.find(
+      (p: { id: string }) => p.id === first.id,
+    )
     assert.equal(tomb.state, 'deleted')
   })
 
@@ -223,7 +236,10 @@ try {
 
   await check('AC-14 two uploads that together pass the cap: exactly one succeeds', async () => {
     await photoUsage.updateOne({ _id: OWNER }, { $set: { bytes: LIMITS.photoCapBytes - 1500 } })
-    const rs = await Promise.all([call(OWNER, 'POST', '/photos', newPhoto()), call(OWNER, 'POST', '/photos', newPhoto())])
+    const rs = await Promise.all([
+      call(OWNER, 'POST', '/photos', newPhoto()),
+      call(OWNER, 'POST', '/photos', newPhoto()),
+    ])
     assert.deepEqual(rs.map((r) => r.status).sort(), [201, 409])
     assert.equal((await photoUsage.findOne({ _id: OWNER }))!.bytes, LIMITS.photoCapBytes - 1500 + 1100)
   })
@@ -239,7 +255,10 @@ try {
     await call(STRANGER, 'POST', '/photos', stale)
     const used = (await photoUsage.findOne({ _id: STRANGER }))!.bytes
     assert.equal(used, 1100)
-    await albumPhotos.updateOne({ _id: stale.id }, { $set: { updatedAt: new Date(Date.now() - 2 * 3600_000).toISOString() } })
+    await albumPhotos.updateOne(
+      { _id: stale.id },
+      { $set: { updatedAt: new Date(Date.now() - 2 * 3600_000).toISOString() } },
+    )
     assert.equal((await call(STRANGER, 'GET', '/photos/usage')).body.bytes, 0)
     assert.equal(await albumPhotos.countDocuments({ _id: stale.id }), 0)
   })
@@ -269,8 +288,18 @@ try {
     const r = await call(ME, 'PATCH', `/photos/${b.p.id}`, { isCover: true })
     assert.equal(r.status, 200)
     assert.deepEqual(await coverIds(ME), [b.p.id])
-    const changed = (await call(ME, 'GET', `/photos?since=${before}`)).body.photos as { id: string; isCover: boolean; cursor: number }[]
-    assert.deepEqual(changed.map((p) => [p.id, p.isCover]), [[b.p.id, true], [a.p.id, false]])
+    const changed = (await call(ME, 'GET', `/photos?since=${before}`)).body.photos as {
+      id: string
+      isCover: boolean
+      cursor: number
+    }[]
+    assert.deepEqual(
+      changed.map((p) => [p.id, p.isCover]),
+      [
+        [b.p.id, true],
+        [a.p.id, false],
+      ],
+    )
     assert.ok(changed[0]!.cursor < changed[1]!.cursor)
   })
 
@@ -282,26 +311,39 @@ try {
     assert.deepEqual(await coverIds(ME), [b.p.id])
   })
 
-  await check('AC-22 two phones pick different covers at once: afterwards every phone reads the newest one', async () => {
-    await Promise.all([
-      call(ME, 'PATCH', `/photos/${a.p.id}`, { isCover: true }),
-      call(ME, 'PATCH', `/photos/${b.p.id}`, { isCover: true }),
-    ])
-    const flagged = (await call(ME, 'GET', '/photos?since=0')).body.photos.filter(
-      (p: { tripId: string; isCover: boolean }) => p.tripId === COVER_TRIP && p.isCover,
-    ) as { id: string; updatedAt: string; cursor: number }[]
-    // A race may leave two flags, never none; the phone picks the newest updatedAt, then the higher cursor.
-    assert.ok(flagged.length >= 1 && flagged.length <= 2, `flagged ${flagged.length}`)
-    const winner = flagged.reduce((x, y) => (y.updatedAt > x.updatedAt || (y.updatedAt === x.updatedAt && y.cursor > x.cursor) ? y : x))
-    const last = (await albumPhotos.find({ userId: ME, tripId: COVER_TRIP, state: 'ready' }).sort({ cursor: -1 }).limit(1).toArray())[0]!
-    assert.equal(winner.id, last.isCover ? last._id : winner.id)
-  })
+  await check(
+    'AC-22 two phones pick different covers at once: afterwards every phone reads the newest one',
+    async () => {
+      await Promise.all([
+        call(ME, 'PATCH', `/photos/${a.p.id}`, { isCover: true }),
+        call(ME, 'PATCH', `/photos/${b.p.id}`, { isCover: true }),
+      ])
+      const flagged = (await call(ME, 'GET', '/photos?since=0')).body.photos.filter(
+        (p: { tripId: string; isCover: boolean }) => p.tripId === COVER_TRIP && p.isCover,
+      ) as { id: string; updatedAt: string; cursor: number }[]
+      // A race may leave two flags, never none; the phone picks the newest updatedAt, then the higher cursor.
+      assert.ok(flagged.length >= 1 && flagged.length <= 2, `flagged ${flagged.length}`)
+      const winner = flagged.reduce((x, y) =>
+        y.updatedAt > x.updatedAt || (y.updatedAt === x.updatedAt && y.cursor > x.cursor) ? y : x,
+      )
+      const last = (
+        await albumPhotos
+          .find({ userId: ME, tripId: COVER_TRIP, state: 'ready' })
+          .sort({ cursor: -1 })
+          .limit(1)
+          .toArray()
+      )[0]!
+      assert.equal(winner.id, last.isCover ? last._id : winner.id)
+    },
+  )
 
   await check('AC-21 a cover on one trip does not touch another trip', async () => {
     const other = await upload(ME, { tripId: uuidv7() })
     await call(ME, 'PATCH', `/photos/${other.p.id}`, { isCover: true })
     await call(ME, 'PATCH', `/photos/${a.p.id}`, { isCover: true })
-    const flagged = (await call(ME, 'GET', '/photos?since=0')).body.photos.filter((p: { isCover: boolean }) => p.isCover)
+    const flagged = (await call(ME, 'GET', '/photos?since=0')).body.photos.filter(
+      (p: { isCover: boolean }) => p.isCover,
+    )
     assert.ok(flagged.some((p: { id: string }) => p.id === other.p.id))
     assert.deepEqual(await coverIds(ME), [a.p.id])
   })

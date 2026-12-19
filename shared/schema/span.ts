@@ -41,7 +41,10 @@ export function checkSpan(s: Span, ctx: z.RefinementCtx): void {
 }
 
 /** Is a span inside the trip dates (Not scheduled counts as inside). */
-export function spanInsideTrip(s: Pick<Span, 'startDay' | 'endDay'>, trip: { startDay: string; endDay: string }): boolean {
+export function spanInsideTrip(
+  s: Pick<Span, 'startDay' | 'endDay'>,
+  trip: { startDay: string; endDay: string },
+): boolean {
   if (s.startDay === null) return true
   const last = s.endDay ?? s.startDay
   return s.startDay >= trip.startDay && last <= trip.endDay

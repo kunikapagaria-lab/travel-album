@@ -36,7 +36,11 @@ const byKey = (a: PackingItemView, b: PackingItemView) => (a.sortKey < b.sortKey
  * only items given to that person stay, in both the sections and the packed
  * pile, but the counts still cover the whole list (AC-5).
  */
-export function groupPacking(all: readonly PackingItemView[], list: PackingList, assignedTo: string | null = null): PackingGroups {
+export function groupPacking(
+  all: readonly PackingItemView[],
+  list: PackingList,
+  assignedTo: string | null = null,
+): PackingGroups {
   const onList = all.filter((x) => x.list === list)
   const shown = assignedTo ? onList.filter((x) => x.assigneeId === assignedTo) : onList
   const open = shown.filter((x) => !x.packed).sort(byKey)
@@ -107,9 +111,13 @@ export function parsePaste(raw: string, room: number): PasteResult {
   if (lines.length === 0) return { lines, problem: null }
   const long = lines.find((l) => l.length > CAPS.listText)
   if (long) return { lines, problem: `This line is over ${CAPS.listText} characters: "${long.slice(0, 40)}…"` }
-  if (lines.length > MAX_PASTE_ITEMS) return { lines, problem: `Paste at most ${MAX_PASTE_ITEMS} items at a time; your paste has ${lines.length}` }
+  if (lines.length > MAX_PASTE_ITEMS)
+    return { lines, problem: `Paste at most ${MAX_PASTE_ITEMS} items at a time; your paste has ${lines.length}` }
   if (lines.length > room) {
-    return { lines, problem: `You can add ${room} more ${room === 1 ? 'item' : 'items'} to this list; your paste has ${lines.length}` }
+    return {
+      lines,
+      problem: `You can add ${room} more ${room === 1 ? 'item' : 'items'} to this list; your paste has ${lines.length}`,
+    }
   }
   return { lines, problem: null }
 }

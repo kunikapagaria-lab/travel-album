@@ -9,7 +9,8 @@ import { currentUser, jsonBody } from '../validate.js'
 export const notificationRoutes = new Hono<AppEnv>()
   .get('/reads', async (c) => {
     const parsed = readsQuery.safeParse({ since: c.req.query('since') })
-    if (!parsed.success) throw new ApiError('validation_error', 'since must be a UTC ISO time', { since: 'since must be a UTC ISO time' })
+    if (!parsed.success)
+      throw new ApiError('validation_error', 'since must be a UTC ISO time', { since: 'since must be a UTC ISO time' })
     return c.json(await listReads(currentUser(c).id, parsed.data.since))
   })
   .post('/reads', jsonBody(markReadInput), async (c) => {

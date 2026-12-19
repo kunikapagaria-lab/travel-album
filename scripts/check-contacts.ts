@@ -69,7 +69,13 @@ const newContact = (over: Record<string, unknown> = {}) => ({
 console.log(`Using throwaway database ${db.databaseName}`)
 try {
   await ensureIndexes(db)
-  await users.insertMany([OWNER, EDITOR, STRANGER].map((id) => ({ _id: new ObjectId(id), name: NAMES[id], email: `${NAMES[id]}@example.com` })))
+  await users.insertMany(
+    [OWNER, EDITOR, STRANGER].map((id) => ({
+      _id: new ObjectId(id),
+      name: NAMES[id],
+      email: `${NAMES[id]}@example.com`,
+    })),
+  )
   const trip = makeTrip({
     startDay: '2026-12-20',
     endDay: '2026-12-24',
@@ -78,7 +84,10 @@ try {
       { userId: EDITOR, role: 'editor', joinedAt: '2026-11-01T00:00:00.000Z' },
     ],
   })
-  const other = makeTrip({ inviteToken: 'b'.repeat(43), members: [{ userId: STRANGER, role: 'owner', joinedAt: '2026-11-01T00:00:00.000Z' }] })
+  const other = makeTrip({
+    inviteToken: 'b'.repeat(43),
+    members: [{ userId: STRANGER, role: 'owner', joinedAt: '2026-11-01T00:00:00.000Z' }],
+  })
   await trips.insertMany([trip, other])
   const base = `/trips/${trip._id}/contacts`
 
@@ -109,10 +118,16 @@ try {
   })
 
   await check('AC-14 link checks: a day outside the trip or another trip booking is 400', async () => {
-    assert.equal((await call(OWNER, 'POST', base, newContact({ link: { kind: 'day', day: '2026-12-30' } }))).status, 400)
+    assert.equal(
+      (await call(OWNER, 'POST', base, newContact({ link: { kind: 'day', day: '2026-12-30' } }))).status,
+      400,
+    )
     const foreign = makeBooking(other)
     await bookings.insertOne(foreign)
-    assert.equal((await call(OWNER, 'POST', base, newContact({ link: { kind: 'booking', id: foreign._id } }))).status, 400)
+    assert.equal(
+      (await call(OWNER, 'POST', base, newContact({ link: { kind: 'booking', id: foreign._id } }))).status,
+      400,
+    )
   })
 
   await check('AC-8 patch changes only what is sent; a deleted contact is 404', async () => {
@@ -126,7 +141,12 @@ try {
   await check('AC-12 deleting a booking unlinks its contacts, which stay', async () => {
     const hotel = makeBooking(trip, { type: 'hotel', title: 'Hotel Marina' } as never)
     await bookings.insertOne(hotel)
-    const r = await call(OWNER, 'POST', base, newContact({ name: 'Front desk', role: 'hotel', link: { kind: 'booking', id: hotel._id } }))
+    const r = await call(
+      OWNER,
+      'POST',
+      base,
+      newContact({ name: 'Front desk', role: 'hotel', link: { kind: 'booking', id: hotel._id } }),
+    )
     assert.equal(r.status, 201)
     assert.equal((await call(OWNER, 'DELETE', `/trips/${trip._id}/bookings/${hotel._id}`)).status, 204)
     const after = await contacts.findOne({ _id: r.body.id })
@@ -158,7 +178,15 @@ try {
     const before = (await call(OWNER, 'GET', base)).body.find((c: { id: string }) => c.id === raju.id)
     assert.equal((await call(OWNER, 'DELETE', `${base}/${raju.id}`)).status, 204)
     assert.equal((await call(OWNER, 'DELETE', `${base}/${raju.id}`)).status, 404)
-    const back = await call(OWNER, 'POST', base, { id: raju.id, name: before.name, role: before.role, phone: before.phone, hasWhatsApp: before.hasWhatsApp, notes: before.notes, link: before.link })
+    const back = await call(OWNER, 'POST', base, {
+      id: raju.id,
+      name: before.name,
+      role: before.role,
+      phone: before.phone,
+      hasWhatsApp: before.hasWhatsApp,
+      notes: before.notes,
+      link: before.link,
+    })
     assert.equal(back.status, 201)
     assert.equal(back.body.notes, 'Waits at gate 2')
   })

@@ -44,7 +44,14 @@ describe('tripStatusText (AC-4)', () => {
 })
 
 describe('trip form and request schemas (AC-2, AC-5)', () => {
-  const good = { id: uuidv7(), name: '  Goa  ', destinations: ['Panaji'], startDay: '2026-12-20', endDay: '2026-12-22', cover: 'ocean' }
+  const good = {
+    id: uuidv7(),
+    name: '  Goa  ',
+    destinations: ['Panaji'],
+    startDay: '2026-12-20',
+    endDay: '2026-12-22',
+    cover: 'ocean',
+  }
   it('trims the name and accepts past dates', () => {
     expect(createTripInput.parse(good).name).toBe('Goa')
     expect(createTripInput.safeParse({ ...good, startDay: '2020-01-01', endDay: '2020-01-02' }).success).toBe(true)
@@ -58,7 +65,9 @@ describe('trip form and request schemas (AC-2, AC-5)', () => {
     expect(createTripInput.safeParse({ ...good, endDay: '2027-02-17' }).success).toBe(true)
   })
   it('caps places at 20, each up to 120 characters', () => {
-    expect(tripFields.safeParse({ ...good, destinations: Array.from({ length: 21 }, (_, i) => `P${i}`) }).success).toBe(false)
+    expect(tripFields.safeParse({ ...good, destinations: Array.from({ length: 21 }, (_, i) => `P${i}`) }).success).toBe(
+      false,
+    )
     expect(tripFields.safeParse({ ...good, destinations: ['x'.repeat(121)] }).success).toBe(false)
     expect(tripFields.safeParse({ ...good, name: 'x'.repeat(121) }).success).toBe(false)
   })
@@ -69,7 +78,13 @@ describe('trip form and request schemas (AC-2, AC-5)', () => {
     expect(patchTripInput.safeParse({ startDay: '2026-12-21', dateMode: 'trim' }).success).toBe(true)
   })
   it('the form sends only the changed fields (AC-5)', () => {
-    const before = { name: 'Goa', destinations: ['Panaji'], startDay: '2026-12-20', endDay: '2026-12-22', cover: 'ocean' as const }
+    const before = {
+      name: 'Goa',
+      destinations: ['Panaji'],
+      startDay: '2026-12-20',
+      endDay: '2026-12-22',
+      cover: 'ocean' as const,
+    }
     expect(changedFields(before, { ...before })).toEqual({})
     expect(changedFields(before, { ...before, name: 'Goa trip', destinations: ['Panaji', 'Anjuna'] })).toEqual({
       name: 'Goa trip',
@@ -85,7 +100,14 @@ describe('trip form and request schemas (AC-2, AC-5)', () => {
 })
 
 describe('new trip document (AC-2)', () => {
-  const input = createTripInput.parse({ id: uuidv7(), name: 'Goa', destinations: [], startDay: '2026-12-20', endDay: '2026-12-22', cover: 'city' })
+  const input = createTripInput.parse({
+    id: uuidv7(),
+    name: 'Goa',
+    destinations: [],
+    startDay: '2026-12-20',
+    endDay: '2026-12-22',
+    cover: 'city',
+  })
   it('makes you owner with the four default categories, INR and the invite token', () => {
     const doc = newTripDoc(input, OWNER, 'b'.repeat(43), '2026-11-30T06:00:00.000Z')
     expect(doc._id).toBe(input.id)
@@ -112,7 +134,9 @@ describe('trip views (AC-1, AC-4, AC-15)', () => {
 
   it('the card holds the first 4 members and the count', () => {
     const many = makeTrip({
-      members: [OWNER, EDITOR, 'u3', 'u4', 'u5', 'u6'].map((userId, i) => ({ userId, role: i === 0 ? 'owner' : 'editor', joinedAt: trip.createdAt }) as const),
+      members: [OWNER, EDITOR, 'u3', 'u4', 'u5', 'u6'].map(
+        (userId, i) => ({ userId, role: i === 0 ? 'owner' : 'editor', joinedAt: trip.createdAt }) as const,
+      ),
     })
     const card = toTripCard(many, profiles, now)
     expect(card.memberCount).toBe(6)
@@ -124,10 +148,16 @@ describe('trip views (AC-1, AC-4, AC-15)', () => {
     expect(view.myRole).toBe('editor')
     expect(view.stage).toBe('live')
     expect(view.inviteToken).toBe(trip.inviteToken)
-    expect(view.members.map((m) => [m.name, m.role])).toEqual([['Asha', 'owner'], ['Ravi', 'editor']])
+    expect(view.members.map((m) => [m.name, m.role])).toEqual([
+      ['Asha', 'owner'],
+      ['Ravi', 'editor'],
+    ])
     expect(view.days).toEqual(trip.days)
     expect(view.budget).toBeNull()
-    expect(toTripView({ ...trip, budget: { total: '5000.00', byCategory: { food: '800.00' } } }, profiles, EDITOR, now).budget).toEqual({ total: '5000.00', byCategory: { food: '800.00' } })
+    expect(
+      toTripView({ ...trip, budget: { total: '5000.00', byCategory: { food: '800.00' } } }, profiles, EDITOR, now)
+        .budget,
+    ).toEqual({ total: '5000.00', byCategory: { food: '800.00' } })
     expect(Object.keys(view)).not.toContain('formerMembers')
   })
   it('a stranger cannot get a view', () => {
@@ -154,7 +184,16 @@ describe('date change question (AC-6)', () => {
 
 describe('home groups (AC-1)', () => {
   const card = (name: string, stage: TripCard['stage'], startDay: string): TripCard => ({
-    id: name, name, destinations: [], startDay, endDay: startDay, cover: 'dusk', coverPhoto: null, stage, memberCount: 1, members: [],
+    id: name,
+    name,
+    destinations: [],
+    startDay,
+    endDay: startDay,
+    cover: 'dusk',
+    coverPhoto: null,
+    stage,
+    memberCount: 1,
+    members: [],
   })
   it('upcoming soonest first, past latest start first, empty groups empty', () => {
     const g = groupTrips([

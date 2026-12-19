@@ -45,11 +45,21 @@ export function TicketPdfButton({
       }
       const found = parseTicketSegments(text, year)
       const picked = { id: uuidv7(), file }
-      if (found.length > 1 && onFilledMany) return onFilledMany(found.map((f) => formFromTicket(f, newForm).values), picked)
+      if (found.length > 1 && onFilledMany)
+        return onFilledMany(
+          found.map((f) => formFromTicket(f, newForm).values),
+          picked,
+        )
       const { values, note } = formFromTicket(found[0]!, newForm)
-      onFilled(values, picked, fromPicture ? `${note} It was read from a picture, so letters and numbers may be wrong.` : note)
+      onFilled(
+        values,
+        picked,
+        fromPicture ? `${note} It was read from a picture, so letters and numbers may be wrong.` : note,
+      )
     } catch {
-      setError("Couldn't open this file. A PDF may be password protected or damaged, or the photo isn't one this device can open.")
+      setError(
+        "Couldn't open this file. A PDF may be password protected or damaged, or the photo isn't one this device can open.",
+      )
     } finally {
       setBusy(false)
       setProgress(null)
@@ -75,7 +85,9 @@ export function TicketPdfButton({
           if (file) void read(file)
         }}
       />
-      <p className="text-body-sm text-muted-foreground">A PDF, photo or screenshot. Read on your device; the file is attached to the booking when you add it.</p>
+      <p className="text-body-sm text-muted-foreground">
+        A PDF, photo or screenshot. Read on your device; the file is attached to the booking when you add it.
+      </p>
       {error && <FormMessage>{error}</FormMessage>}
     </div>
   )

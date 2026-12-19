@@ -12,7 +12,14 @@ import { bookingPlanRows, layoutPlan, timedRows, type BookingPlanRow, type PlanD
  */
 
 export type TodayEntry =
-  | { kind: 'item'; key: string; item: ItemView; at: string | null; part: { n: number; of: number } | null; continuing: boolean }
+  | {
+      kind: 'item'
+      key: string
+      item: ItemView
+      at: string | null
+      part: { n: number; of: number } | null
+      continuing: boolean
+    }
   | { kind: 'booking'; key: string; row: BookingPlanRow; at: string | null; continuing: boolean }
 
 export interface TodayRow {
@@ -67,7 +74,12 @@ const before = (iso: string, now: Date) => Date.parse(iso) <= now.getTime()
  * moment passes (else once its day is over), so a check in row is not "Now"
  * for the whole stay.
  */
-function bookingRowState(row: BookingPlanRow, rowCount: number, today: string, now: Date): { done: boolean; now: boolean } {
+function bookingRowState(
+  row: BookingPlanRow,
+  rowCount: number,
+  today: string,
+  now: Date,
+): { done: boolean; now: boolean } {
   const past = isBookingPast(row.booking, now)
   if (rowCount === 1) return { done: past, now: !past && row.at !== null && before(row.at, now) }
   if (row.at) return { done: past || before(row.at, now), now: false }
@@ -86,7 +98,14 @@ function rowsOf(
   const item = (it: ItemView, part: { n: number; of: number } | null): TodayRow => {
     const isDone = done.item(it)
     return {
-      entry: { kind: 'item', key: part ? `${it.id}-${part.n}` : it.id, item: it, at: part ? null : it.startAt, part, continuing: part !== null },
+      entry: {
+        kind: 'item',
+        key: part ? `${it.id}-${part.n}` : it.id,
+        item: it,
+        at: part ? null : it.startAt,
+        part,
+        continuing: part !== null,
+      },
       day: d.day,
       done: isDone,
       now: !part && !isDone && it.startAt !== null && before(it.startAt, now),
@@ -120,8 +139,11 @@ const isCandidate = (r: TodayRow) => !r.entry.continuing && !r.done
  * `clock` ignores the hand mark (for the toggle, AC-9).
  */
 export function itemDoneRule(days: readonly PlanDay[], now: Date) {
-  const startsByDay = new Map(days.map((d) => [d.day, timedRows(d).map((r) => (r.kind === 'item' ? r.item.startAt! : r.row.at!))]))
-  const nextStartOf = (it: ItemView) => (it.startAt && it.startDay ? nextStartAfter(startsByDay.get(it.startDay) ?? [], it.startAt) : null)
+  const startsByDay = new Map(
+    days.map((d) => [d.day, timedRows(d).map((r) => (r.kind === 'item' ? r.item.startAt! : r.row.at!))]),
+  )
+  const nextStartOf = (it: ItemView) =>
+    it.startAt && it.startDay ? nextStartAfter(startsByDay.get(it.startDay) ?? [], it.startAt) : null
   return {
     done: (it: ItemView) => isItemDone(it, now, nextStartOf(it)),
     clock: (it: ItemView) => isItemDone({ ...it, doneOverride: null }, now, nextStartOf(it)),
@@ -152,15 +174,20 @@ export function deriveToday({ trip, items, bookings, contacts, userId, now }: To
   const rolled = nextUp !== null && shownDay !== null && nextUp.day !== shownDay.day
   const then =
     nextUp?.now === true
-      ? (ahead.slice(nextIndex + 1).find((r) => isCandidate(r) && !r.now && r.entry.at !== null && r.entry.at > nextUp.entry.at!) ?? null)
+      ? (ahead
+          .slice(nextIndex + 1)
+          .find((r) => isCandidate(r) && !r.now && r.entry.at !== null && r.entry.at > nextUp.entry.at!) ?? null)
       : null
 
   // Your next ticket (spec 0002): earliest booking you travel on that is not past (AC-10).
-  const ticket = bookings.filter((b) => b.travellerIds.includes(userId) && !isBookingPast(b, now)).sort(compareBookings)[0] ?? null
+  const ticket =
+    bookings.filter((b) => b.travellerIds.includes(userId) && !isBookingPast(b, now)).sort(compareBookings)[0] ?? null
 
   // A contact linked to Next up, else to the shown day; first in Contacts order (AC-11).
   const nextId = nextUp ? (nextUp.entry.kind === 'item' ? nextUp.entry.item.id : nextUp.entry.row.booking.id) : null
-  const linkedToNext = nextId ? contacts.filter((c) => (c.link?.kind === 'item' || c.link?.kind === 'booking') && c.link.id === nextId) : []
+  const linkedToNext = nextId
+    ? contacts.filter((c) => (c.link?.kind === 'item' || c.link?.kind === 'booking') && c.link.id === nextId)
+    : []
   const linkedToDay = shownDay ? contacts.filter((c) => c.link?.kind === 'day' && c.link.day === shownDay.day) : []
   const contact = groupContacts(linkedToNext.length > 0 ? linkedToNext : linkedToDay)[0]?.contacts[0] ?? null
 

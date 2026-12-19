@@ -84,7 +84,12 @@ function NewTripPage() {
   const full = places.length >= LIMITS.destinations
   const shown = showingOwn ? { src: ownPhoto.url, srcSet: undefined } : photo ? coverSrc(placeImage(photo)!) : null
   const wash = showingOwn ? ownPhoto.url : photo ? photoUrl(photo.baseUrl, 480) : null
-  const summary = [places.map(shortPlace).join(' · '), dates.start && formatDayRange(dates.start, dates.end || dates.start)].filter(Boolean).join('  |  ')
+  const summary = [
+    places.map(shortPlace).join(' · '),
+    dates.start && formatDayRange(dates.start, dates.end || dates.start),
+  ]
+    .filter(Boolean)
+    .join('  |  ')
   const note = showingOwn
     ? 'Your own photo stays on this device.'
     : places.length === 0
@@ -97,7 +102,11 @@ function NewTripPage() {
 
   const add = (place: string) => {
     setError(null)
-    setPlaces((old) => (old.length >= LIMITS.destinations || old.some((p) => p.toLowerCase() === place.toLowerCase()) ? old : [...old, place]))
+    setPlaces((old) =>
+      old.length >= LIMITS.destinations || old.some((p) => p.toLowerCase() === place.toLowerCase())
+        ? old
+        : [...old, place],
+    )
   }
 
   const back = () => {
@@ -205,7 +214,11 @@ function NewTripPage() {
                     onClick={() => (ownPhoto && !showingOwn ? setUseOwn(true) : pickOwn())}
                     className="nt-thumb nt-thumb-own"
                   >
-                    {ownPhoto ? <img src={ownPhoto.url} alt="" className="absolute inset-0 size-full object-cover" /> : <ImagePlus aria-hidden className="size-4" />}
+                    {ownPhoto ? (
+                      <img src={ownPhoto.url} alt="" className="absolute inset-0 size-full object-cover" />
+                    ) : (
+                      <ImagePlus aria-hidden className="size-4" />
+                    )}
                   </button>
                 </li>
                 {photos.map((p, i) => (
@@ -219,7 +232,11 @@ function NewTripPage() {
                         setUseOwn(false)
                       }}
                       className="nt-thumb"
-                      style={{ backgroundColor: p.color, backgroundImage: `url("${photoUrl(p.baseUrl, 192, 1)}")`, animationDelay: `${i * 45}ms` }}
+                      style={{
+                        backgroundColor: p.color,
+                        backgroundImage: `url("${photoUrl(p.baseUrl, 192, 1)}")`,
+                        animationDelay: `${i * 45}ms`,
+                      }}
                     />
                   </li>
                 ))}
@@ -243,7 +260,12 @@ function NewTripPage() {
                 {places.map((p) => (
                   <li key={p} className="nt-chip flex items-center rounded-full pl-3">
                     <span className="text-xs">{p}</span>
-                    <button type="button" aria-label={`Remove ${p}`} onClick={() => setPlaces((old) => old.filter((x) => x !== p))} className="grid size-8 place-items-center rounded-full">
+                    <button
+                      type="button"
+                      aria-label={`Remove ${p}`}
+                      onClick={() => setPlaces((old) => old.filter((x) => x !== p))}
+                      className="grid size-8 place-items-center rounded-full"
+                    >
                       <X aria-hidden className="size-3.5" />
                     </button>
                   </li>

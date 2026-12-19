@@ -5,12 +5,23 @@ import * as React from 'react'
  * one, then gets `data-on`; the old one gives it up and fades out. The look of
  * both states lives in the caller's class. Decorative.
  */
-export function PhotoFade({ src, srcSet, sizes, className }: { src: string | null; srcSet?: string; sizes?: string; className: string }) {
+export function PhotoFade({
+  src,
+  srcSet,
+  sizes,
+  className,
+}: {
+  src: string | null
+  srcSet?: string
+  sizes?: string
+  className: string
+}) {
   const [layers, setLayers] = React.useState<{ src: string; srcSet?: string }[]>([])
   const [loaded, setLoaded] = React.useState<ReadonlySet<string>>(new Set())
 
   // The newest goes last, over the one before it (state adjusted while rendering, no effect needed).
-  if (src && layers.at(-1)?.src !== src) setLayers((old) => [...old.filter((l) => l.src !== src).slice(-1), { src, srcSet }])
+  if (src && layers.at(-1)?.src !== src)
+    setLayers((old) => [...old.filter((l) => l.src !== src).slice(-1), { src, srcSet }])
   if (!src && layers.length > 0) setLayers([])
 
   // The photo before stays lit until the new one has arrived.

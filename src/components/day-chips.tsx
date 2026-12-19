@@ -35,14 +35,11 @@ export function DayChips({ chips, active, onJump, className }: DayChipsProps) {
   }, [active])
 
   return (
-    <nav
-      aria-label="Jump to a day"
-      className={cn(
-        'mx-page-bleed',
-        className,
-      )}
-    >
-      <ul ref={rowRef} className="flex justify-start gap-4 overflow-x-auto px-page py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav aria-label="Jump to a day" className={cn('mx-page-bleed', className)}>
+      <ul
+        ref={rowRef}
+        className="flex justify-start gap-4 overflow-x-auto px-page py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {chips.map((c) => {
           const on = c.day === active
           // "Fri 12" shows as a small weekday over a big date; anything else ("Ideas") as one word over its count.
@@ -60,12 +57,17 @@ export function DayChips({ chips, active, onJump, className }: DayChipsProps) {
                   on ? 'text-foreground' : 'text-foreground/70 hover:text-foreground',
                 )}
               >
-                <span className={cn('text-label whitespace-nowrap', on ? 'text-foreground' : 'text-muted-foreground')}>{top}</span>
+                <span className={cn('text-label whitespace-nowrap', on ? 'text-foreground' : 'text-muted-foreground')}>
+                  {top}
+                </span>
                 <span className="text-xl font-semibold tabular-nums">{big}</span>
                 {/* A short dash marks the day in view; today without it gets a faint one. */}
                 <span
                   aria-hidden
-                  className={cn('absolute bottom-0.5 h-0.5 w-5 rounded-full transition-colors', on ? 'bg-foreground' : c.isToday ? 'bg-foreground/35' : 'bg-transparent')}
+                  className={cn(
+                    'absolute bottom-0.5 h-0.5 w-5 rounded-full transition-colors',
+                    on ? 'bg-foreground' : c.isToday ? 'bg-foreground/35' : 'bg-transparent',
+                  )}
                 />
               </button>
             </li>

@@ -67,9 +67,19 @@ describe('time', () => {
     expect(isItemDone({ ...base, startAt: '2026-12-21T03:00:00.000Z' }, now)).toBe(false)
     expect(isItemDone({ ...base, startAt: '2026-12-21T03:00:00.000Z' }, now, '2026-12-21T09:00:00.000Z')).toBe(true)
     expect(isItemDone({ ...base, startAt: '2026-12-21T03:00:00.000Z' }, now, '2026-12-21T11:00:00.000Z')).toBe(false)
-    expect(isItemDone({ ...base, startAt: '2026-12-21T03:00:00.000Z' }, new Date('2026-12-21T18:30:00.000Z'))).toBe(true)
-    expect(isItemDone({ ...base, startAt: '2026-12-21T03:00:00.000Z', endAt: '2026-12-21T09:59:00.000Z' }, now)).toBe(true)
-    expect(isItemDone({ ...base, startAt: '2026-12-21T03:00:00.000Z', endAt: '2026-12-21T10:30:00.000Z' }, now, '2026-12-21T04:00:00.000Z')).toBe(false)
+    expect(isItemDone({ ...base, startAt: '2026-12-21T03:00:00.000Z' }, new Date('2026-12-21T18:30:00.000Z'))).toBe(
+      true,
+    )
+    expect(isItemDone({ ...base, startAt: '2026-12-21T03:00:00.000Z', endAt: '2026-12-21T09:59:00.000Z' }, now)).toBe(
+      true,
+    )
+    expect(
+      isItemDone(
+        { ...base, startAt: '2026-12-21T03:00:00.000Z', endAt: '2026-12-21T10:30:00.000Z' },
+        now,
+        '2026-12-21T04:00:00.000Z',
+      ),
+    ).toBe(false)
     expect(isItemDone({ ...base, startAt: '2026-12-21T12:00:00.000Z' }, now)).toBe(false)
     expect(isItemDone({ ...base, startDay: '2026-12-20' }, now)).toBe(true)
     expect(isItemDone(base, now)).toBe(false)
@@ -80,7 +90,9 @@ describe('time', () => {
 
   it('knows when a booking is past', () => {
     const now = new Date('2026-12-21T10:00:00.000Z')
-    expect(isBookingPast({ startDay: '2026-12-21', endDay: null, startAt: '2026-12-21T03:00:00.000Z', endAt: null }, now)).toBe(true)
+    expect(
+      isBookingPast({ startDay: '2026-12-21', endDay: null, startAt: '2026-12-21T03:00:00.000Z', endAt: null }, now),
+    ).toBe(true)
     expect(isBookingPast({ startDay: '2026-12-20', endDay: '2026-12-23', startAt: null, endAt: null }, now)).toBe(false)
   })
 

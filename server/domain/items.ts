@@ -1,6 +1,14 @@
 import type { z } from 'zod'
 import { sortKeyBetween } from '../../shared/order.js'
-import { itemDoc, spanInsideTrip, type CreateItemInput, type ItemDoc, type ItemView, type PatchItemInput, type TripDoc } from '../../shared/schema/index.js'
+import {
+  itemDoc,
+  spanInsideTrip,
+  type CreateItemInput,
+  type ItemDoc,
+  type ItemView,
+  type PatchItemInput,
+  type TripDoc,
+} from '../../shared/schema/index.js'
 import type { createItemInput, patchItemInput } from '../../shared/schema/item-api.js'
 import { addDays, daysBetween, istClockOf, istMoment } from '../../shared/time.js'
 import { ApiError } from '../errors.js'
@@ -48,7 +56,8 @@ export function moveKey(
   after: Neighbour | null,
   lastKeyInDay: string | null,
 ): string {
-  const fits = (n: Neighbour | null) => n === null || (n._id !== moved._id && n.startAt === null && n.startDay === moved.startDay)
+  const fits = (n: Neighbour | null) =>
+    n === null || (n._id !== moved._id && n.startAt === null && n.startDay === moved.startDay)
   const ordered = !before || !after || before.sortKey < after.sortKey
   if (fits(before) && fits(after) && ordered && (before || after)) {
     return sortKeyBetween(before?.sortKey ?? null, after?.sortKey ?? null)
@@ -82,7 +91,8 @@ export function checkItem(doc: ItemDoc, trip: TripDates): ItemDoc {
   if (!itemDoc.safeParse(doc).success) invalid(doc)
   if (!spanInsideTrip(doc, trip)) {
     const startInside = doc.startDay !== null && doc.startDay >= trip.startDay && doc.startDay <= trip.endDay
-    if (!startInside) throw new ApiError('validation_error', 'Pick a day inside the trip', { startDay: 'Pick a day inside the trip' })
+    if (!startInside)
+      throw new ApiError('validation_error', 'Pick a day inside the trip', { startDay: 'Pick a day inside the trip' })
     const msg = "The last day can't be after the trip ends"
     throw new ApiError('validation_error', msg, { endDay: msg })
   }
@@ -94,7 +104,9 @@ export function checkItem(doc: ItemDoc, trip: TripDates): ItemDoc {
 }
 
 const placeOf = (p: CreateParsed['place']): ItemDoc['place'] =>
-  p ? { name: p.name, ...(p.address ? { address: p.address } : {}), ...(p.mapsUrl ? { mapsUrl: p.mapsUrl } : {}) } : null
+  p
+    ? { name: p.name, ...(p.address ? { address: p.address } : {}), ...(p.mapsUrl ? { mapsUrl: p.mapsUrl } : {}) }
+    : null
 
 /** The end moment from an India clock time on the item's last day (spec 0010, AC-17). */
 const endMoment = (doc: Pick<ItemDoc, 'startDay' | 'endDay' | 'startAt'>, clock: string | null): string | null =>
@@ -175,7 +187,8 @@ export function applyItemPatch(
     next.endAt = null
   } else {
     if (has('endDay')) next.endDay = patch.endDay!
-    else if (old.endDay && old.startDay && old.startDay !== startDay) next.endDay = addDays(old.endDay, daysBetween(old.startDay, startDay))
+    else if (old.endDay && old.startDay && old.startDay !== startDay)
+      next.endDay = addDays(old.endDay, daysBetween(old.startDay, startDay))
     else if (!old.startDay) next.endDay = null
     const clock = has('startTime') ? patch.startTime! : old.startAt ? istClockOf(old.startAt) : null
     next.startAt = clock ? istMoment(startDay, clock) : null

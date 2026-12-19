@@ -49,7 +49,14 @@ export function Cover({
         className="absolute inset-0 -z-10 opacity-[0.07] mix-blend-overlay"
         style={{ backgroundImage: COVER_GRAIN, backgroundSize: '160px 160px' }}
       />
-      {image && <CoverPhotoLayer key={image.kind === 'place' ? image.photo.photoId : image.url} image={image} sizes={sizes} priority={priority} />}
+      {image && (
+        <CoverPhotoLayer
+          key={image.kind === 'place' ? image.photo.photoId : image.url}
+          image={image}
+          sizes={sizes}
+          priority={priority}
+        />
+      )}
       {fade && <div aria-hidden className="absolute inset-0 -z-10" style={{ backgroundImage: COVER_FADE }} />}
       {children}
     </div>

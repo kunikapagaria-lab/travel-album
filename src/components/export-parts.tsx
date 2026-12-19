@@ -94,7 +94,8 @@ export function ExportSheet({
         await markExported(userId, tripId).catch(() => undefined)
       }
     } catch (e) {
-      if (!(e instanceof ExportError && e.kind === 'cancelled')) setError(e instanceof ExportError ? e.message : EXPORT_FAILED)
+      if (!(e instanceof ExportError && e.kind === 'cancelled'))
+        setError(e instanceof ExportError ? e.message : EXPORT_FAILED)
     } finally {
       setBuilding(null)
       abortRef.current = null
@@ -243,7 +244,8 @@ function PartRow({
       {skipped.length > 0 && (
         <div className="flex flex-col gap-1">
           <p className="text-body-sm" role="status">
-            {skipped.length} {skipped.length === 1 ? "photo couldn't" : "photos couldn't"} be read and {skipped.length === 1 ? 'was' : 'were'} left out
+            {skipped.length} {skipped.length === 1 ? "photo couldn't" : "photos couldn't"} be read and{' '}
+            {skipped.length === 1 ? 'was' : 'were'} left out
           </p>
           <button
             type="button"

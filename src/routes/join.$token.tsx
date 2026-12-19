@@ -152,7 +152,9 @@ function JoinPage() {
         )}
         {join.isError && !(join.error instanceof ApiRequestError && join.error.status === 409 && p.full) && (
           <div className="max-w-md">
-            <FormMessage>{join.error instanceof ApiRequestError && join.error.status === 404 ? BROKEN : errorText(join.error)}</FormMessage>
+            <FormMessage>
+              {join.error instanceof ApiRequestError && join.error.status === 404 ? BROKEN : errorText(join.error)}
+            </FormMessage>
           </div>
         )}
       </Hero>

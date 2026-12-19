@@ -45,12 +45,19 @@ describe('pickRunnable (AC-3)', () => {
     expect(pickRunnable(rows, 0, none, new Map()).map((r) => r.id)).toEqual(['u'])
   })
   it('a change waiting on a retry holds back the ones behind it', () => {
-    const rows = [row({ id: 'u', seq: 1, photoId: 'a', nextTry: 100 }), row({ id: 'e', seq: 2, photoId: 'a', kind: 'patch' })]
+    const rows = [
+      row({ id: 'u', seq: 1, photoId: 'a', nextTry: 100 }),
+      row({ id: 'e', seq: 2, photoId: 'a', kind: 'patch' }),
+    ]
     expect(pickRunnable(rows, 50, none, new Map())).toEqual([])
     expect(pickRunnable(rows, 100, none, new Map()).map((r) => r.id)).toEqual(['u'])
   })
   it('skips photos already being sent and blocked uploads', () => {
-    const rows = [row({ id: 'a', photoId: 'a' }), row({ id: 'b', photoId: 'b', blocked: true }), row({ id: 'c', photoId: 'c' })]
+    const rows = [
+      row({ id: 'a', photoId: 'a' }),
+      row({ id: 'b', photoId: 'b', blocked: true }),
+      row({ id: 'c', photoId: 'c' }),
+    ]
     expect(pickRunnable(rows, 0, new Set(['a']), new Map()).map((r) => r.id)).toEqual(['c'])
   })
   it('sends edits and deletes first, then uploads of the newest trip first', () => {
@@ -69,7 +76,12 @@ describe('pickRunnable (AC-3)', () => {
 
 describe('nextWake', () => {
   it('is the soonest future retry that is not blocked', () => {
-    const rows = [row({ nextTry: 500 }), row({ id: 'b', nextTry: 300 }), row({ id: 'c', nextTry: 100, blocked: true }), row({ id: 'd', nextTry: 10 })]
+    const rows = [
+      row({ nextTry: 500 }),
+      row({ id: 'b', nextTry: 300 }),
+      row({ id: 'c', nextTry: 100, blocked: true }),
+      row({ id: 'd', nextTry: 10 }),
+    ]
     expect(nextWake(rows, 50)).toBe(300)
     expect(nextWake([], 0)).toBeNull()
   })
@@ -146,7 +158,9 @@ describe('coverChangeWaiting (AC-27)', () => {
   ]
   it('ignores other edits and other trips', () => {
     expect(coverChangeWaiting(rows, 't')).toBe(false)
-    expect(coverChangeWaiting([...rows, { kind: 'patch', tripId: 'other', payload: { isCover: true } }], 't')).toBe(false)
+    expect(coverChangeWaiting([...rows, { kind: 'patch', tripId: 'other', payload: { isCover: true } }], 't')).toBe(
+      false,
+    )
   })
   it('sees a cover patch, set or remove', () => {
     expect(coverChangeWaiting([...rows, { kind: 'patch', tripId: 't', payload: { isCover: false } }], 't')).toBe(true)
@@ -155,8 +169,16 @@ describe('coverChangeWaiting (AC-27)', () => {
 
 describe('decideCover', () => {
   it('AC-23 sets a newer synced cover', () => {
-    expect(decideCover({ pointer: null, changedAt: undefined }, [cv('a', true, T2)], false)).toEqual({ kind: 'set', photoId: 'a', updatedAt: T2 })
-    expect(decideCover({ pointer: 'a', changedAt: T1 }, [cv('b', true, T2), cv('a', false, T3)], false)).toEqual({ kind: 'set', photoId: 'b', updatedAt: T2 })
+    expect(decideCover({ pointer: null, changedAt: undefined }, [cv('a', true, T2)], false)).toEqual({
+      kind: 'set',
+      photoId: 'a',
+      updatedAt: T2,
+    })
+    expect(decideCover({ pointer: 'a', changedAt: T1 }, [cv('b', true, T2), cv('a', false, T3)], false)).toEqual({
+      kind: 'set',
+      photoId: 'b',
+      updatedAt: T2,
+    })
   })
   it('AC-24 ignores an older synced cover', () => {
     expect(decideCover({ pointer: 'a', changedAt: T3 }, [cv('b', true, T2)], false)).toEqual({ kind: 'none' })
@@ -165,10 +187,16 @@ describe('decideCover', () => {
     expect(decideCover({ pointer: 'a', changedAt: T2 }, [cv('a', true, T2)], false)).toEqual({ kind: 'none' })
   })
   it('AC-22 picks the newest of two flagged records', () => {
-    expect(decideCover({ pointer: null, changedAt: undefined }, [cv('a', true, T1), cv('b', true, T2)], false)).toEqual({ kind: 'set', photoId: 'b', updatedAt: T2 })
+    expect(decideCover({ pointer: null, changedAt: undefined }, [cv('a', true, T1), cv('b', true, T2)], false)).toEqual(
+      { kind: 'set', photoId: 'b', updatedAt: T2 },
+    )
   })
   it('AC-25 clears the cover when its record stops being the cover, if newer', () => {
-    expect(decideCover({ pointer: 'a', changedAt: T1 }, [cv('a', false, T2)], false)).toEqual({ kind: 'clear', photoId: 'a', updatedAt: T2 })
+    expect(decideCover({ pointer: 'a', changedAt: T1 }, [cv('a', false, T2)], false)).toEqual({
+      kind: 'clear',
+      photoId: 'a',
+      updatedAt: T2,
+    })
     expect(decideCover({ pointer: 'a', changedAt: T3 }, [cv('a', false, T2)], false)).toEqual({ kind: 'none' })
   })
   it('AC-25 a record that is not the cover photo clears nothing', () => {

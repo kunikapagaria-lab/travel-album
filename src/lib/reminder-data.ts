@@ -79,7 +79,11 @@ defineOffline<ReadVars, void>({
   run: async ({ tripId, reads }) => {
     await api.notifications.reads.$post({ json: { tripId, reads } })
   },
-  apply: (qc, { reads }) => addKeys(qc, reads.map((r) => r.dedupeKey)),
+  apply: (qc, { reads }) =>
+    addKeys(
+      qc,
+      reads.map((r) => r.dedupeKey),
+    ),
   touches: () => [READS_KEY],
   describe: () => 'Mark reminders read',
   recordId: () => null,

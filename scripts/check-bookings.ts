@@ -70,11 +70,25 @@ async function check(name: string, fn: () => Promise<void>) {
 console.log(`Using throwaway database ${db.databaseName}`)
 try {
   await ensureIndexes(db)
-  await users.insertMany([OWNER, EDITOR, STRANGER].map((id) => ({ _id: new ObjectId(id), name: NAMES[id], email: `${NAMES[id]}@example.com` })))
+  await users.insertMany(
+    [OWNER, EDITOR, STRANGER].map((id) => ({
+      _id: new ObjectId(id),
+      name: NAMES[id],
+      email: `${NAMES[id]}@example.com`,
+    })),
+  )
 
   const newTrip = async (user: string, name: string) =>
-    (await call(user, 'POST', '/trips', { id: uuidv7(), name, destinations: [], startDay: '2026-12-20', endDay: '2026-12-24', cover: 'lagoon' }))
-      .body as TripView
+    (
+      await call(user, 'POST', '/trips', {
+        id: uuidv7(),
+        name,
+        destinations: [],
+        startDay: '2026-12-20',
+        endDay: '2026-12-24',
+        cover: 'lagoon',
+      })
+    ).body as TripView
   const trip = await newTrip(OWNER, 'Goa')
   await call(EDITOR, 'POST', `/invites/${trip.inviteToken}/join`)
   const base = `/trips/${trip.id}`
@@ -94,53 +108,91 @@ try {
     details: { airline: 'IndiGo', fromTerminal: 'T1', gate: '' },
   }
 
-  await check('AC-3 an editor adds a flight; times are India time; empty details are not stored; everyone travels', async () => {
-    const r = await call(EDITOR, 'POST', `${base}/bookings`, flight)
-    assert.equal(r.status, 201)
-    assert.equal(r.body.startAt, istMoment('2026-12-20', '06:30'))
-    assert.equal(r.body.endTime, '07:45')
-    assert.deepEqual(r.body.details, { airline: 'IndiGo', fromTerminal: 'T1' })
-    assert.deepEqual(r.body.travellerIds, [OWNER, EDITOR])
-    assert.deepEqual(r.body.attachments, [])
-    assert.equal(r.body.createdBy, EDITOR)
-  })
+  await check(
+    'AC-3 an editor adds a flight; times are India time; empty details are not stored; everyone travels',
+    async () => {
+      const r = await call(EDITOR, 'POST', `${base}/bookings`, flight)
+      assert.equal(r.status, 201)
+      assert.equal(r.body.startAt, istMoment('2026-12-20', '06:30'))
+      assert.equal(r.body.endTime, '07:45')
+      assert.deepEqual(r.body.details, { airline: 'IndiGo', fromTerminal: 'T1' })
+      assert.deepEqual(r.body.travellerIds, [OWNER, EDITOR])
+      assert.deepEqual(r.body.attachments, [])
+      assert.equal(r.body.createdBy, EDITOR)
+    },
+  )
 
   await check('AC-4 a booking may start outside the trip; a bad span is 400 with the field named', async () => {
-    const r = await call(OWNER, 'POST', `${base}/bookings`, { id: uuidv7(), type: 'train', title: 'Home', startDay: '2026-12-27' })
+    const r = await call(OWNER, 'POST', `${base}/bookings`, {
+      id: uuidv7(),
+      type: 'train',
+      title: 'Home',
+      startDay: '2026-12-27',
+    })
     assert.equal(r.status, 201)
-    const bad = await call(OWNER, 'POST', `${base}/bookings`, { id: uuidv7(), type: 'bus', title: 'X', startDay: '2026-12-21', startTime: '10:00', endTime: '09:00' })
+    const bad = await call(OWNER, 'POST', `${base}/bookings`, {
+      id: uuidv7(),
+      type: 'bus',
+      title: 'X',
+      startDay: '2026-12-21',
+      startTime: '10:00',
+      endTime: '09:00',
+    })
     assert.equal(bad.status, 400)
     assert.ok(bad.body.error.fields.endTime)
   })
 
   await check('AC-5 travellers keep only current members, never empty', async () => {
-    const r = await call(OWNER, 'POST', `${base}/bookings`, { id: uuidv7(), type: 'event', title: 'Gig', startDay: '2026-12-22', travellerIds: [STRANGER] })
+    const r = await call(OWNER, 'POST', `${base}/bookings`, {
+      id: uuidv7(),
+      type: 'event',
+      title: 'Gig',
+      startDay: '2026-12-22',
+      travellerIds: [STRANGER],
+    })
     assert.deepEqual(r.body.travellerIds, [OWNER, EDITOR])
-    const empty = await call(OWNER, 'POST', `${base}/bookings`, { id: uuidv7(), type: 'event', title: 'Gig', startDay: '2026-12-22', travellerIds: [] })
+    const empty = await call(OWNER, 'POST', `${base}/bookings`, {
+      id: uuidv7(),
+      type: 'event',
+      title: 'Gig',
+      startDay: '2026-12-22',
+      travellerIds: [],
+    })
     assert.equal(empty.status, 400)
   })
 
-  await check('AC-14 the same create again returns the booking once with 200; an id from another trip is 409', async () => {
-    const [x, y] = await Promise.all([call(OWNER, 'POST', `${base}/bookings`, flight), call(OWNER, 'POST', `${base}/bookings`, flight)])
-    assert.deepEqual([x.status, y.status], [200, 200])
-    assert.equal(x.body.title, 'BLR to GOI')
-    assert.equal(await bookings.countDocuments({ _id: flight.id }), 1)
-    const other = await newTrip(STRANGER, 'Other')
-    assert.equal((await call(STRANGER, 'POST', `/trips/${other.id}/bookings`, flight)).status, 409)
-  })
+  await check(
+    'AC-14 the same create again returns the booking once with 200; an id from another trip is 409',
+    async () => {
+      const [x, y] = await Promise.all([
+        call(OWNER, 'POST', `${base}/bookings`, flight),
+        call(OWNER, 'POST', `${base}/bookings`, flight),
+      ])
+      assert.deepEqual([x.status, y.status], [200, 200])
+      assert.equal(x.body.title, 'BLR to GOI')
+      assert.equal(await bookings.countDocuments({ _id: flight.id }), 1)
+      const other = await newTrip(STRANGER, 'Other')
+      assert.equal((await call(STRANGER, 'POST', `/trips/${other.id}/bookings`, flight)).status, 409)
+    },
+  )
 
-  await check('AC-6 an edit changes only what is sent; moving the day keeps the clock times; the type never changes', async () => {
-    const r = await call(OWNER, 'PATCH', `${base}/bookings/${flight.id}`, { startDay: '2026-12-21', type: 'hotel' })
-    assert.equal(r.status, 200)
-    assert.equal(r.body.type, 'flight')
-    assert.equal(r.body.startAt, istMoment('2026-12-21', '06:30'))
-    assert.equal(r.body.endAt, istMoment('2026-12-21', '07:45'))
-    const stored = (await bookings.findOne({ _id: flight.id }))!
-    assert.equal(stored.reference, 'X7K2PQ')
-    assert.equal(stored.updatedBy, OWNER)
-    const badDetails = await call(OWNER, 'PATCH', `${base}/bookings/${flight.id}`, { details: { gate: 'x'.repeat(61) } })
-    assert.equal(badDetails.status, 400)
-  })
+  await check(
+    'AC-6 an edit changes only what is sent; moving the day keeps the clock times; the type never changes',
+    async () => {
+      const r = await call(OWNER, 'PATCH', `${base}/bookings/${flight.id}`, { startDay: '2026-12-21', type: 'hotel' })
+      assert.equal(r.status, 200)
+      assert.equal(r.body.type, 'flight')
+      assert.equal(r.body.startAt, istMoment('2026-12-21', '06:30'))
+      assert.equal(r.body.endAt, istMoment('2026-12-21', '07:45'))
+      const stored = (await bookings.findOne({ _id: flight.id }))!
+      assert.equal(stored.reference, 'X7K2PQ')
+      assert.equal(stored.updatedBy, OWNER)
+      const badDetails = await call(OWNER, 'PATCH', `${base}/bookings/${flight.id}`, {
+        details: { gate: 'x'.repeat(61) },
+      })
+      assert.equal(badDetails.status, 400)
+    },
+  )
 
   await check('AC-1 the list returns every booking with its files', async () => {
     const t = (await trips.findOne({ _id: trip.id }))!
@@ -179,12 +231,27 @@ try {
     assert.equal((await call(STRANGER, 'DELETE', `${base}/bookings/${flight.id}`)).status, 403)
     assert.equal((await call(OWNER, 'GET', `/trips/${uuidv7()}/bookings`)).status, 404)
     const other = await newTrip(STRANGER, 'Elsewhere')
-    const theirs = (await call(STRANGER, 'POST', `/trips/${other.id}/bookings`, { id: uuidv7(), type: 'other', title: 'Ferry', startDay: '2026-12-20' })).body as BookingView
+    const theirs = (
+      await call(STRANGER, 'POST', `/trips/${other.id}/bookings`, {
+        id: uuidv7(),
+        type: 'other',
+        title: 'Ferry',
+        startDay: '2026-12-20',
+      })
+    ).body as BookingView
     assert.equal((await call(OWNER, 'PATCH', `${base}/bookings/${theirs.id}`, { seat: '1A' })).status, 404)
     assert.equal((await call(OWNER, 'DELETE', `${base}/bookings/${theirs.id}`)).status, 404)
   })
 
-  const hotel = (await call(OWNER, 'POST', `${base}/bookings`, { id: uuidv7(), type: 'hotel', title: 'Beach stay', startDay: '2026-12-20', endDay: '2026-12-23' })).body as BookingView
+  const hotel = (
+    await call(OWNER, 'POST', `${base}/bookings`, {
+      id: uuidv7(),
+      type: 'hotel',
+      title: 'Beach stay',
+      startDay: '2026-12-20',
+      endDay: '2026-12-23',
+    })
+  ).body as BookingView
   const pdf = { fileName: 'Voucher "Goa".pdf', contentType: 'application/pdf', size: 4096 }
   const filesBase = `${base}/bookings/${hotel.id}/attachments`
   const upload = async (user: string, meta = pdf, bookingBase = filesBase) => {
@@ -258,7 +325,11 @@ try {
   })
 
   await check('AC-15 without R2 set up, file routes say so (500) and booking routes still work', async () => {
-    const saved = Object.fromEntries(Object.keys(process.env).filter((k) => k.startsWith('R2_')).map((k) => [k, process.env[k]]))
+    const saved = Object.fromEntries(
+      Object.keys(process.env)
+        .filter((k) => k.startsWith('R2_'))
+        .map((k) => [k, process.env[k]]),
+    )
     for (const k of Object.keys(saved)) delete process.env[k]
     setStorage(null)
     try {
@@ -273,7 +344,14 @@ try {
   })
 
   await check('AC-10 deleting a booking with files removes its records and its stored objects', async () => {
-    const extra = (await call(OWNER, 'POST', `${base}/bookings`, { id: uuidv7(), type: 'bus', title: 'Night bus', startDay: '2026-12-21' })).body as BookingView
+    const extra = (
+      await call(OWNER, 'POST', `${base}/bookings`, {
+        id: uuidv7(),
+        type: 'bus',
+        title: 'Night bus',
+        startDay: '2026-12-21',
+      })
+    ).body as BookingView
     const extraBase = `${base}/bookings/${extra.id}/attachments`
     const keys: string[] = []
     for (let i = 0; i < 2; i++) {
@@ -301,41 +379,56 @@ try {
     const t = (await trips.findOne({ _id: trip.id }))!
     const now = await bookings.countDocuments({ tripId: trip.id })
     await bookings.insertMany(Array.from({ length: 200 - now }, () => makeBooking(t)))
-    const r = await call(OWNER, 'POST', `${base}/bookings`, { id: uuidv7(), type: 'other', title: 'Too many', startDay: '2026-12-20' })
+    const r = await call(OWNER, 'POST', `${base}/bookings`, {
+      id: uuidv7(),
+      type: 'other',
+      title: 'Too many',
+      startDay: '2026-12-20',
+    })
     assert.equal(r.status, 409)
   })
 
-  await check('AC-8 the 101st file is refused at the link and at confirm; AC-10 trip delete clears its prefix', async () => {
-    const t2 = await newTrip(OWNER, 'Files galore')
-    const b2 = (await call(OWNER, 'POST', `/trips/${t2.id}/bookings`, { id: uuidv7(), type: 'flight', title: 'Out', startDay: '2026-12-20' })).body as BookingView
-    const b2Base = `/trips/${t2.id}/bookings/${b2.id}/attachments`
-    const late = await upload(OWNER, pdf, b2Base) // asked while there was still room
-    assert.equal(late.link.status, 200)
-    files.put(attachmentKey(t2.id, late.id), pdf.size, pdf.contentType)
-    files.put(`${tripPrefix(t2.id)}orphan-never-confirmed`, 10, 'image/png')
-    await attachments.insertMany(
-      Array.from({ length: 100 }, () => {
-        const id = uuidv7()
-        files.put(attachmentKey(t2.id, id), 1, 'image/png')
-        return {
-          _id: id,
-          tripId: t2.id,
-          parent: { kind: 'booking' as const, id: b2.id },
-          r2Key: attachmentKey(t2.id, id),
-          fileName: 'x.png',
-          contentType: 'image/png' as const,
-          size: 1,
-          createdAt: new Date().toISOString(),
-          createdBy: OWNER,
-        }
-      }),
-    )
-    assert.equal((await upload(OWNER, pdf, b2Base)).link.status, 409)
-    assert.equal((await call(OWNER, 'POST', `${b2Base}/${late.id}/confirm`, pdf)).status, 409)
-    assert.equal((await call(OWNER, 'DELETE', `/trips/${t2.id}`)).status, 204)
-    assert.equal([...files.objects.keys()].filter((k) => k.startsWith(tripPrefix(t2.id))).length, 0)
-    assert.equal(await attachments.countDocuments({ tripId: t2.id }), 0)
-  })
+  await check(
+    'AC-8 the 101st file is refused at the link and at confirm; AC-10 trip delete clears its prefix',
+    async () => {
+      const t2 = await newTrip(OWNER, 'Files galore')
+      const b2 = (
+        await call(OWNER, 'POST', `/trips/${t2.id}/bookings`, {
+          id: uuidv7(),
+          type: 'flight',
+          title: 'Out',
+          startDay: '2026-12-20',
+        })
+      ).body as BookingView
+      const b2Base = `/trips/${t2.id}/bookings/${b2.id}/attachments`
+      const late = await upload(OWNER, pdf, b2Base) // asked while there was still room
+      assert.equal(late.link.status, 200)
+      files.put(attachmentKey(t2.id, late.id), pdf.size, pdf.contentType)
+      files.put(`${tripPrefix(t2.id)}orphan-never-confirmed`, 10, 'image/png')
+      await attachments.insertMany(
+        Array.from({ length: 100 }, () => {
+          const id = uuidv7()
+          files.put(attachmentKey(t2.id, id), 1, 'image/png')
+          return {
+            _id: id,
+            tripId: t2.id,
+            parent: { kind: 'booking' as const, id: b2.id },
+            r2Key: attachmentKey(t2.id, id),
+            fileName: 'x.png',
+            contentType: 'image/png' as const,
+            size: 1,
+            createdAt: new Date().toISOString(),
+            createdBy: OWNER,
+          }
+        }),
+      )
+      assert.equal((await upload(OWNER, pdf, b2Base)).link.status, 409)
+      assert.equal((await call(OWNER, 'POST', `${b2Base}/${late.id}/confirm`, pdf)).status, 409)
+      assert.equal((await call(OWNER, 'DELETE', `/trips/${t2.id}`)).status, 204)
+      assert.equal([...files.objects.keys()].filter((k) => k.startsWith(tripPrefix(t2.id))).length, 0)
+      assert.equal(await attachments.countDocuments({ tripId: t2.id }), 0)
+    },
+  )
 
   console.log(`All ${passed} booking route checks passed.`)
 } finally {

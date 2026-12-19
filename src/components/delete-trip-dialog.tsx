@@ -63,7 +63,13 @@ export function DeleteTripDialog({ open, onOpenChange, tripName, onDelete }: Del
               Cancel
             </Button>
           </AlertDialogCancel>
-          <Button type="button" variant="destructive" disabled={!online} loading={deleting} onClick={() => void remove()}>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={!online}
+            loading={deleting}
+            onClick={() => void remove()}
+          >
             Delete trip
           </Button>
         </div>

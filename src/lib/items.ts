@@ -47,7 +47,8 @@ const named = (title: string | undefined, what: string) => (title ? `${what} '${
 const CREATE = ['items', 'create'] as const
 defineOffline<CreateItemInput, ItemView>({
   key: CREATE,
-  run: async ({ tripId, ...input }) => (await api.trips[':id'].items.$post({ param: { id: tripId }, json: input })).json(),
+  run: async ({ tripId, ...input }) =>
+    (await api.trips[':id'].items.$post({ param: { id: tripId }, json: input })).json(),
   apply: (qc, { tripId, ...input }) => applyCreateItem(qc, tripId, input),
   touches: ({ tripId }) => [key(tripId)],
   saved: (qc, item, { tripId }) => upsert(qc, tripId, item),
@@ -87,7 +88,8 @@ defineOffline<DeleteVars, void>({
       if (!isItemGone(e)) throw e
     }
   },
-  apply: (qc, { tripId, itemId }) => qc.setQueryData<ItemView[]>(key(tripId), (old) => old?.filter((x) => x.id !== itemId)),
+  apply: (qc, { tripId, itemId }) =>
+    qc.setQueryData<ItemView[]>(key(tripId), (old) => old?.filter((x) => x.id !== itemId)),
   // Deleting an item unlinks contacts (spec 0009, AC-12).
   touches: ({ tripId }) => [key(tripId), ['contacts', tripId]],
   describe: (qc, v) => named(itemTitle(qc, v.tripId, v.itemId), 'Delete'),
@@ -100,7 +102,9 @@ const DONE = ['items', 'done'] as const
 defineOffline<DoneVars, ItemView>({
   key: DONE,
   run: async ({ tripId, itemId, doneOverride }) =>
-    (await api.trips[':id'].items[':itemId'].done.$put({ param: { id: tripId, itemId }, json: { doneOverride } })).json(),
+    (
+      await api.trips[':id'].items[':itemId'].done.$put({ param: { id: tripId, itemId }, json: { doneOverride } })
+    ).json(),
   apply: (qc, { tripId, itemId, doneOverride }) =>
     qc.setQueryData<ItemView[]>(key(tripId), (old) => old?.map((x) => (x.id === itemId ? { ...x, doneOverride } : x))),
   touches: ({ tripId }) => [key(tripId)],
@@ -121,10 +125,13 @@ const MOVE = ['items', 'move'] as const
 defineOffline<MoveVars, ItemView>({
   key: MOVE,
   run: async ({ tripId, itemId, beforeId, afterId }) =>
-    (await api.trips[':id'].items[':itemId'].move.$post({ param: { id: tripId, itemId }, json: { beforeId, afterId } })).json(),
+    (
+      await api.trips[':id'].items[':itemId'].move.$post({ param: { id: tripId, itemId }, json: { beforeId, afterId } })
+    ).json(),
   apply: (qc, { tripId, itemId, order }) => {
     const sortKey = optimisticKey(order, itemId)
-    if (sortKey) qc.setQueryData<ItemView[]>(key(tripId), (old) => old?.map((x) => (x.id === itemId ? { ...x, sortKey } : x)))
+    if (sortKey)
+      qc.setQueryData<ItemView[]>(key(tripId), (old) => old?.map((x) => (x.id === itemId ? { ...x, sortKey } : x)))
   },
   touches: ({ tripId }) => [key(tripId)],
   saved: (qc, item, { tripId }) => upsert(qc, tripId, item),
@@ -140,7 +147,8 @@ interface DayVars {
 const DAY = ['trip', 'day'] as const
 defineOffline<DayVars, TripView>({
   key: DAY,
-  run: async ({ tripId, day, details }) => (await api.trips[':id'].days[':day'].$put({ param: { id: tripId, day }, json: details })).json(),
+  run: async ({ tripId, day, details }) =>
+    (await api.trips[':id'].days[':day'].$put({ param: { id: tripId, day }, json: details })).json(),
   apply: (qc, { tripId, day, details }) =>
     patchTripView(qc, tripId, (t) => {
       const old = t.days[day] ?? { title: '', note: '' }
@@ -156,9 +164,13 @@ defineOffline<DayVars, TripView>({
 const CATEGORY = ['trip', 'category'] as const
 defineOffline<CreateCategoryInput, TripView>({
   key: CATEGORY,
-  run: async ({ tripId, ...input }) => (await api.trips[':id'].categories.$post({ param: { id: tripId }, json: input })).json(),
+  run: async ({ tripId, ...input }) =>
+    (await api.trips[':id'].categories.$post({ param: { id: tripId }, json: input })).json(),
   apply: (qc, { tripId, id, name, icon }) =>
-    patchTripView(qc, tripId, (t) => ({ ...t, categories: [...t.categories.filter((c) => c.id !== id), { id, name, icon }] })),
+    patchTripView(qc, tripId, (t) => ({
+      ...t,
+      categories: [...t.categories.filter((c) => c.id !== id), { id, name, icon }],
+    })),
   touches: ({ tripId }) => [['trip', tripId]],
   saved: (qc, view) => storeTrip(qc, view),
   describe: (_qc, v) => `Add category '${v.name}'`,
@@ -179,6 +191,7 @@ export function useDeleteItem(tripId: string) {
   return {
     isPending: change.isPending,
     mutateAsync: (itemId: string) => change.mutateAsync({ itemId }),
-    mutate: (itemId: string, opts?: { onSuccess?: () => void; onError?: (e: unknown) => void }) => change.mutate({ itemId }, opts),
+    mutate: (itemId: string, opts?: { onSuccess?: () => void; onError?: (e: unknown) => void }) =>
+      change.mutate({ itemId }, opts),
   }
 }

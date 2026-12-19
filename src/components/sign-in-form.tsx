@@ -33,7 +33,9 @@ export function SignInForm({ search, initialEmail, initialError, onSuccess, onSw
 
   const [values, setValues] = React.useState<SignInInput>({ email: initialEmail ?? '', password: '' })
   const [errors, setErrors] = React.useState<Partial<Record<FieldName, string>>>({})
-  const [formError, setFormError] = React.useState<string | null>(initialError === 'google' ? AUTH_MESSAGES.google : null)
+  const [formError, setFormError] = React.useState<string | null>(
+    initialError === 'google' ? AUTH_MESSAGES.google : null,
+  )
   const [submitting, setSubmitting] = React.useState(false)
   const [forgotOpen, setForgotOpen] = React.useState(false)
   const emailRef = React.useRef<HTMLInputElement>(null)
@@ -117,8 +119,8 @@ export function SignInForm({ search, initialEmail, initialError, onSuccess, onSw
           </button>
           {forgotOpen && (
             <p id="forgot-note" className="rounded-lg bg-muted px-4 py-3 text-body-sm text-foreground">
-              There&apos;s no reset email yet. If your email is a Gmail address, use Continue with Google. Otherwise, ask
-              the app owner to reset your password.
+              There&apos;s no reset email yet. If your email is a Gmail address, use Continue with Google. Otherwise,
+              ask the app owner to reset your password.
             </p>
           )}
         </div>

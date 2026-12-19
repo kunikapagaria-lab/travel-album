@@ -7,13 +7,7 @@ import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/sonner'
 import { markRemindersRead } from '@/lib/reminder-data'
 import { groupByTrip, manyText, planToasts } from '@/lib/reminder-rules'
-import {
-  setReminderSheetOpen,
-  takeSuppressed,
-  toastedKeys,
-  useReminders,
-  useReminderSheetOpen,
-} from '@/lib/reminders'
+import { setReminderSheetOpen, takeSuppressed, toastedKeys, useReminders, useReminderSheetOpen } from '@/lib/reminders'
 import { cn } from '@/lib/utils'
 import { reminderTarget, type Reminder } from '../../shared/reminders'
 import { formatTimeIst } from '../../shared/time'
@@ -75,7 +69,10 @@ export function ReminderEffects() {
     for (const k of toastedNow) toastedKeys.add(k)
     if (plan.kind === 'one') toast(toastText(plan.reminder), { duration: 8000 })
     else if (plan.kind === 'many') {
-      toast(manyText(plan.count), { duration: 8000, action: { label: 'View', onClick: () => setReminderSheetOpen(true) } })
+      toast(manyText(plan.count), {
+        duration: 8000,
+        action: { label: 'View', onClick: () => setReminderSheetOpen(true) },
+      })
     }
     // `unread` is the same list that `unreadKeys` names.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,7 +126,9 @@ export function ReminderEffects() {
                         </span>
                         <span className="text-body-sm text-muted-foreground">{r.body}</span>
                       </span>
-                      <span className="shrink-0 pt-0.5 text-body-sm text-muted-foreground">{formatTimeIst(r.dueAt)}</span>
+                      <span className="shrink-0 pt-0.5 text-body-sm text-muted-foreground">
+                        {formatTimeIst(r.dueAt)}
+                      </span>
                     </button>
                   </li>
                 ))}

@@ -37,10 +37,19 @@ export const bookingDetailsInput = {
     coach: shortText.optional(),
     travelClass: shortText.optional(),
   }),
-  bus: z.object({ operator: shortText.optional(), busNumber: shortText.optional(), boardingPoint: shortText.optional() }),
+  bus: z.object({
+    operator: shortText.optional(),
+    busNumber: shortText.optional(),
+    boardingPoint: shortText.optional(),
+  }),
   hotel: z.object({
     roomType: shortText.optional(),
-    guests: z.number({ message: 'Guests must be a whole number' }).int('Guests must be a whole number').min(1, 'At least 1 guest').max(20, 'Up to 20 guests').optional(),
+    guests: z
+      .number({ message: 'Guests must be a whole number' })
+      .int('Guests must be a whole number')
+      .min(1, 'At least 1 guest')
+      .max(20, 'Up to 20 guests')
+      .optional(),
   }),
   car_rental: z.object({ company: shortText.optional(), carModel: shortText.optional() }),
   event: z.object({ venue: shortText.optional(), section: shortText.optional(), row: shortText.optional() }),
@@ -156,7 +165,11 @@ export type PatchBookingInput = z.input<typeof patchBookingInput>
 export const attachmentType = z.enum(ATTACHMENT_TYPES, { message: 'Pick a PDF, JPEG, PNG, WebP or HEIC file' })
 
 const uploadFields = {
-  fileName: z.string().trim().min(1, 'The file needs a name').max(CAPS.fileName, `Keep the file name under ${CAPS.fileName} characters`),
+  fileName: z
+    .string()
+    .trim()
+    .min(1, 'The file needs a name')
+    .max(CAPS.fileName, `Keep the file name under ${CAPS.fileName} characters`),
   contentType: attachmentType,
   size: z
     .number()

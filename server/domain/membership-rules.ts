@@ -6,11 +6,7 @@ import { ApiError } from '../errors.js'
  * The membership rule (spec 0002), without the database read:
  * no trip is 404, not a member is 403, owner only actions by an editor are 403.
  */
-export function assertMember(
-  trip: TripDoc | null,
-  userId: string,
-  opts: { role?: MemberRole } = {},
-): TripDoc {
+export function assertMember(trip: TripDoc | null, userId: string, opts: { role?: MemberRole } = {}): TripDoc {
   if (!trip) throw new ApiError('not_found', TRIP_NOT_FOUND)
   const member = trip.members.find((m) => m.userId === userId)
   if (!member) throw new ApiError('forbidden', 'You are not a member of this trip')

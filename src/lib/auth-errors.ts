@@ -12,7 +12,7 @@ export const AUTH_MESSAGES = {
   rate: 'Too many tries. Wait a moment and try again.',
   network: "Can't reach the server. Check your connection and try again.",
   password: 'Use 8 to 128 characters for your password.',
-  other: "Something went wrong. Try again.",
+  other: 'Something went wrong. Try again.',
   google: "Google sign in didn't finish. Try again.",
   offline: "You're offline. Connect to sign in.",
 } as const

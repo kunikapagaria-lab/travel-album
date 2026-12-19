@@ -25,7 +25,9 @@ export async function rescheduleForNewDates(
       const tripItems = await items
         .find({ tripId }, { session, projection: { startDay: 1, endDay: 1, startAt: 1, endAt: 1 } })
         .toArray()
-      const tripContacts = await contacts.find({ tripId, 'link.kind': 'day' }, { session, projection: { link: 1 } }).toArray()
+      const tripContacts = await contacts
+        .find({ tripId, 'link.kind': 'day' }, { session, projection: { link: 1 } })
+        .toArray()
 
       const plan = planReschedule(trip, tripItems, tripContacts, newStartDay, newEndDay, mode)
       const at = new Date().toISOString()
@@ -34,7 +36,13 @@ export async function rescheduleForNewDates(
       await trips.updateOne(
         { _id: tripId },
         {
-          $set: { startDay: plan.trip.startDay, endDay: plan.trip.endDay, days: plan.trip.days, updatedAt: at, updatedBy: byUserId },
+          $set: {
+            startDay: plan.trip.startDay,
+            endDay: plan.trip.endDay,
+            days: plan.trip.days,
+            updatedAt: at,
+            updatedBy: byUserId,
+          },
           ...REV_BUMP,
         },
         { session },
@@ -42,7 +50,10 @@ export async function rescheduleForNewDates(
       if (plan.items.length > 0) {
         await items.bulkWrite(
           plan.items.map((p) => ({
-            updateOne: { filter: { _id: p._id, tripId }, update: { $set: { ...p.set, updatedAt: at, updatedBy: byUserId } } },
+            updateOne: {
+              filter: { _id: p._id, tripId },
+              update: { $set: { ...p.set, updatedAt: at, updatedBy: byUserId } },
+            },
           })),
           { session },
         )
@@ -50,7 +61,10 @@ export async function rescheduleForNewDates(
       if (plan.contacts.length > 0) {
         await contacts.bulkWrite(
           plan.contacts.map((p) => ({
-            updateOne: { filter: { _id: p._id, tripId }, update: { $set: { link: p.link, updatedAt: at, updatedBy: byUserId } } },
+            updateOne: {
+              filter: { _id: p._id, tripId },
+              update: { $set: { link: p.link, updatedAt: at, updatedBy: byUserId } },
+            },
           })),
           { session },
         )

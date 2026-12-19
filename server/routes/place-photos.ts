@@ -14,7 +14,8 @@ import { currentUser } from '../validate.js'
 export const placePhotoRoutes = new Hono<AppEnv>().get(
   '/',
   zValidator('query', z.object({ place: placeName }), (result) => {
-    if (!result.success) throw new ApiError('validation_error', 'Name a place to find photos for', { place: 'Required' })
+    if (!result.success)
+      throw new ApiError('validation_error', 'Name a place to find photos for', { place: 'Required' })
   }),
   async (c) => {
     currentUser(c)

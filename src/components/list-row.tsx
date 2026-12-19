@@ -21,7 +21,17 @@ type ListRowProps = Omit<React.ComponentProps<'div'>, 'title'> & {
  * One row: icon circle, title, meta line, trailing slot. At least 56px tall.
  * Put rows inside a `ListGroup` card; it draws the hairlines between them.
  */
-export function ListRow({ icon, leading, title, meta, trailing, asChild, className, children, ...props }: ListRowProps) {
+export function ListRow({
+  icon,
+  leading,
+  title,
+  meta,
+  trailing,
+  asChild,
+  className,
+  children,
+  ...props
+}: ListRowProps) {
   const body = (
     <>
       {icon && <IconCircle icon={icon} />}

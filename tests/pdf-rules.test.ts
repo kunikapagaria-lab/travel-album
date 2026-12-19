@@ -13,7 +13,11 @@ const placePhoto = {
   height: 3000,
   alt: 'Tea hills',
   place: 'Munnar',
-  credit: { name: 'A. Photographer', profileUrl: 'https://unsplash.com/@a', photoUrl: 'https://unsplash.com/photos/abc123' },
+  credit: {
+    name: 'A. Photographer',
+    profileUrl: 'https://unsplash.com/@a',
+    photoUrl: 'https://unsplash.com/photos/abc123',
+  },
 }
 
 const trip = makeTrip({ coverPhoto: placePhoto })
@@ -23,7 +27,11 @@ const flight = makeBooking(trip)
 makeContact(trip)
 
 function preview(showCosts: boolean): PublicItinerary {
-  return toPublicItinerary(trip, [walk, hidden], [flight], { hiddenItemIds: [hidden._id], hiddenBookingIds: [], showCosts })
+  return toPublicItinerary(trip, [walk, hidden], [flight], {
+    hiddenItemIds: [hidden._id],
+    hiddenBookingIds: [],
+    showCosts,
+  })
 }
 
 /** Every piece of text in a document, the way a reader would see it. */
@@ -83,7 +91,21 @@ describe('AC-7: nothing private reaches the file', () => {
   it('has none of the private values from the trip, its bookings or its contacts', () => {
     const doc = buildPdfDocument(preview(true), { ...MADE, coverDataUrl: 'data:image/jpeg;base64,AA==' })
     const everything = JSON.stringify([doc.content, doc.info, doc.images ? 'img' : '']) + textOf(doc.content).join('\n')
-    for (const secret of ['PNRX7Q', '14C', '5400', 'IndiGo', '6E 123', 'Web check in done', '+919876', 'Ravi driver', '12 Private Villa Road', 'Guide phone', 'KIA Road', '10.07', '77.2']) {
+    for (const secret of [
+      'PNRX7Q',
+      '14C',
+      '5400',
+      'IndiGo',
+      '6E 123',
+      'Web check in done',
+      '+919876',
+      'Ravi driver',
+      '12 Private Villa Road',
+      'Guide phone',
+      'KIA Road',
+      '10.07',
+      '77.2',
+    ]) {
       expect(everything, `leaked ${secret}`).not.toContain(secret)
     }
   })

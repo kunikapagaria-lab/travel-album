@@ -66,4 +66,6 @@ export const COLLECTIONS = {
 } as const
 
 export type CollectionName = keyof typeof COLLECTIONS
-export type TripScopedName = { [K in CollectionName]: (typeof COLLECTIONS)[K]['tripScoped'] extends true ? K : never }[CollectionName]
+export type TripScopedName = {
+  [K in CollectionName]: (typeof COLLECTIONS)[K]['tripScoped'] extends true ? K : never
+}[CollectionName]

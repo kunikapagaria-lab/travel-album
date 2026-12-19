@@ -72,7 +72,12 @@ export function createDevicePersister(getUserId: () => string | null): Persister
     const save = () =>
       deviceDb().transaction('rw', deviceDb().queryCache, deviceDb().pendingChanges, async () => {
         await deviceDb().queryCache.put({ id: 'app', client: queries, buster: queries.buster, savedAt: now })
-        await deviceDb().pendingChanges.put({ id: 'app', userId, mutations: client.clientState.mutations, savedAt: now })
+        await deviceDb().pendingChanges.put({
+          id: 'app',
+          userId,
+          mutations: client.clientState.mutations,
+          savedAt: now,
+        })
       })
     try {
       await save()
@@ -103,7 +108,10 @@ export function createDevicePersister(getUserId: () => string | null): Persister
     async restoreClient() {
       const userId = getUserId()
       if (!userId) return undefined
-      const [cache, pending] = await Promise.all([deviceDb().queryCache.get('app'), deviceDb().pendingChanges.get('app')])
+      const [cache, pending] = await Promise.all([
+        deviceDb().queryCache.get('app'),
+        deviceDb().pendingChanges.get('app'),
+      ])
       const queries = cache && cache.buster === cacheBuster(userId) ? cache.client.clientState.queries : []
       // Restored changes wait for resumePausedMutations, whatever state they were saved in.
       const mutations =
@@ -175,7 +183,12 @@ async function freeSpaceForCache() {
   await deviceDb().fileStatus.bulkPut(
     (await deviceDb().fileStatus.bulkGet(drop))
       .filter((s) => s !== undefined)
-      .map((s) => ({ ...s, state: 'skipped' as const, reason: 'Not enough space on this phone', at: new Date().toISOString() })),
+      .map((s) => ({
+        ...s,
+        state: 'skipped' as const,
+        reason: 'Not enough space on this phone',
+        at: new Date().toISOString(),
+      })),
   )
 }
 
@@ -206,17 +219,21 @@ export async function clearEverything() {
   queryClient.getMutationCache().clear()
   queryClient.clear()
   const db = deviceDb()
-  await db.transaction('rw', [db.queryCache, db.pendingChanges, db.offlineFiles, db.fileStatus, db.failedChanges, db.photoSync], async () => {
-    await Promise.all([
-      db.queryCache.clear(),
-      db.pendingChanges.clear(),
-      db.offlineFiles.clear(),
-      db.fileStatus.clear(),
-      db.failedChanges.clear(),
-      // Album photo sync (spec 0022, AC-19): where the refresh stopped and the space last seen. Photos stay, keyed by account.
-      db.photoSync.clear(),
-    ])
-  })
+  await db.transaction(
+    'rw',
+    [db.queryCache, db.pendingChanges, db.offlineFiles, db.fileStatus, db.failedChanges, db.photoSync],
+    async () => {
+      await Promise.all([
+        db.queryCache.clear(),
+        db.pendingChanges.clear(),
+        db.offlineFiles.clear(),
+        db.fileStatus.clear(),
+        db.failedChanges.clear(),
+        // Album photo sync (spec 0022, AC-19): where the refresh stopped and the space last seen. Photos stay, keyed by account.
+        db.photoSync.clear(),
+      ])
+    },
+  )
 }
 
 /**

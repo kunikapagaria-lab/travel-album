@@ -55,14 +55,37 @@ function Slide({ photo, near, current, alt }: { photo: AlbumPhoto; near: boolean
   const src = full ?? thumb
   return (
     <div className="flex h-full w-full shrink-0 snap-center snap-always items-center justify-center">
-      {src && <img src={src} alt={alt} draggable={false} className={cn('max-h-full max-w-full object-contain', !full && 'blur-sm')} />}
+      {src && (
+        <img
+          src={src}
+          alt={alt}
+          draggable={false}
+          className={cn('max-h-full max-w-full object-contain', !full && 'blur-sm')}
+        />
+      )}
     </div>
   )
 }
 
-export function PhotoViewer({ photos, currentId, metaOf, onChangeId, onClose, onFavorite, onCaption, onMove, onAttach, onCover, onShare, onDelete }: ViewerProps) {
+export function PhotoViewer({
+  photos,
+  currentId,
+  metaOf,
+  onChangeId,
+  onClose,
+  onFavorite,
+  onCaption,
+  onMove,
+  onAttach,
+  onCover,
+  onShare,
+  onDelete,
+}: ViewerProps) {
   const trackRef = React.useRef<HTMLDivElement>(null)
-  const index = Math.max(0, photos.findIndex((p) => p.id === currentId))
+  const index = Math.max(
+    0,
+    photos.findIndex((p) => p.id === currentId),
+  )
   const photo = photos[index]!
   const meta = metaOf(photo)
   const startRef = React.useRef<{ x: number; y: number } | null>(null)
@@ -166,7 +189,13 @@ export function PhotoViewer({ photos, currentId, metaOf, onChangeId, onClose, on
             style={{ touchAction: 'pan-x pinch-zoom' }}
           >
             {photos.map((p, i) => (
-              <Slide key={p.id} photo={p} near={Math.abs(i - index) <= 1} current={i === index} alt={p.caption || `Photo from ${metaOf(p).dayText}`} />
+              <Slide
+                key={p.id}
+                photo={p}
+                near={Math.abs(i - index) <= 1}
+                current={i === index}
+                alt={p.caption || `Photo from ${metaOf(p).dayText}`}
+              />
             ))}
           </div>
 
@@ -189,10 +218,22 @@ export function PhotoViewer({ photos, currentId, metaOf, onChangeId, onClose, on
               >
                 <Heart className={cn(photo.favorite && 'fill-current')} aria-hidden />
               </Button>
-              <Button variant="ghost" size="icon" aria-label={photo.caption ? 'Edit caption' : 'Add a caption'} className={iconButton} onClick={() => onCaption(photo)}>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={photo.caption ? 'Edit caption' : 'Add a caption'}
+                className={iconButton}
+                onClick={() => onCaption(photo)}
+              >
                 <Pencil aria-hidden />
               </Button>
-              <Button variant="ghost" size="icon" aria-label={canShare ? 'Share' : 'Save a copy'} className={iconButton} onClick={() => onShare(photo)}>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={canShare ? 'Share' : 'Save a copy'}
+                className={iconButton}
+                onClick={() => onShare(photo)}
+              >
                 {canShare ? <Share2 aria-hidden /> : <Download aria-hidden />}
               </Button>
             </div>

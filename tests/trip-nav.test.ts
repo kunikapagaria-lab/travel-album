@@ -11,7 +11,8 @@ describe('old trip paths (spec 0018, AC-18)', () => {
   })
 
   it('leaves live paths alone', () => {
-    for (const live of ['plan', 'tickets', 'prep', 'money', 'album', 'settings', 'toString']) expect(redirectFor(live)).toBeNull()
+    for (const live of ['plan', 'tickets', 'prep', 'money', 'album', 'settings', 'toString'])
+      expect(redirectFor(live)).toBeNull()
     expect(Object.keys(OLD_TRIP_PATHS)).toHaveLength(4)
   })
 })

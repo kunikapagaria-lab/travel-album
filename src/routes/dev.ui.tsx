@@ -69,12 +69,48 @@ export const Route = createFileRoute('/dev/ui')({
 })
 
 const NAV_ITEMS: PillNavItem[] = [
-  { label: 'Today', icon: NAV_ICONS.today, to: '/dev/ui', search: {}, activeOptions: { exact: true, includeSearch: true } },
-  { label: 'Plan', icon: NAV_ICONS.plan, to: '/dev/ui', search: { tab: 'plan' }, activeOptions: { exact: true, includeSearch: true } },
-  { label: 'Tickets', icon: NAV_ICONS.tickets, to: '/dev/ui', search: { tab: 'tickets' }, activeOptions: { exact: true, includeSearch: true } },
-  { label: 'Prep', icon: NAV_ICONS.prep, to: '/dev/ui', search: { tab: 'prep' }, activeOptions: { exact: true, includeSearch: true } },
-  { label: 'Money', icon: NAV_ICONS.money, to: '/dev/ui', search: { tab: 'money' }, activeOptions: { exact: true, includeSearch: true } },
-  { label: 'Album', icon: NAV_ICONS.album, to: '/dev/ui', search: { tab: 'album' }, activeOptions: { exact: true, includeSearch: true } },
+  {
+    label: 'Today',
+    icon: NAV_ICONS.today,
+    to: '/dev/ui',
+    search: {},
+    activeOptions: { exact: true, includeSearch: true },
+  },
+  {
+    label: 'Plan',
+    icon: NAV_ICONS.plan,
+    to: '/dev/ui',
+    search: { tab: 'plan' },
+    activeOptions: { exact: true, includeSearch: true },
+  },
+  {
+    label: 'Tickets',
+    icon: NAV_ICONS.tickets,
+    to: '/dev/ui',
+    search: { tab: 'tickets' },
+    activeOptions: { exact: true, includeSearch: true },
+  },
+  {
+    label: 'Prep',
+    icon: NAV_ICONS.prep,
+    to: '/dev/ui',
+    search: { tab: 'prep' },
+    activeOptions: { exact: true, includeSearch: true },
+  },
+  {
+    label: 'Money',
+    icon: NAV_ICONS.money,
+    to: '/dev/ui',
+    search: { tab: 'money' },
+    activeOptions: { exact: true, includeSearch: true },
+  },
+  {
+    label: 'Album',
+    icon: NAV_ICONS.album,
+    to: '/dev/ui',
+    search: { tab: 'album' },
+    activeOptions: { exact: true, includeSearch: true },
+  },
 ]
 
 function ShowcasePage() {
@@ -269,7 +305,12 @@ function contrast(fg: string, bg: string): number | null {
   const f = toRgb(parse(fg))
   if (!b || !f) return null
   const a = f.alpha ?? 1
-  const blended = { mode: 'rgb' as const, r: f.r * a + b.r * (1 - a), g: f.g * a + b.g * (1 - a), b: f.b * a + b.b * (1 - a) }
+  const blended = {
+    mode: 'rgb' as const,
+    r: f.r * a + b.r * (1 - a),
+    g: f.g * a + b.g * (1 - a),
+    b: f.b * a + b.b * (1 - a),
+  }
   return wcagContrast(blended, b)
 }
 
@@ -339,7 +380,9 @@ function ColorSection() {
                   {p.fg} on {p.bg} · needs {p.min}:1
                 </code>
               </span>
-              <Chip variant={pass ? 'success' : 'warning'}>{r === null ? '…' : `${r.toFixed(2)}:1 ${pass ? 'pass' : 'fail'}`}</Chip>
+              <Chip variant={pass ? 'success' : 'warning'}>
+                {r === null ? '…' : `${r.toFixed(2)}:1 ${pass ? 'pass' : 'fail'}`}
+              </Chip>
             </div>
           )
         })}
@@ -403,7 +446,9 @@ function ButtonSection() {
           </div>
         ))}
         <div className="flex flex-col gap-2">
-          <span className="text-label text-muted-foreground">Forced states (primary): hover, keyboard focus, pressed</span>
+          <span className="text-label text-muted-foreground">
+            Forced states (primary): hover, keyboard focus, pressed
+          </span>
           <div className="flex flex-wrap items-center gap-3">
             <Button className="bg-primary/90">Hover</Button>
             <Button className="outline-2 outline-offset-2 outline-ring">Focus</Button>
@@ -530,10 +575,21 @@ function ContainerSection() {
         }
       />
       <ListGroup>
-        <ListRow asChild icon={CONTACT_ICONS.driver} title="Ramesh (driver)" meta="+91 98765 43210" trailing={<ChevronRight className="size-5" aria-hidden />}>
+        <ListRow
+          asChild
+          icon={CONTACT_ICONS.driver}
+          title="Ramesh (driver)"
+          meta="+91 98765 43210"
+          trailing={<ChevronRight className="size-5" aria-hidden />}
+        >
           <button type="button" onClick={() => toast('Row pressed')} />
         </ListRow>
-        <ListRow icon={CONTACT_ICONS.hotel} title="Casa Anjuna" meta="Check in 14:00" trailing={<Chip variant="success">Booked</Chip>} />
+        <ListRow
+          icon={CONTACT_ICONS.hotel}
+          title="Casa Anjuna"
+          meta="Check in 14:00"
+          trailing={<Chip variant="success">Booked</Chip>}
+        />
         <ListRow
           icon={CONTACT_ICONS.emergency}
           title="Share live location"
@@ -670,7 +726,10 @@ function StateSection() {
           />
         </Card>
         <Card>
-          <ErrorState message="We couldn't load this trip. Check your connection and try again." onRetry={() => toast('Retrying')} />
+          <ErrorState
+            message="We couldn't load this trip. Check your connection and try again."
+            onRetry={() => toast('Retrying')}
+          />
         </Card>
       </div>
       <Card className="flex-row flex-wrap items-center gap-3">
@@ -701,7 +760,13 @@ function CoverSection() {
 
 /* Icons ----------------------------------------------------------------- */
 
-function IconMap({ title, map }: { title: string; map: Record<string, React.ComponentType<{ strokeWidth?: number }>> }) {
+function IconMap({
+  title,
+  map,
+}: {
+  title: string
+  map: Record<string, React.ComponentType<{ strokeWidth?: number }>>
+}) {
   return (
     <div className="flex flex-col gap-3">
       <span className="text-label text-muted-foreground">{title}</span>
@@ -795,7 +860,13 @@ function TravelSection() {
               </Button>
             }
           />
-          <TicketCard type="hotel" title="Casa Anjuna" venue="Anjuna, North Goa" day="2026-03-02" fields={[{ label: 'Room', value: '204' }]} />
+          <TicketCard
+            type="hotel"
+            title="Casa Anjuna"
+            venue="Anjuna, North Goa"
+            day="2026-03-02"
+            fields={[{ label: 'Room', value: '204' }]}
+          />
         </div>
       </div>
       <Card className="gap-3">
@@ -815,15 +886,15 @@ function HeroSection() {
   return (
     <Section title="Hero (trip header)">
       <div className="-mx-(--gutter)">
-      <Hero
-        as="h2"
-        cover="lagoon"
-        headline="Goa with the gang"
-        line="4 to 9 March · Anjuna, Panaji"
-        action={<Button variant="cream">See today</Button>}
-      >
-        <AvatarStack names={['Asha Rao', 'Vikram', 'Neha Shah', 'Kabir Singh', 'Meera']} surface="background" />
-      </Hero>
+        <Hero
+          as="h2"
+          cover="lagoon"
+          headline="Goa with the gang"
+          line="4 to 9 March · Anjuna, Panaji"
+          action={<Button variant="cream">See today</Button>}
+        >
+          <AvatarStack names={['Asha Rao', 'Vikram', 'Neha Shah', 'Kabir Singh', 'Meera']} surface="background" />
+        </Hero>
       </div>
     </Section>
   )
@@ -853,16 +924,24 @@ function PhotoSection() {
   return (
     <Section title="Photo covers, carousel and wheel (spec 0008)">
       <p className="text-body-sm text-muted-foreground">
-        Shown with the gradient fallback, as on a machine with no Unsplash key. Real photos fade in over the same layout.
+        Shown with the gradient fallback, as on a machine with no Unsplash key. Real photos fade in over the same
+        layout.
       </p>
       <div className="grid gap-4 sm:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]">
         <TripPhotoCard card={DEMO_CARD} transition={false} link={<button type="button" />} />
-        <TripPhotoCard card={{ ...DEMO_CARD, name: 'Himachal', stage: 'completed', cover: 'mountain' }} shape="tile" transition={false} link={<button type="button" />} />
+        <TripPhotoCard
+          card={{ ...DEMO_CARD, name: 'Himachal', stage: 'completed', cover: 'mountain' }}
+          shape="tile"
+          transition={false}
+          link={<button type="button" />}
+        />
         <NewTripCard onClick={() => undefined} />
       </div>
       <PhotoStack photos={[]} status="offline" index={index} onIndexChange={setIndex} fallbackCover="dusk" />
       <div className="on-cover flex flex-wrap gap-3 rounded-xl bg-scrim p-4">
-        <PhotoCredit credit={{ name: 'NEOM', profileUrl: 'https://unsplash.com/@neom', photoUrl: 'https://unsplash.com/' }} />
+        <PhotoCredit
+          credit={{ name: 'NEOM', profileUrl: 'https://unsplash.com/@neom', photoUrl: 'https://unsplash.com/' }}
+        />
       </div>
     </Section>
   )

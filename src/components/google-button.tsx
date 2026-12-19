@@ -32,7 +32,12 @@ type GoogleButtonProps = {
  * "Continue with Google", shown only when the server has Google keys (AC-5).
  * Renders nothing (and no divider) until the config says yes.
  */
-export function GoogleButton({ target, disabled, onError, children }: GoogleButtonProps & { children?: (button: React.ReactNode) => React.ReactNode }) {
+export function GoogleButton({
+  target,
+  disabled,
+  onError,
+  children,
+}: GoogleButtonProps & { children?: (button: React.ReactNode) => React.ReactNode }) {
   const config = useQuery(configQuery)
   const [loading, setLoading] = React.useState(false)
   if (!config.data?.googleSignIn) return null
@@ -57,7 +62,15 @@ export function GoogleButton({ target, disabled, onError, children }: GoogleButt
   }
 
   const button = (
-    <Button type="button" variant="secondary" size="lg" className="w-full" loading={loading} disabled={disabled} onClick={start}>
+    <Button
+      type="button"
+      variant="secondary"
+      size="lg"
+      className="w-full"
+      loading={loading}
+      disabled={disabled}
+      onClick={start}
+    >
       <GoogleMark />
       Continue with Google
     </Button>

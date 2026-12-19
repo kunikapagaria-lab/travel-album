@@ -47,7 +47,8 @@ export function downloadQueue(
   for (const t of ordered) {
     const keepUntil = keepUntilFor(t.endDay)
     for (const b of bookingsOf(t.id) ?? []) {
-      for (const a of b.attachments) if (!saved.has(a.id)) jobs.push({ tripId: t.id, bookingId: b.id, attachment: a, keepUntil })
+      for (const a of b.attachments)
+        if (!saved.has(a.id)) jobs.push({ tripId: t.id, bookingId: b.id, attachment: a, keepUntil })
     }
   }
   return jobs

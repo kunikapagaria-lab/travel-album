@@ -1,7 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { MapPin, Search } from 'lucide-react'
 import * as React from 'react'
-import { citiesQuery, cityShard, countriesQuery, PLACE_DATA_CREDIT, searchIndexQuery, suggestPlaces } from '@/lib/places'
+import {
+  citiesQuery,
+  cityShard,
+  countriesQuery,
+  PLACE_DATA_CREDIT,
+  searchIndexQuery,
+  suggestPlaces,
+} from '@/lib/places'
 
 /**
  * The search bar that suggests places as you type: countries, states and
@@ -30,7 +37,11 @@ export function PlaceSearch({ onPick, disabled }: { onPick: (place: string) => v
   return (
     <div className="flex flex-col gap-2">
       <div className="relative">
-        <Search aria-hidden strokeWidth={1.5} className="pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2 text-on-cover/60" />
+        <Search
+          aria-hidden
+          strokeWidth={1.5}
+          className="pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2 text-on-cover/60"
+        />
         <input
           type="search"
           value={text}
@@ -70,14 +81,20 @@ export function PlaceSearch({ onPick, disabled }: { onPick: (place: string) => v
               </li>
             ))}
             <li>
-              <button type="button" onClick={() => pick(typed)} className="min-h-10 w-full px-3 text-left text-xs text-on-cover/80 hover:bg-on-cover/10">
+              <button
+                type="button"
+                onClick={() => pick(typed)}
+                className="min-h-10 w-full px-3 text-left text-xs text-on-cover/80 hover:bg-on-cover/10"
+              >
                 Add “{typed}” as typed
               </button>
             </li>
             <li className="px-3 py-1 text-[0.625rem] text-on-cover/45">{PLACE_DATA_CREDIT}</li>
           </ul>
         )}
-        {typed && (index.isError || cities.isError) && <p className="pt-1 text-body-sm">Couldn't load places. Check your connection.</p>}
+        {typed && (index.isError || cities.isError) && (
+          <p className="pt-1 text-body-sm">Couldn't load places. Check your connection.</p>
+        )}
       </div>
     </div>
   )

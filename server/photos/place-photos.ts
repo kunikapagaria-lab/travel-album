@@ -46,11 +46,7 @@ export async function placePhotoRefs(placeName: string, now: Date = new Date()):
   try {
     const photos = await source.searchPhotos(placeName)
     // An upsert, so two people searching the same place at once write one entry.
-    await placePhotos.updateOne(
-      { _id: key },
-      { $set: { query: placeName, photos, fetchedAt: now } },
-      { upsert: true },
-    )
+    await placePhotos.updateOne({ _id: key }, { $set: { query: placeName, photos, fetchedAt: now } }, { upsert: true })
     return photos
   } catch (e) {
     if (!(e instanceof PhotoSourceError)) throw e

@@ -64,7 +64,13 @@ export async function createExpense(
   if ((await scope.countDocuments('expenses')) >= LIMITS.expenses) {
     throw new ApiError('conflict', `This trip already has ${LIMITS.expenses} expenses`)
   }
-  const doc = newExpenseDoc(input, trip._id, userId, trip.members.map((m) => m.userId), nowIso())
+  const doc = newExpenseDoc(
+    input,
+    trip._id,
+    userId,
+    trip.members.map((m) => m.userId),
+    nowIso(),
+  )
   try {
     await scope.insertOne('expenses', doc)
     await bumpRev(trip._id)
@@ -91,7 +97,13 @@ export async function patchExpense(
   const old = await scope.findOne('expenses', { _id: expenseId })
   if (!old) throw expenseGone()
   assertCanChange(old, userId, roleOf(trip, userId))
-  const doc = applyExpensePatch(old, patch, userId, trip.members.map((m) => m.userId), nowIso())
+  const doc = applyExpensePatch(
+    old,
+    patch,
+    userId,
+    trip.members.map((m) => m.userId),
+    nowIso(),
+  )
 
   const set: Partial<ExpenseDoc> = { updatedAt: doc.updatedAt, updatedBy: userId }
   if (patch.amount !== undefined) set.amount = doc.amount
@@ -158,7 +170,10 @@ export async function deleteSettlement(tripId: string, settlementId: string, use
   const old = await scope.findOne('settlements', { _id: settlementId })
   if (!old) throw paymentGone()
   if (!canDeleteSettlement(old, userId, roleOf(trip, userId))) {
-    throw new ApiError('forbidden', 'Only the people in this payment, whoever recorded it or the trip owner can delete it')
+    throw new ApiError(
+      'forbidden',
+      'Only the people in this payment, whoever recorded it or the trip owner can delete it',
+    )
   }
   const res = await scope.deleteOne('settlements', { _id: settlementId })
   if (res.deletedCount === 0) throw paymentGone()
@@ -166,15 +181,26 @@ export async function deleteSettlement(tripId: string, settlementId: string, use
 }
 
 /** Sets the whole budget. Owner only; a missing amount means not set (AC-10). */
-export async function setBudget(tripId: string, userId: string, input: z.output<typeof budgetInput>): Promise<{ budget: Budget | null }> {
+export async function setBudget(
+  tripId: string,
+  userId: string,
+  input: z.output<typeof budgetInput>,
+): Promise<{ budget: Budget | null }> {
   const trip = await requireTripMember(userId, tripId)
   if (roleOf(trip, userId) !== 'owner') throw new ApiError('forbidden', 'Only the trip owner can set the budget')
-  const byCategory = Object.fromEntries(Object.entries(input.byCategory).filter(([, v]) => v !== undefined)) as Budget['byCategory']
+  const byCategory = Object.fromEntries(
+    Object.entries(input.byCategory).filter(([, v]) => v !== undefined),
+  ) as Budget['byCategory']
   const empty = input.total === null && Object.keys(byCategory).length === 0
   const budget: Budget | null = empty ? null : { ...(input.total === null ? {} : { total: input.total }), byCategory }
   await trips.updateOne(
     { _id: trip._id },
-    { ...(budget ? { $set: { budget, updatedAt: nowIso(), updatedBy: userId } } : { $unset: { budget: '' }, $set: { updatedAt: nowIso(), updatedBy: userId } }), ...REV_BUMP },
+    {
+      ...(budget
+        ? { $set: { budget, updatedAt: nowIso(), updatedBy: userId } }
+        : { $unset: { budget: '' }, $set: { updatedAt: nowIso(), updatedBy: userId } }),
+      ...REV_BUMP,
+    },
   )
   return { budget }
 }

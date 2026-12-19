@@ -14,7 +14,10 @@ import { buildPdfDocument, pdfFileName } from './pdf-rules'
 const FONT_DIR = '/pdf-fonts/'
 const FONTS = {
   Latin: { normal: 'noto-sans-latin-400-normal.woff', bold: 'noto-sans-latin-700-normal.woff' },
-  Deva: { normal: 'noto-sans-devanagari-devanagari-400-normal.woff', bold: 'noto-sans-devanagari-devanagari-700-normal.woff' },
+  Deva: {
+    normal: 'noto-sans-devanagari-devanagari-400-normal.woff',
+    bold: 'noto-sans-devanagari-devanagari-700-normal.woff',
+  },
 } as const
 
 /** The cover photo must arrive within this long, or the PDF is made without it (AC-13). */
@@ -95,7 +98,11 @@ export async function makeItineraryPdf(preview: PublicItinerary): Promise<{ blob
   }
   const coverDataUrl = preview.trip.coverPhoto ? await loadCover(preview.trip.coverPhoto.baseUrl) : null
   try {
-    const definition = buildPdfDocument(preview, { madeOn: todayIst(), formatMoney, ...(coverDataUrl ? { coverDataUrl } : {}) })
+    const definition = buildPdfDocument(preview, {
+      madeOn: todayIst(),
+      formatMoney,
+      ...(coverDataUrl ? { coverDataUrl } : {}),
+    })
     const blob = await pdfMake.createPdf(definition as unknown as TDocumentDefinitions).getBlob()
     return { blob, fileName: pdfFileName(preview.trip.name) }
   } catch {
@@ -119,7 +126,9 @@ function saveBlob(blob: Blob, fileName: string): void {
 function browserEnv(): DeliveryEnv {
   return {
     ...(typeof navigator.canShare === 'function' ? { canShare: (d: { files: File[] }) => navigator.canShare(d) } : {}),
-    ...(typeof navigator.share === 'function' ? { share: (d: { files: File[]; title?: string }) => navigator.share(d) } : {}),
+    ...(typeof navigator.share === 'function'
+      ? { share: (d: { files: File[]; title?: string }) => navigator.share(d) }
+      : {}),
     save: saveBlob,
   }
 }

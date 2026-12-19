@@ -17,7 +17,15 @@ export function SharedDays({ days, currency }: { days: PublicItinerary['days']; 
   )
 }
 
-function DaySection({ index, day, currency }: { index: number; day: PublicItinerary['days'][number]; currency?: string }) {
+function DaySection({
+  index,
+  day,
+  currency,
+}: {
+  index: number
+  day: PublicItinerary['days'][number]
+  currency?: string
+}) {
   return (
     <section aria-labelledby={`day-${day.day}`} className="flex flex-col gap-3">
       <h2 id={`day-${day.day}`} className="flex flex-col px-1">

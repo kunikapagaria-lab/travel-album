@@ -81,7 +81,14 @@ export function SignUpForm({ search, initialEmail, onSuccess, onSwitchToSignIn }
     <div className="flex flex-col gap-5">
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         <Field label="Name" hint="Your trip companions see this." error={errors.name}>
-          <Input ref={nameRef} name="name" autoComplete="name" autoCapitalize="words" value={values.name} onChange={set('name')} />
+          <Input
+            ref={nameRef}
+            name="name"
+            autoComplete="name"
+            autoCapitalize="words"
+            value={values.name}
+            onChange={set('name')}
+          />
         </Field>
         <Field label="Email" error={errors.email}>
           <Input
@@ -97,7 +104,13 @@ export function SignUpForm({ search, initialEmail, onSuccess, onSwitchToSignIn }
           />
         </Field>
         <Field label="Password" hint="At least 8 characters." error={errors.password}>
-          <PasswordInput ref={passwordRef} name="password" autoComplete="new-password" value={values.password} onChange={set('password')} />
+          <PasswordInput
+            ref={passwordRef}
+            name="password"
+            autoComplete="new-password"
+            value={values.password}
+            onChange={set('password')}
+          />
         </Field>
 
         {!online && <FormMessage tone="note">{AUTH_MESSAGES.offline}</FormMessage>}

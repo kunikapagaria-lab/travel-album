@@ -242,12 +242,20 @@ export interface PartContent {
 }
 
 /** The path of one photo inside the top folder. */
-export const photoPath = (g: PlanGroup, e: PlanEntry) => `${g.folder}/${photoFileName(e.index, g.dayTotal, e.photo.fileName)}`
+export const photoPath = (g: PlanGroup, e: PlanEntry) =>
+  `${g.folder}/${photoFileName(e.index, g.dayTotal, e.photo.fileName)}`
 
 /** Turns a part of the plan into what the text files list, leaving out photos that could not be read (AC-17). */
 export function describePart(
   part: PlannedPart,
-  meta: { tripId: string; tripName: string; startDay: string; endDay: string; exportedAt: string; coverPhotoId: string | null },
+  meta: {
+    tripId: string
+    tripName: string
+    startDay: string
+    endDay: string
+    exportedAt: string
+    coverPhotoId: string | null
+  },
   link: (p: ExportPhoto) => LinkInfo | null,
   skipped: ReadonlySet<string> = new Set(),
 ): PartContent {
@@ -273,7 +281,12 @@ export function zipDate(p: Pick<ExportPhoto, 'takenAt' | 'addedAt'>): Date {
 }
 
 export function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 }
 
 const oneLine = (text: string) => text.replace(/\s*[\r\n]+\s*/g, ' ').trim()
@@ -403,5 +416,7 @@ export function exportLine(
   const year = last.getFullYear() === now.getFullYear() ? '' : ` ${last.getFullYear()}`
   const date = `${last.getDate()} ${MONTHS[last.getMonth()]}${year}`
   const since = photos.filter((p) => p.addedAt > lastExportedAt).length
-  return since > 0 ? `Last exported ${date}, ${since} ${since === 1 ? 'photo' : 'photos'} added since` : `Last exported ${date}`
+  return since > 0
+    ? `Last exported ${date}, ${since} ${since === 1 ? 'photo' : 'photos'} added since`
+    : `Last exported ${date}`
 }

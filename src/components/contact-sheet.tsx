@@ -6,7 +6,15 @@ import { ResponsiveSheet } from '@/components/responsive-sheet'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiRequestError } from '@/lib/api'
@@ -43,7 +51,8 @@ type ContactSheetProps = {
   onDelete?: () => void
 }
 
-const linkValue = (link: ContactLinkInput) => (!link ? 'none' : link.kind === 'day' ? `day:${link.day}` : `booking:${link.id}`)
+const linkValue = (link: ContactLinkInput) =>
+  !link ? 'none' : link.kind === 'day' ? `day:${link.day}` : `booking:${link.id}`
 function parseLink(v: string): ContactLinkInput {
   if (v.startsWith('day:')) return { kind: 'day', day: v.slice(4) }
   if (v.startsWith('booking:')) return { kind: 'booking', id: v.slice(8) }
@@ -189,7 +198,14 @@ export function ContactSheet(props: ContactSheetProps) {
           </Button>
         )}
         <Field label="Name" error={errors.name}>
-          <Input ref={nameRef} name="name" autoComplete="off" maxLength={CAPS.name} value={values.name} onChange={(e) => set('name', e.target.value)} />
+          <Input
+            ref={nameRef}
+            name="name"
+            autoComplete="off"
+            maxLength={CAPS.name}
+            value={values.name}
+            onChange={(e) => set('name', e.target.value)}
+          />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Role">
@@ -261,7 +277,12 @@ export function ContactSheet(props: ContactSheetProps) {
           </Select>
         </Field>
         <Field label="Notes" hint="Optional: hours, landmark, what they're booked for.">
-          <Textarea name="notes" maxLength={CAPS.notes} value={values.notes} onChange={(e) => set('notes', e.target.value)} />
+          <Textarea
+            name="notes"
+            maxLength={CAPS.notes}
+            value={values.notes}
+            onChange={(e) => set('notes', e.target.value)}
+          />
         </Field>
         {formError && <FormMessage>{formError}</FormMessage>}
       </form>

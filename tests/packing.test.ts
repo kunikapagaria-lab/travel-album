@@ -11,7 +11,10 @@ const trip = makeTrip()
 const MEMBERS = [OWNER, EDITOR]
 const NOW = '2026-12-02T06:00:00.000Z'
 
-const view = (over: Partial<PackingItemView> = {}): PackingItemView => ({ ...toPackingView(makePacking(trip)), ...over })
+const view = (over: Partial<PackingItemView> = {}): PackingItemView => ({
+  ...toPackingView(makePacking(trip)),
+  ...over,
+})
 
 describe('matchSection (spec 0013, AC-6)', () => {
   it('reuses the spelling of an existing section, ignoring case and spaces', () => {
@@ -109,7 +112,14 @@ describe('request schemas (AC-7, AC-8, AC-10)', () => {
 })
 
 describe('newPackingDoc and applyPackingPatch (AC-3, AC-10, AC-19)', () => {
-  const create = (over: Record<string, unknown> = {}) => ({ id: uuidv7(), list: 'shared' as const, text: 'Speaker', section: null, assigneeId: null, ...over })
+  const create = (over: Record<string, unknown> = {}) => ({
+    id: uuidv7(),
+    list: 'shared' as const,
+    text: 'Speaker',
+    section: null,
+    assigneeId: null,
+    ...over,
+  })
 
   it('the server sets the owner: null for shared, the person for mine', () => {
     expect(newPackingDoc(create(), trip._id, OWNER, MEMBERS, [], 'a0', NOW).ownerId).toBeNull()
@@ -120,9 +130,15 @@ describe('newPackingDoc and applyPackingPatch (AC-3, AC-10, AC-19)', () => {
     expect(d).toMatchObject({ packed: true, packedBy: OWNER })
   })
   it('assigning needs a current member and the shared list', () => {
-    expect(() => newPackingDoc(create({ assigneeId: 'stranger' }), trip._id, OWNER, MEMBERS, [], 'a0', NOW)).toThrow(/not on this trip/)
-    expect(() => newPackingDoc(create({ list: 'mine', assigneeId: EDITOR }), trip._id, OWNER, MEMBERS, [], 'a0', NOW)).toThrow(/shared list/)
-    expect(newPackingDoc(create({ assigneeId: EDITOR }), trip._id, OWNER, MEMBERS, [], 'a0', NOW).assigneeId).toBe(EDITOR)
+    expect(() => newPackingDoc(create({ assigneeId: 'stranger' }), trip._id, OWNER, MEMBERS, [], 'a0', NOW)).toThrow(
+      /not on this trip/,
+    )
+    expect(() =>
+      newPackingDoc(create({ list: 'mine', assigneeId: EDITOR }), trip._id, OWNER, MEMBERS, [], 'a0', NOW),
+    ).toThrow(/shared list/)
+    expect(newPackingDoc(create({ assigneeId: EDITOR }), trip._id, OWNER, MEMBERS, [], 'a0', NOW).assigneeId).toBe(
+      EDITOR,
+    )
   })
   it('ticking records who ticked; unticking clears it; the later person wins', () => {
     const base = makePacking(trip)
@@ -130,7 +146,10 @@ describe('newPackingDoc and applyPackingPatch (AC-3, AC-10, AC-19)', () => {
     expect(byOwner).toMatchObject({ packed: true, packedBy: OWNER })
     const byEditor = applyPackingPatch(byOwner, { packed: true }, EDITOR, MEMBERS, [], NOW)
     expect(byEditor).toMatchObject({ packed: true, packedBy: EDITOR })
-    expect(applyPackingPatch(byEditor, { packed: false }, OWNER, MEMBERS, [], NOW)).toMatchObject({ packed: false, packedBy: null })
+    expect(applyPackingPatch(byEditor, { packed: false }, OWNER, MEMBERS, [], NOW)).toMatchObject({
+      packed: false,
+      packedBy: null,
+    })
   })
   it('changes only the fields sent', () => {
     const base = makePacking(trip, { section: 'Gadgets', assigneeId: OWNER })
@@ -142,7 +161,9 @@ describe('newPackingDoc and applyPackingPatch (AC-3, AC-10, AC-19)', () => {
     expect(next.section).toBe('Gadgets')
   })
   it('a personal item takes no assignee', () => {
-    expect(() => applyPackingPatch(makePacking(trip, { ownerId: OWNER }), { assigneeId: EDITOR }, OWNER, MEMBERS, [], NOW)).toThrow(/shared list/)
+    expect(() =>
+      applyPackingPatch(makePacking(trip, { ownerId: OWNER }), { assigneeId: EDITOR }, OWNER, MEMBERS, [], NOW),
+    ).toThrow(/shared list/)
   })
 })
 

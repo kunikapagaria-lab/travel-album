@@ -45,7 +45,15 @@ export async function markRead(userId: string, input: MarkReadInput, now: Date =
       updateOne: {
         filter: { ownerId: userId, dedupeKey: r.dedupeKey },
         update: {
-          $setOnInsert: { _id: randomUUID(), tripId: input.tripId, type: r.type, data: {}, createdAt: at, readAt: at, expiresAt },
+          $setOnInsert: {
+            _id: randomUUID(),
+            tripId: input.tripId,
+            type: r.type,
+            data: {},
+            createdAt: at,
+            readAt: at,
+            expiresAt,
+          },
         },
         upsert: true,
       },

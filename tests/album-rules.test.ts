@@ -52,7 +52,9 @@ const photo = (id: string, over: Partial<TestPhoto> = {}): TestPhoto => ({
 
 describe('day choice (AC-9)', () => {
   it('uses the context day before the date taken', () => {
-    expect(choosePhotoDay({ contextDay: '2026-03-05', takenAt: '2026-03-02T10:00:00', fileModified: 0 })).toBe('2026-03-05')
+    expect(choosePhotoDay({ contextDay: '2026-03-05', takenAt: '2026-03-02T10:00:00', fileModified: 0 })).toBe(
+      '2026-03-05',
+    )
   })
   it('reads the date taken as written', () => {
     expect(choosePhotoDay({ contextDay: null, takenAt: '2026-03-02T23:50:00', fileModified: 0 })).toBe('2026-03-02')
@@ -185,8 +187,20 @@ describe('cover, names and text', () => {
     expect(storageLine({ count: 0, used: null, quota: null, persisted: null }).protection).toBeNull()
   })
   it('words the summaries (AC-11, AC-14)', () => {
-    const base: BatchResult = { added: 38, duplicates: 2, unreadable: [{ name: 'x', reason: 'r' }, { name: 'y', reason: 'r' }], notAdded: 0, stoppedFull: false, stoppedByUser: false }
+    const base: BatchResult = {
+      added: 38,
+      duplicates: 2,
+      unreadable: [
+        { name: 'x', reason: 'r' },
+        { name: 'y', reason: 'r' },
+      ],
+      notAdded: 0,
+      stoppedFull: false,
+      stoppedByUser: false,
+    }
     expect(summaryText(base)).toBe("Added 38, skipped 2 duplicates, 2 couldn't be read")
-    expect(summaryText({ ...base, added: 12, notAdded: 28, stoppedFull: true })).toBe('Storage is full. Added 12, 28 not added.')
+    expect(summaryText({ ...base, added: 12, notAdded: 28, stoppedFull: true })).toBe(
+      'Storage is full. Added 12, 28 not added.',
+    )
   })
 })

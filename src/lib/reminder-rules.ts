@@ -80,7 +80,10 @@ export function readBatches(list: readonly Reminder[], size = 100): ReadBatch[] 
   const out: ReadBatch[] = []
   for (const g of groupByTrip(list)) {
     for (let i = 0; i < g.reminders.length; i += size) {
-      out.push({ tripId: g.tripId, reads: g.reminders.slice(i, i + size).map((r) => ({ type: r.type, dedupeKey: r.key })) })
+      out.push({
+        tripId: g.tripId,
+        reads: g.reminders.slice(i, i + size).map((r) => ({ type: r.type, dedupeKey: r.key })),
+      })
     }
   }
   return out

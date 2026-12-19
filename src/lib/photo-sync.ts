@@ -84,7 +84,11 @@ async function removeLocal(userId: string, photoId: string, deletedAt: string): 
     await d.photoOutbox.where('[userId+photoId]').equals([userId, photoId]).delete()
     const album = await d.albums.get([userId, photo.tripId] as never)
     if (album?.coverPhotoId === photoId) {
-      await d.albums.update([userId, photo.tripId] as never, { coverPhotoId: null, coverUpdatedAt: deletedAt, coverPending: false })
+      await d.albums.update([userId, photo.tripId] as never, {
+        coverPhotoId: null,
+        coverUpdatedAt: deletedAt,
+        coverPending: false,
+      })
       const own = await d.deviceCovers.get([userId, photo.tripId] as never)
       if (own && isNewerThan(deletedAt, own.updatedAt)) await d.deviceCovers.delete([userId, photo.tripId] as never)
     }
@@ -152,7 +156,9 @@ async function applyView(userId: string, v: AlbumPhotoView, thumb: Blob | null):
     if (local.userId !== userId) return true
     const queued = await d.photoOutbox.where('[userId+photoId]').equals([userId, v.id]).toArray()
     // A change made here and not yet sent wins over what the server last saw: it is newer (AC-5).
-    const holdFields = queued.some((r) => r.kind === 'patch' && Object.keys(r.payload ?? {}).some((k) => k !== 'isCover'))
+    const holdFields = queued.some(
+      (r) => r.kind === 'patch' && Object.keys(r.payload ?? {}).some((k) => k !== 'isCover'),
+    )
     if (local.sync === 'ready' && (local.rev ?? 0) >= v.cursor) return true
     await d.transaction('rw', ['photos', 'photoOutbox'], async () => {
       await d.photos.update(v.id, {
@@ -169,7 +175,10 @@ async function applyView(userId: string, v: AlbumPhotoView, thumb: Blob | null):
     return true
   }
   // The same file waiting here under another id: its own upload will adopt this record (AC-9).
-  const twin = await d.photos.where('[userId+tripId+fileName+fileSize]').equals([userId, v.tripId, v.fileName, v.fileSize]).first()
+  const twin = await d.photos
+    .where('[userId+tripId+fileName+fileSize]')
+    .equals([userId, v.tripId, v.fileName, v.fileSize])
+    .first()
   if (twin && twin.fileModified === v.fileModified && twin.sync !== 'ready') return true
   if (!thumb) return false
   const row: AlbumPhoto = {
@@ -232,7 +241,11 @@ async function applyCovers(userId: string, views: readonly AlbumPhotoView[]): Pr
           ...(moved ? { coverPending: isNewerThan(action.updatedAt, own?.updatedAt) } : {}),
         })
       } else {
-        await d.albums.update([userId, tripId] as never, { coverPhotoId: null, coverUpdatedAt: action.updatedAt, coverPending: false })
+        await d.albums.update([userId, tripId] as never, {
+          coverPhotoId: null,
+          coverUpdatedAt: action.updatedAt,
+          coverPending: false,
+        })
         if (own && isNewerThan(action.updatedAt, own.updatedAt)) await d.deviceCovers.delete([userId, tripId] as never)
       }
     })
@@ -242,7 +255,11 @@ async function applyCovers(userId: string, views: readonly AlbumPhotoView[]): Pr
 /** Downloads the one full image of each synced cover and copies it into the trip's own cover. A failure waits for the next refresh (AC-23). */
 async function syncCoverImages(userId: string): Promise<void> {
   const d = db()
-  const pending = await d.albums.where('userId').equals(userId).filter((a) => a.coverPending === true && !!a.coverPhotoId).toArray()
+  const pending = await d.albums
+    .where('userId')
+    .equals(userId)
+    .filter((a) => a.coverPending === true && !!a.coverPhotoId)
+    .toArray()
   for (const album of pending) {
     const photoId = album.coverPhotoId!
     const blob = await ensureFull(photoId)
@@ -253,7 +270,8 @@ async function syncCoverImages(userId: string): Promise<void> {
       if (!now || now.coverPhotoId !== photoId || !now.coverPending) return
       const own = await d.deviceCovers.get([userId, album.tripId] as never)
       const at = now.coverUpdatedAt ?? new Date().toISOString()
-      if (isNewerThan(at, own?.updatedAt)) await d.deviceCovers.put({ userId, tripId: album.tripId, blob, updatedAt: at })
+      if (isNewerThan(at, own?.updatedAt))
+        await d.deviceCovers.put({ userId, tripId: album.tripId, blob, updatedAt: at })
       await d.albums.update([userId, album.tripId] as never, { coverPending: false })
     })
   }
@@ -273,7 +291,9 @@ async function sendExistingCovers(userId: string): Promise<void> {
     if (!photo || photo.userId !== userId) continue
     await d.transaction('rw', ['albums', 'deviceCovers', 'photoOutbox'], async () => {
       const own = await d.deviceCovers.get([userId, album.tripId] as never)
-      await d.albums.update([userId, album.tripId] as never, { coverUpdatedAt: own?.updatedAt ?? new Date().toISOString() })
+      await d.albums.update([userId, album.tripId] as never, {
+        coverUpdatedAt: own?.updatedAt ?? new Date().toISOString(),
+      })
       await queuePatch(d, photo, { isCover: true })
     })
   }
@@ -286,7 +306,11 @@ async function unblockQuota(userId: string): Promise<void> {
   const usage = await readUsage(userId)
   if (!usage) return
   const d = db()
-  const blocked = await d.photoOutbox.where('userId').equals(userId).filter((r) => r.blocked).toArray()
+  const blocked = await d.photoOutbox
+    .where('userId')
+    .equals(userId)
+    .filter((r) => r.blocked)
+    .toArray()
   let room = usage.cap - usage.bytes
   let any = false
   for (const row of blocked.sort((a, b) => a.seq - b.seq)) {
@@ -405,7 +429,16 @@ async function adoptExisting(userId: string, local: AlbumPhoto, v: AlbumPhotoVie
   await d.transaction('rw', ['photos', 'photoFiles', 'albums', 'photoOutbox'], async () => {
     const file = await d.photoFiles.get(local.id)
     if (!(await d.photos.get(v.id))) {
-      await d.photos.add({ ...local, id: v.id, ...fieldsOf(v), sync: 'ready', syncError: null, rev: v.cursor, updatedAt: v.updatedAt, fullBytes: v.fullBytes })
+      await d.photos.add({
+        ...local,
+        id: v.id,
+        ...fieldsOf(v),
+        sync: 'ready',
+        syncError: null,
+        rev: v.cursor,
+        updatedAt: v.updatedAt,
+        fullBytes: v.fullBytes,
+      })
       if (file) await d.photoFiles.add({ photoId: v.id, blob: file.blob, size: file.size })
     }
     await d.photos.delete(local.id)
@@ -549,13 +582,28 @@ export function startPhotoSync(userId: string): PhotoSyncHandle {
         return
       }
       // A change the server refuses for good is dropped; a photo that was refused says so.
-      if (status !== null && status >= 400 && status < 500 && status !== 429 && status !== 408 && status !== 409 && status !== 404) {
-        if (row.kind === 'upload') await db().photos.update(row.photoId, { syncError: 'rejected' }).catch(() => undefined)
-        await db().photoOutbox.delete(row.id).catch(() => undefined)
+      if (
+        status !== null &&
+        status >= 400 &&
+        status < 500 &&
+        status !== 429 &&
+        status !== 408 &&
+        status !== 409 &&
+        status !== 404
+      ) {
+        if (row.kind === 'upload')
+          await db()
+            .photos.update(row.photoId, { syncError: 'rejected' })
+            .catch(() => undefined)
+        await db()
+          .photoOutbox.delete(row.id)
+          .catch(() => undefined)
         return
       }
       const tries = row.tries + 1
-      await db().photoOutbox.update(row.id, { tries, nextTry: Date.now() + backoffMs(tries) }).catch(() => undefined)
+      await db()
+        .photoOutbox.update(row.id, { tries, nextTry: Date.now() + backoffMs(tries) })
+        .catch(() => undefined)
     }
   }
 

@@ -92,8 +92,12 @@ function SharePage() {
   const change = (next: Partial<PutShareInput>) =>
     save.mutate({ ...choice, ...next }, { onError: (e) => toast(errorText(e)) })
   const flip = (ids: string[], id: string, show: boolean) => (show ? ids.filter((x) => x !== id) : [...ids, id])
-  const shownItems = [...(items.data ?? [])].filter((i) => i.startDay).sort((a, b) => a.startDay!.localeCompare(b.startDay!) || a.title.localeCompare(b.title))
-  const shownBookings = [...(bookings.data ?? [])].sort((a, b) => a.startDay.localeCompare(b.startDay) || a.title.localeCompare(b.title))
+  const shownItems = [...(items.data ?? [])]
+    .filter((i) => i.startDay)
+    .sort((a, b) => a.startDay!.localeCompare(b.startDay!) || a.title.localeCompare(b.title))
+  const shownBookings = [...(bookings.data ?? [])].sort(
+    (a, b) => a.startDay.localeCompare(b.startDay) || a.title.localeCompare(b.title),
+  )
   const run = async (action: () => Promise<unknown>, done: string) => {
     try {
       await action()
@@ -111,7 +115,8 @@ function SharePage() {
       const { blob, fileName } = await makeItineraryPdf(s.preview)
       const result = await sendPdf(blob, fileName)
       // Closing the share sheet is a choice, not a failure, so it gets no message.
-      const done = result === 'saved' ? 'The PDF is saved to your downloads' : result === 'shared' ? 'The PDF is shared' : ''
+      const done =
+        result === 'saved' ? 'The PDF is saved to your downloads' : result === 'shared' ? 'The PDF is shared' : ''
       setPdfNote(done)
       if (done) toast(done)
     } catch (e) {
@@ -136,8 +141,8 @@ function SharePage() {
       {back}
       <h2 className="text-display-sm">Share the itinerary</h2>
       <p className="text-body text-muted-foreground">
-        Make a read only page of your plan that anyone with the link can open, with no account. It never shows tickets, booking
-        references, phone numbers, contacts, files or money.
+        Make a read only page of your plan that anyone with the link can open, with no account. It never shows tickets,
+        booking references, phone numbers, contacts, files or money.
       </p>
 
       {!online && <FormMessage tone="note">{OFFLINE_SAVE} Sharing needs a signal.</FormMessage>}
@@ -156,7 +161,8 @@ function SharePage() {
                 </p>
               )}
               <p className="text-body-sm text-muted-foreground">
-                Anyone with this link can see the page. Published {s.publishedAt ? formatDayLabel(s.publishedAt.slice(0, 10)) : ''}.
+                Anyone with this link can see the page. Published{' '}
+                {s.publishedAt ? formatDayLabel(s.publishedAt.slice(0, 10)) : ''}.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => void copy()}>
@@ -164,7 +170,12 @@ function SharePage() {
                   Copy link
                 </Button>
                 {s.changedSincePublish && (
-                  <Button variant="secondary" loading={publish.isPending} disabled={!online || s.entryCount === 0} onClick={() => void run(() => publish.mutateAsync(), 'Shared page updated')}>
+                  <Button
+                    variant="secondary"
+                    loading={publish.isPending}
+                    disabled={!online || s.entryCount === 0}
+                    onClick={() => void run(() => publish.mutateAsync(), 'Shared page updated')}
+                  >
                     Update the page
                   </Button>
                 )}
@@ -203,7 +214,14 @@ function SharePage() {
           <ListRow
             title="Rough costs"
             meta="The typed cost on each item. Never expenses or booking prices."
-            trailing={<Switch aria-label="Show rough costs" checked={choice.showCosts} disabled={!online} onCheckedChange={(v) => change({ showCosts: v })} />}
+            trailing={
+              <Switch
+                aria-label="Show rough costs"
+                checked={choice.showCosts}
+                disabled={!online}
+                onCheckedChange={(v) => change({ showCosts: v })}
+              />
+            }
           />
           {shownItems.map((i) => (
             <ListRow
@@ -249,7 +267,13 @@ function SharePage() {
           )}
         </div>
         <div className="flex flex-col gap-2">
-          <Button className="self-start" variant="secondary" loading={makingPdf} disabled={s.entryCount === 0} onClick={() => void makePdf()}>
+          <Button
+            className="self-start"
+            variant="secondary"
+            loading={makingPdf}
+            disabled={s.entryCount === 0}
+            onClick={() => void makePdf()}
+          >
             <Download aria-hidden className="size-4" />
             Download PDF
           </Button>
@@ -260,8 +284,10 @@ function SharePage() {
           </p>
           {undrawable.length > 0 && (
             <FormMessage tone="note">
-              The PDF can draw English and Hindi. These would show a plain box where a letter cannot be drawn: {undrawable.slice(0, 5).join(', ')}
-              {undrawable.length > 5 ? ` and ${undrawable.length - 5} more` : ''}. You can still download it, or change the words first.
+              The PDF can draw English and Hindi. These would show a plain box where a letter cannot be drawn:{' '}
+              {undrawable.slice(0, 5).join(', ')}
+              {undrawable.length > 5 ? ` and ${undrawable.length - 5} more` : ''}. You can still download it, or change
+              the words first.
             </FormMessage>
           )}
           <p role="status" className="sr-only">

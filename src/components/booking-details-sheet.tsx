@@ -33,7 +33,19 @@ type BookingDetailsSheetProps = {
  * the reference in large type and a copy button, then times, places, price,
  * travellers and notes, then the files (AC-9). Edit and Delete at the bottom.
  */
-export function BookingDetailsSheet({ open, onOpenChange, booking: b, members, currency, tripEndDay, online, onEdit, onDelete, extra, photos }: BookingDetailsSheetProps) {
+export function BookingDetailsSheet({
+  open,
+  onOpenChange,
+  booking: b,
+  members,
+  currency,
+  tripEndDay,
+  online,
+  onEdit,
+  onDelete,
+  extra,
+  photos,
+}: BookingDetailsSheetProps) {
   const config = typeConfig(b.type)
   const venue = bookingVenue(b)
   const names = travellerNames(b, members)
@@ -45,7 +57,10 @@ export function BookingDetailsSheet({ open, onOpenChange, booking: b, members, c
     ...(b.to && config.toLabel ? [{ label: config.toLabel, value: <PlaceValue place={b.to} /> }] : []),
     ...(b.provider ? [{ label: 'Booked with', value: b.provider }] : []),
     ...(b.price ? [{ label: 'Price', value: formatCost(b.price, currency) }] : []),
-    { label: names.length === 1 ? 'Traveller' : 'Travellers', value: names.length > 0 ? names.join(', ') : 'Nobody in the trip now' },
+    {
+      label: names.length === 1 ? 'Traveller' : 'Travellers',
+      value: names.length > 0 ? names.join(', ') : 'Nobody in the trip now',
+    },
     ...(b.notes.trim() ? [{ label: 'Notes', value: <span className="whitespace-pre-line">{b.notes}</span> }] : []),
   ]
 

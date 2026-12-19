@@ -141,7 +141,13 @@ export function applyCreateItem(qc: QueryClient, tripId: string, input: CreateIt
   const items = qc.getQueryData<ItemView[]>(['items', tripId]) ?? []
   const view = checked(() => {
     const parsed = parse(createItemInput, input)
-    const doc = newItemDoc(parsed, { ...trip, _id: tripId }, me().id, nowIso(), keyAtEnd(lastKeyIn(items, parsed.startDay ?? null)))
+    const doc = newItemDoc(
+      parsed,
+      { ...trip, _id: tripId },
+      me().id,
+      nowIso(),
+      keyAtEnd(lastKeyIn(items, parsed.startDay ?? null)),
+    )
     return toItemView(doc)
   })
   upsertIn(qc, ['items', tripId], view)
@@ -173,7 +179,9 @@ const membersOf = (trip: TripView) => ({ _id: trip.id, members: trip.members })
 export function applyCreateBooking(qc: QueryClient, tripId: string, input: CreateBookingInput) {
   const trip = tripOf(qc, tripId)
   if (!trip) return
-  const view = checked(() => toBookingView(newBookingDoc(parse(createBookingInput, input), membersOf(trip), me().id, nowIso())))
+  const view = checked(() =>
+    toBookingView(newBookingDoc(parse(createBookingInput, input), membersOf(trip), me().id, nowIso())),
+  )
   upsertIn(qc, ['bookings', tripId], view)
 }
 
@@ -182,7 +190,13 @@ export function applyUpdateBooking(qc: QueryClient, tripId: string, bookingId: s
   const old = qc.getQueryData<BookingView[]>(['bookings', tripId])?.find((x) => x.id === bookingId)
   if (!trip || !old) return
   const view = checked(() => {
-    const doc = applyBookingPatch(bookingDocOf(old), parse(patchBookingInput, patch), membersOf(trip), me().id, nowIso())
+    const doc = applyBookingPatch(
+      bookingDocOf(old),
+      parse(patchBookingInput, patch),
+      membersOf(trip),
+      me().id,
+      nowIso(),
+    )
     bookingDoc.parse(doc)
     return { ...toBookingView(doc), attachments: old.attachments }
   })
@@ -234,7 +248,8 @@ const packingDocOf = (tripId: string, v: PackingItemView, userId: string): Packi
 }
 
 const packingNow = (qc: QueryClient, tripId: string) => qc.getQueryData<PackingItemView[]>(['packing', tripId]) ?? []
-const memberIdsOf = (trip: TripView | undefined, userId: string) => (trip ? trip.members.map((m) => m.userId) : [userId])
+const memberIdsOf = (trip: TripView | undefined, userId: string) =>
+  trip ? trip.members.map((m) => m.userId) : [userId]
 
 function limitCheck(onList: readonly PackingItemView[], list: PackingList, adding: number) {
   const room = Math.max(0, LIMITS.packingItems - onList.length)
@@ -255,7 +270,15 @@ export function applyCreatePacking(qc: QueryClient, tripId: string, input: Creat
     limitCheck(onList, i.list, 1)
     const userId = me().id
     return toPackingView(
-      newPackingDoc(i, tripId, userId, memberIdsOf(tripOf(qc, tripId), userId), onList.map((x) => x.section), packingKeyAtEnd(lastKeyOf(onList)), nowIso()),
+      newPackingDoc(
+        i,
+        tripId,
+        userId,
+        memberIdsOf(tripOf(qc, tripId), userId),
+        onList.map((x) => x.section),
+        packingKeyAtEnd(lastKeyOf(onList)),
+        nowIso(),
+      ),
     )
   })
   upsertIn<PackingItemView>(qc, ['packing', tripId], view)
@@ -274,7 +297,17 @@ export function applyBulkPacking(qc: QueryClient, tripId: string, input: BulkPac
     const keys = keysAtEnd(lastKeyOf(onList), fresh.length)
     const now = nowIso()
     return fresh.map((n, k) =>
-      toPackingView(newPackingDoc({ id: n.id, list: i.list, text: n.text, section: i.section, assigneeId: null }, tripId, userId, memberIds, sections, keys[k]!, now)),
+      toPackingView(
+        newPackingDoc(
+          { id: n.id, list: i.list, text: n.text, section: i.section, assigneeId: null },
+          tripId,
+          userId,
+          memberIds,
+          sections,
+          keys[k]!,
+          now,
+        ),
+      ),
     )
   })
   qc.setQueryData<PackingItemView[]>(['packing', tripId], (old) => [...(old ?? []), ...views])
@@ -288,7 +321,14 @@ export function applyUpdatePacking(qc: QueryClient, tripId: string, itemId: stri
     const p = parse(patchPackingInput, patch)
     const userId = me().id
     const sections = items.filter((x) => x.list === old.list).map((x) => x.section)
-    const doc = applyPackingPatch(packingDocOf(tripId, old, userId), p, userId, memberIdsOf(tripOf(qc, tripId), userId), sections, nowIso())
+    const doc = applyPackingPatch(
+      packingDocOf(tripId, old, userId),
+      p,
+      userId,
+      memberIdsOf(tripOf(qc, tripId), userId),
+      sections,
+      nowIso(),
+    )
     return toPackingView(doc)
   })
   upsertIn<PackingItemView>(qc, ['packing', tripId], view)
@@ -298,7 +338,9 @@ export function applyUntickPacking(qc: QueryClient, tripId: string, list: Packin
   const userId = me().id
   const now = nowIso()
   qc.setQueryData<PackingItemView[]>(['packing', tripId], (old) =>
-    old?.map((x) => (x.list === list && x.packed ? { ...x, packed: false, packedBy: null, updatedAt: now, updatedBy: userId } : x)),
+    old?.map((x) =>
+      x.list === list && x.packed ? { ...x, packed: false, packedBy: null, updatedAt: now, updatedBy: userId } : x,
+    ),
   )
 }
 
@@ -329,7 +371,16 @@ export function applyCreateTodo(qc: QueryClient, tripId: string, input: CreateTo
     if (items.some((x) => x.id === i.id)) return items.find((x) => x.id === i.id)!
     todoLimitCheck(onList, i.list, 1)
     const userId = me().id
-    return toTodoView(newTodoDoc(i, tripId, userId, memberIdsOf(tripOf(qc, tripId), userId), packingKeyAtEnd(lastKeyOf(onList)), nowIso()))
+    return toTodoView(
+      newTodoDoc(
+        i,
+        tripId,
+        userId,
+        memberIdsOf(tripOf(qc, tripId), userId),
+        packingKeyAtEnd(lastKeyOf(onList)),
+        nowIso(),
+      ),
+    )
   })
   upsertIn<TodoView>(qc, ['todos', tripId], view)
 }
@@ -345,7 +396,18 @@ export function applyBulkTodos(qc: QueryClient, tripId: string, input: BulkTodoI
     const memberIds = memberIdsOf(tripOf(qc, tripId), userId)
     const keys = keysAtEnd(lastKeyOf(onList), fresh.length)
     const now = nowIso()
-    return fresh.map((n, k) => toTodoView(newTodoDoc({ id: n.id, list: i.list, text: n.text, assigneeId: null }, tripId, userId, memberIds, keys[k]!, now)))
+    return fresh.map((n, k) =>
+      toTodoView(
+        newTodoDoc(
+          { id: n.id, list: i.list, text: n.text, assigneeId: null },
+          tripId,
+          userId,
+          memberIds,
+          keys[k]!,
+          now,
+        ),
+      ),
+    )
   })
   qc.setQueryData<TodoView[]>(['todos', tripId], (old) => [...(old ?? []), ...views])
 }
@@ -356,7 +418,9 @@ export function applyUpdateTodo(qc: QueryClient, tripId: string, todoId: string,
   const view = checked(() => {
     const p = parse(patchTodoInput, patch)
     const userId = me().id
-    return toTodoView(applyTodoPatch(todoDocOf(tripId, old, userId), p, userId, memberIdsOf(tripOf(qc, tripId), userId), nowIso()))
+    return toTodoView(
+      applyTodoPatch(todoDocOf(tripId, old, userId), p, userId, memberIdsOf(tripOf(qc, tripId), userId), nowIso()),
+    )
   })
   upsertIn<TodoView>(qc, ['todos', tripId], view)
 }
@@ -365,7 +429,9 @@ export function applyReopenTodos(qc: QueryClient, tripId: string, list: TodoList
   const userId = me().id
   const now = nowIso()
   qc.setQueryData<TodoView[]>(['todos', tripId], (old) =>
-    old?.map((x) => (x.list === list && x.done ? { ...x, done: false, doneBy: null, updatedAt: now, updatedBy: userId } : x)),
+    old?.map((x) =>
+      x.list === list && x.done ? { ...x, done: false, doneBy: null, updatedAt: now, updatedBy: userId } : x,
+    ),
   )
 }
 
@@ -373,7 +439,8 @@ export function applyReopenTodos(qc: QueryClient, tripId: string, list: TodoList
 
 const MONEY_KEY = (tripId: string) => ['money', tripId] as const
 const EMPTY_MONEY: MoneyView = { expenses: [], settlements: [], formerMembers: [] }
-const moneyNow = (qc: QueryClient, tripId: string): MoneyView => qc.getQueryData<MoneyView>(MONEY_KEY(tripId)) ?? EMPTY_MONEY
+const moneyNow = (qc: QueryClient, tripId: string): MoneyView =>
+  qc.getQueryData<MoneyView>(MONEY_KEY(tripId)) ?? EMPTY_MONEY
 const setMoney = (qc: QueryClient, tripId: string, fn: (m: MoneyView) => MoneyView) =>
   qc.setQueryData<MoneyView>(MONEY_KEY(tripId), (old) => fn(old ?? EMPTY_MONEY))
 
@@ -439,7 +506,10 @@ export function applyDeleteSettlement(qc: QueryClient, tripId: string, settlemen
   if (old) {
     checked(() => {
       if (!canDeleteSettlement(old, me().id, roleHere(qc, tripId))) {
-        throw new ApiError('forbidden', 'Only the people in this payment, whoever recorded it or the trip owner can delete it')
+        throw new ApiError(
+          'forbidden',
+          'Only the people in this payment, whoever recorded it or the trip owner can delete it',
+        )
       }
     })
   }
@@ -481,7 +551,16 @@ export function patchTripView(qc: QueryClient, tripId: string, change: (t: TripV
   qc.setQueryData<TripCard[]>(['trips'], (old) =>
     old?.map((c) =>
       c.id === tripId
-        ? { ...c, name: next.name, destinations: next.destinations, startDay: next.startDay, endDay: next.endDay, cover: next.cover, coverPhoto: next.coverPhoto, stage: next.stage }
+        ? {
+            ...c,
+            name: next.name,
+            destinations: next.destinations,
+            startDay: next.startDay,
+            endDay: next.endDay,
+            cover: next.cover,
+            coverPhoto: next.coverPhoto,
+            stage: next.stage,
+          }
         : c,
     ),
   )

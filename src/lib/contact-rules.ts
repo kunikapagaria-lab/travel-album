@@ -32,7 +32,9 @@ export const CONTACT_ROLE_GROUPS: Record<ContactRole, string> = {
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })
 
 /** Contacts grouped by role in ROLE_ORDER, names A to Z inside a group, empty groups left out (AC-1). */
-export function groupContacts<T extends Pick<ContactView, 'role' | 'name'>>(list: readonly T[]): { role: ContactRole; contacts: T[] }[] {
+export function groupContacts<T extends Pick<ContactView, 'role' | 'name'>>(
+  list: readonly T[],
+): { role: ContactRole; contacts: T[] }[] {
   return ROLE_ORDER.map((role) => ({ role, contacts: list.filter((c) => c.role === role).sort(byName) })).filter(
     (g) => g.contacts.length > 0,
   )

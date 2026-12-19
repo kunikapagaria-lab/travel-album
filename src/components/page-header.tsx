@@ -25,7 +25,17 @@ type PageHeaderProps = {
 }
 
 /** Top of a screen: back, actions, theme toggle, then the title block. Pads under the status bar. */
-export function PageHeader({ title, display, eyebrow, back, switcher, bare = false, actions, variant = 'default', className }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  display,
+  eyebrow,
+  back,
+  switcher,
+  bare = false,
+  actions,
+  variant = 'default',
+  className,
+}: PageHeaderProps) {
   const onCover = variant === 'transparent'
   const controlClass = onCover ? 'bg-scrim/30 text-on-cover backdrop-blur-sm hover:bg-scrim/50' : undefined
   return (
@@ -52,7 +62,9 @@ export function PageHeader({ title, display, eyebrow, back, switcher, bare = fal
       </div>
       {switcher}
       <div className="flex flex-col gap-2">
-        {eyebrow && <p className={cn('text-label', onCover ? 'text-on-cover/85' : 'text-muted-foreground')}>{eyebrow}</p>}
+        {eyebrow && (
+          <p className={cn('text-label', onCover ? 'text-on-cover/85' : 'text-muted-foreground')}>{eyebrow}</p>
+        )}
         {display && <p className="text-display">{display}</p>}
         <h1 className="text-title text-balance">{title}</h1>
       </div>

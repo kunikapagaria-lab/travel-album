@@ -44,7 +44,10 @@ export function TripSearchButton({
         size="icon"
         variant="ghost"
         aria-label="Search trips"
-        className={cn(onCover && ON_COVER_CONTROL, glass && 'border border-on-cover/25 bg-scrim/70 text-on-cover shadow-float hover:bg-scrim/85')}
+        className={cn(
+          onCover && ON_COVER_CONTROL,
+          glass && 'border border-on-cover/25 bg-scrim/70 text-on-cover shadow-float hover:bg-scrim/85',
+        )}
         onClick={() => setOpen(true)}
       >
         <Search strokeWidth={1.5} aria-hidden />
@@ -85,7 +88,9 @@ export function TripSearchButton({
                     className="press flex min-h-12 flex-col justify-center rounded-lg px-2 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     <span className="truncate text-body font-medium">{t.name}</span>
-                    <span className="truncate text-body-sm text-muted-foreground">{formatDayRange(t.startDay, t.endDay)}</span>
+                    <span className="truncate text-body-sm text-muted-foreground">
+                      {formatDayRange(t.startDay, t.endDay)}
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -104,7 +109,13 @@ export function TripSearchButton({
  * Escape) clears the search and draws the bar back in. `query` is null while
  * it is closed.
  */
-export function InlineTripSearch({ query, onChange }: { query: string | null; onChange: (query: string | null) => void }) {
+export function InlineTripSearch({
+  query,
+  onChange,
+}: {
+  query: string | null
+  onChange: (query: string | null) => void
+}) {
   const toggle = React.useRef<HTMLButtonElement>(null)
   const input = React.useRef<HTMLInputElement>(null)
   const open = query !== null

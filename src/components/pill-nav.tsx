@@ -100,7 +100,11 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
                   >
                     {({ isActive }) => (
                       <>
-                        <Icon className={isActive ? 'size-5' : 'size-6'} strokeWidth={isActive ? 1.75 : 1.5} aria-hidden />
+                        <Icon
+                          className={isActive ? 'size-5' : 'size-6'}
+                          strokeWidth={isActive ? 1.75 : 1.5}
+                          aria-hidden
+                        />
                         <span className={isActive ? 'text-body font-semibold' : 'sr-only'}>{itemLabel}</span>
                       </>
                     )}

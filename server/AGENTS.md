@@ -6,19 +6,19 @@ One Hono app (`server/app.ts`) served on Vercel through `api/index.ts` (all `/ap
 
 ## Key files
 
-| File | Owns |
-|---|---|
-| `server/app.ts` | App setup, middleware order (database revive, then session guard), error handler |
-| `server/db.ts` | Mongo client, `reviveDb`, `pingDb` (health check) |
-| `server/auth.ts`, `session.ts`, `guard.ts` | better-auth, session lookup, route guard |
-| `server/membership.ts` | Who may see or change a trip, by role |
-| `server/collections.ts`, `indexes.ts` | Typed collections and the index script |
-| `server/errors.ts`, `validate.ts` | Error shapes and Zod request validation |
-| `server/domain/` | Pure view building, for example `toTripCard` and `toTripView` |
-| `server/<feature>/` | One folder per feature, routes in `server/routes/` |
-| `server/share/` | Publish, update and turn off the shared itinerary, and the head tags for link previews (`page-head.ts`) |
-| `server/public/itinerary.ts` | `toPublicItinerary`, the allow list that builds what a stranger may see |
-| `server/routes/share.ts`, `public.ts`, `share-page.ts` | Owner share routes, the no sign in data route, and the `/s/:slug` page |
+| File                                                   | Owns                                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `server/app.ts`                                        | App setup, middleware order (database revive, then session guard), error handler                        |
+| `server/db.ts`                                         | Mongo client, `reviveDb`, `pingDb` (health check)                                                       |
+| `server/auth.ts`, `session.ts`, `guard.ts`             | better-auth, session lookup, route guard                                                                |
+| `server/membership.ts`                                 | Who may see or change a trip, by role                                                                   |
+| `server/collections.ts`, `indexes.ts`                  | Typed collections and the index script                                                                  |
+| `server/errors.ts`, `validate.ts`                      | Error shapes and Zod request validation                                                                 |
+| `server/domain/`                                       | Pure view building, for example `toTripCard` and `toTripView`                                           |
+| `server/<feature>/`                                    | One folder per feature, routes in `server/routes/`                                                      |
+| `server/share/`                                        | Publish, update and turn off the shared itinerary, and the head tags for link previews (`page-head.ts`) |
+| `server/public/itinerary.ts`                           | `toPublicItinerary`, the allow list that builds what a stranger may see                                 |
+| `server/routes/share.ts`, `public.ts`, `share-page.ts` | Owner share routes, the no sign in data route, and the `/s/:slug` page                                  |
 
 ## Conventions
 

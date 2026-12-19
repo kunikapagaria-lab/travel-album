@@ -23,7 +23,10 @@ export const photoRoutes = new Hono<AppEnv>()
   .post('/', jsonBody(createPhotoInput), async (c) => {
     const out = await createPhoto(currentUser(c).id, c.req.valid('json'))
     if (out.kind === 'duplicate') {
-      return c.json({ error: { code: 'duplicate' as const, message: 'This photo is already in your album' }, photo: out.photo }, 409)
+      return c.json(
+        { error: { code: 'duplicate' as const, message: 'This photo is already in your album' }, photo: out.photo },
+        409,
+      )
     }
     return c.json(out.result, 201)
   })

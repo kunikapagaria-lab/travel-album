@@ -19,7 +19,9 @@ async function prepare(file: File): Promise<Blob> {
   ctx.filter = 'grayscale(1) contrast(1.25)'
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No image'))), 'image/png'))
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No image'))), 'image/png'),
+  )
 }
 
 /** The text of a picture, line by line. `onProgress` gets 0 to 1. */

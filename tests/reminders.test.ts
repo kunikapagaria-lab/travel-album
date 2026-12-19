@@ -1,8 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { deriveReminders, nextDueAt, reminderTarget, type DeriveInput, type ReminderBooking, type ReminderItem } from '../shared/reminders.js'
+import {
+  deriveReminders,
+  nextDueAt,
+  reminderTarget,
+  type DeriveInput,
+  type ReminderBooking,
+  type ReminderItem,
+} from '../shared/reminders.js'
 import { defaultReminderSettings, markReadInput, reminderSettingsInput } from '../shared/schema/index.js'
 import { istMoment, nextStartAfter, timedStartsByDay } from '../shared/time.js'
-import { groupByTrip, manyText, mergeReadKeys, planToasts, readBatches, reminderIdentity } from '../src/lib/reminder-rules.js'
+import {
+  groupByTrip,
+  manyText,
+  mergeReadKeys,
+  planToasts,
+  readBatches,
+  reminderIdentity,
+} from '../src/lib/reminder-rules.js'
 import { EDITOR, makeBooking, makeItem, makeTrip, OWNER, STRANGER } from './fixtures.js'
 
 /** Spec 0012. Times are India time; `at('2026-12-21', '10:30')` is the exact moment. */
@@ -10,7 +24,14 @@ const at = istMoment
 const D21 = '2026-12-21'
 
 const trip = makeTrip({ startDay: '2026-12-20', endDay: '2026-12-25' })
-const tripView = { id: trip._id, name: trip.name, startDay: trip.startDay, endDay: trip.endDay, stageOverride: trip.stageOverride, members: trip.members }
+const tripView = {
+  id: trip._id,
+  name: trip.name,
+  startDay: trip.startDay,
+  endDay: trip.endDay,
+  stageOverride: trip.stageOverride,
+  members: trip.members,
+}
 
 const asItem = (i: ReturnType<typeof makeItem>): ReminderItem => ({ ...i, id: i._id })
 const asBooking = (b: ReturnType<typeof makeBooking>): ReminderBooking => ({ ...b, id: b._id })
@@ -50,18 +71,50 @@ describe('AC-1: a reminder before a timed item', () => {
 
   it('gives nothing for an item with no start time', () => {
     const untimed = asItem(makeItem(trip, { startDay: D21, startAt: null }))
-    expect(deriveReminders(input({ items: [untimed], now: at(D21, '12:00'), settings: { ...defaultReminderSettings(), morningSummary: false } }))).toEqual([])
+    expect(
+      deriveReminders(
+        input({
+          items: [untimed],
+          now: at(D21, '12:00'),
+          settings: { ...defaultReminderSettings(), morningSummary: false },
+        }),
+      ),
+    ).toEqual([])
   })
 
   it('shows no reminder for an item that is done, even when its due time has passed', () => {
     const done = { ...walk, doneOverride: 'done' as const }
-    expect(deriveReminders(input({ items: [done], now: at(D21, '10:15'), settings: { ...defaultReminderSettings(), morningSummary: false } }))).toEqual([])
+    expect(
+      deriveReminders(
+        input({
+          items: [done],
+          now: at(D21, '10:15'),
+          settings: { ...defaultReminderSettings(), morningSummary: false },
+        }),
+      ),
+    ).toEqual([])
   })
 
   it('uses the flight lead time for flights and the normal lead time for other bookings', () => {
-    const flight = asBooking(makeBooking(trip, { type: 'flight', startDay: D21, endDay: null, startAt: at(D21, '06:00'), endAt: at(D21, '08:00') }))
+    const flight = asBooking(
+      makeBooking(trip, {
+        type: 'flight',
+        startDay: D21,
+        endDay: null,
+        startAt: at(D21, '06:00'),
+        endAt: at(D21, '08:00'),
+      }),
+    )
     const train = asBooking(
-      makeBooking(trip, { type: 'train', details: {}, title: 'Train', startDay: D21, endDay: null, startAt: at(D21, '12:00'), endAt: at(D21, '16:00') }),
+      makeBooking(trip, {
+        type: 'train',
+        details: {},
+        title: 'Train',
+        startDay: D21,
+        endDay: null,
+        startAt: at(D21, '12:00'),
+        endAt: at(D21, '16:00'),
+      }),
     )
     const quiet = { ...defaultReminderSettings(), morningSummary: false }
     const [f] = deriveReminders(input({ bookings: [flight, train], now: at(D21, '03:00'), settings: quiet }))
@@ -71,9 +124,21 @@ describe('AC-1: a reminder before a timed item', () => {
   })
 
   it('treats a booking with no end time as past at its start (AC-5)', () => {
-    const b = asBooking(makeBooking(trip, { type: 'train', details: {}, title: 'Train', startDay: D21, endDay: null, startAt: at(D21, '07:00'), endAt: null }))
+    const b = asBooking(
+      makeBooking(trip, {
+        type: 'train',
+        details: {},
+        title: 'Train',
+        startDay: D21,
+        endDay: null,
+        startAt: at(D21, '07:00'),
+        endAt: null,
+      }),
+    )
     const quiet = { ...defaultReminderSettings(), morningSummary: false }
-    expect(deriveReminders(input({ bookings: [b], now: at(D21, '06:30'), settings: quiet })).map((r) => r.type)).toEqual(['beforeItem'])
+    expect(
+      deriveReminders(input({ bookings: [b], now: at(D21, '06:30'), settings: quiet })).map((r) => r.type),
+    ).toEqual(['beforeItem'])
     const later = new Date(Date.parse(at(D21, '07:00')) + 1).toISOString()
     expect(deriveReminders(input({ bookings: [b], now: later, settings: quiet }))).toEqual([])
   })
@@ -81,13 +146,21 @@ describe('AC-1: a reminder before a timed item', () => {
 
 describe('AC-2: who gets what', () => {
   const flight = asBooking(
-    makeBooking(trip, { startDay: D21, endDay: null, startAt: at(D21, '06:00'), endAt: at(D21, '08:00'), travellerIds: [OWNER] }),
+    makeBooking(trip, {
+      startDay: D21,
+      endDay: null,
+      startAt: at(D21, '06:00'),
+      endAt: at(D21, '08:00'),
+      travellerIds: [OWNER],
+    }),
   )
   const quiet = { ...defaultReminderSettings(), morningSummary: false }
 
   it('sends a booking reminder only to the people on it', () => {
     expect(deriveReminders(input({ bookings: [flight], now: at(D21, '03:00'), settings: quiet }))).toHaveLength(1)
-    expect(deriveReminders(input({ bookings: [flight], now: at(D21, '03:00'), settings: quiet, userId: EDITOR }))).toEqual([])
+    expect(
+      deriveReminders(input({ bookings: [flight], now: at(D21, '03:00'), settings: quiet, userId: EDITOR })),
+    ).toEqual([])
   })
 
   it('sends an itinerary item reminder to every member, and to nobody else', () => {
@@ -101,11 +174,35 @@ describe('AC-3: the morning summary', () => {
   const settings = { ...defaultReminderSettings(), beforeItem: false }
   const early = asItem(makeItem(trip, { title: 'Train to Gaya', startDay: D21, startAt: at(D21, '06:40') }))
   const untimed = asItem(makeItem(trip, { title: 'Market', startDay: D21, startAt: null, sortKey: 'a1' }))
-  const mine = asBooking(makeBooking(trip, { title: 'Hotel', type: 'hotel', details: {}, startDay: D21, endDay: null, startAt: null, endAt: null, travellerIds: [OWNER] }))
-  const notMine = asBooking(makeBooking(trip, { title: 'Other room', type: 'hotel', details: {}, startDay: D21, endDay: null, startAt: null, endAt: null, travellerIds: [EDITOR] }))
+  const mine = asBooking(
+    makeBooking(trip, {
+      title: 'Hotel',
+      type: 'hotel',
+      details: {},
+      startDay: D21,
+      endDay: null,
+      startAt: null,
+      endAt: null,
+      travellerIds: [OWNER],
+    }),
+  )
+  const notMine = asBooking(
+    makeBooking(trip, {
+      title: 'Other room',
+      type: 'hotel',
+      details: {},
+      startDay: D21,
+      endDay: null,
+      startAt: null,
+      endAt: null,
+      travellerIds: [EDITOR],
+    }),
+  )
 
   it('counts the items that start that day plus your bookings, and names the earliest', () => {
-    const list = deriveReminders(input({ items: [untimed, early, walk], bookings: [mine, notMine], now: at(D21, '07:00'), settings }))
+    const list = deriveReminders(
+      input({ items: [untimed, early, walk], bookings: [mine, notMine], now: at(D21, '07:00'), settings }),
+    )
     const morning = list.find((r) => r.type === 'morning')!
     expect(morning.body).toBe('4 things today, first: Train to Gaya at 06:40')
     expect(morning.dueAt).toBe(at(D21, '07:00'))
@@ -121,7 +218,10 @@ describe('AC-3: the morning summary', () => {
 
   it('stays until the end of its day, then drops', () => {
     expect(deriveReminders(input({ now: at('2026-12-23', '23:59'), settings }))).toHaveLength(1)
-    expect(deriveReminders(input({ now: at('2026-12-24', '00:00'), settings })).map((r) => r.ref)).not.toContainEqual({ kind: 'day', day: '2026-12-23' })
+    expect(deriveReminders(input({ now: at('2026-12-24', '00:00'), settings })).map((r) => r.ref)).not.toContainEqual({
+      kind: 'day',
+      day: '2026-12-23',
+    })
   })
 })
 
@@ -132,7 +232,11 @@ describe('AC-4: the leave by alert', () => {
   it('is due 10 minutes before the leave time and reads with the leave time and travel time', () => {
     expect(deriveReminders(input({ items: [travel], now: at(D21, '09:34'), settings }))).toEqual([])
     const [r] = deriveReminders(input({ items: [travel], now: at(D21, '09:35'), settings }))
-    expect(r).toMatchObject({ type: 'leaveBy', dueAt: at(D21, '09:35'), body: 'Leave by 09:45 for Tea garden walk (45 min)' })
+    expect(r).toMatchObject({
+      type: 'leaveBy',
+      dueAt: at(D21, '09:35'),
+      body: 'Leave by 09:45 for Tea garden walk (45 min)',
+    })
     expect(r!.key).toBe(`leaveBy:item:${walk.id}:${at(D21, '09:35')}`)
   })
 
@@ -168,7 +272,9 @@ describe('AC-5: how long a reminder shows', () => {
 
   it('shows a reminder as read once its key is read', () => {
     const [r] = deriveReminders(input({ items: [walk], now: at(D21, '10:00'), settings: quiet }))
-    const [again] = deriveReminders(input({ items: [walk], now: at(D21, '10:00'), settings: quiet, readKeys: new Set([r!.key]) }))
+    const [again] = deriveReminders(
+      input({ items: [walk], now: at(D21, '10:00'), settings: quiet, readKeys: new Set([r!.key]) }),
+    )
     expect(again!.read).toBe(true)
   })
 
@@ -184,9 +290,25 @@ describe('AC-13, AC-10, AC-11: which trips and types produce reminders', () => {
 
   it('shows the night before a 01:00 flight on a trip still in planning', () => {
     const t = makeTrip({ startDay: D21, endDay: '2026-12-25' })
-    const view = { id: t._id, name: t.name, startDay: t.startDay, endDay: t.endDay, stageOverride: null, members: t.members }
-    const night = asBooking(makeBooking(t, { startDay: D21, endDay: null, startAt: at(D21, '01:00'), endAt: at(D21, '03:00') }))
-    const base = { trips: [view], itemsByTrip: { [t._id]: [] }, bookingsByTrip: { [t._id]: [night] }, settings: quiet, readKeys: new Set<string>(), userId: OWNER }
+    const view = {
+      id: t._id,
+      name: t.name,
+      startDay: t.startDay,
+      endDay: t.endDay,
+      stageOverride: null,
+      members: t.members,
+    }
+    const night = asBooking(
+      makeBooking(t, { startDay: D21, endDay: null, startAt: at(D21, '01:00'), endAt: at(D21, '03:00') }),
+    )
+    const base = {
+      trips: [view],
+      itemsByTrip: { [t._id]: [] },
+      bookingsByTrip: { [t._id]: [night] },
+      settings: quiet,
+      readKeys: new Set<string>(),
+      userId: OWNER,
+    }
     const list = deriveReminders({ ...base, now: new Date(at('2026-12-20', '22:00')) })
     expect(list).toHaveLength(1)
     expect(list[0]!.dueAt).toBe(at('2026-12-20', '22:00'))
@@ -199,17 +321,33 @@ describe('AC-13, AC-10, AC-11: which trips and types produce reminders', () => {
   })
 
   it('produces nothing for a muted trip, or a type that is switched off', () => {
-    expect(deriveReminders(input({ items: [walk], now: at(D21, '10:00'), settings: { ...quiet, mutedTripIds: [trip._id] } }))).toEqual([])
-    expect(deriveReminders(input({ items: [walk], now: at(D21, '10:00'), settings: { ...quiet, beforeItem: false } }))).toEqual([])
+    expect(
+      deriveReminders(
+        input({ items: [walk], now: at(D21, '10:00'), settings: { ...quiet, mutedTripIds: [trip._id] } }),
+      ),
+    ).toEqual([])
+    expect(
+      deriveReminders(input({ items: [walk], now: at(D21, '10:00'), settings: { ...quiet, beforeItem: false } })),
+    ).toEqual([])
   })
 
   it('skips a trip whose items or bookings are not on this phone yet', () => {
-    const none = { trips: [tripView], itemsByTrip: {}, bookingsByTrip: {}, settings: quiet, readKeys: new Set<string>(), userId: OWNER, now: new Date(at(D21, '10:00')) }
+    const none = {
+      trips: [tripView],
+      itemsByTrip: {},
+      bookingsByTrip: {},
+      settings: quiet,
+      readKeys: new Set<string>(),
+      userId: OWNER,
+      now: new Date(at(D21, '10:00')),
+    }
     expect(deriveReminders(none)).toEqual([])
   })
 
   it('uses your own lead time', () => {
-    const [r] = deriveReminders(input({ items: [walk], now: at(D21, '09:30'), settings: { ...quiet, leadMinutes: 60 } }))
+    const [r] = deriveReminders(
+      input({ items: [walk], now: at(D21, '09:30'), settings: { ...quiet, leadMinutes: 60 } }),
+    )
     expect(r!.dueAt).toBe(at(D21, '09:30'))
   })
 })
@@ -229,9 +367,20 @@ describe('keys, next due and targets', () => {
   })
 
   it('opens the plan on the day, the booking details, or Today', () => {
-    expect(reminderTarget({ tripId: 't', ref: { kind: 'item', id: 'i', day: D21 } })).toEqual({ to: '/trips/$tripId/plan', params: { tripId: 't' }, search: { day: D21 } })
-    expect(reminderTarget({ tripId: 't', ref: { kind: 'booking', id: 'b', day: D21 } })).toEqual({ to: '/trips/$tripId/tickets', params: { tripId: 't' }, search: { booking: 'b' } })
-    expect(reminderTarget({ tripId: 't', ref: { kind: 'day', day: D21 } })).toEqual({ to: '/trips/$tripId', params: { tripId: 't' } })
+    expect(reminderTarget({ tripId: 't', ref: { kind: 'item', id: 'i', day: D21 } })).toEqual({
+      to: '/trips/$tripId/plan',
+      params: { tripId: 't' },
+      search: { day: D21 },
+    })
+    expect(reminderTarget({ tripId: 't', ref: { kind: 'booking', id: 'b', day: D21 } })).toEqual({
+      to: '/trips/$tripId/tickets',
+      params: { tripId: 't' },
+      search: { booking: 'b' },
+    })
+    expect(reminderTarget({ tripId: 't', ref: { kind: 'day', day: D21 } })).toEqual({
+      to: '/trips/$tripId',
+      params: { tripId: 't' },
+    })
   })
 })
 
@@ -240,8 +389,15 @@ describe('the shared time helpers moved from Today (build step 1)', () => {
     expect(nextStartAfter(['b', 'a', 'd'], 'a')).toBe('b')
     expect(nextStartAfter(['a'], 'a')).toBeNull()
     const starts = timedStartsByDay(
-      [{ startDay: D21, startAt: 'x1' }, { startDay: null, startAt: null }, { startDay: D21, startAt: null }],
-      [{ type: 'hotel', startDay: D21, endDay: '2026-12-23', startAt: 'h1', endAt: 'h2' }, { type: 'flight', startDay: D21, endDay: '2026-12-22', startAt: 'f1', endAt: 'f2' }],
+      [
+        { startDay: D21, startAt: 'x1' },
+        { startDay: null, startAt: null },
+        { startDay: D21, startAt: null },
+      ],
+      [
+        { type: 'hotel', startDay: D21, endDay: '2026-12-23', startAt: 'h1', endAt: 'h2' },
+        { type: 'flight', startDay: D21, endDay: '2026-12-22', startAt: 'f1', endAt: 'f2' },
+      ],
     )
     expect(starts.get(D21)).toEqual(['x1', 'h1', 'f1'])
     expect(starts.get('2026-12-23')).toEqual(['h2'])
@@ -264,8 +420,12 @@ describe('AC-10: settings validation', () => {
     expect(reminderSettingsInput.safeParse({ ...ok, leadMinutes: 30.5 }).success).toBe(false)
   })
   it('accepts the edges', () => {
-    expect(reminderSettingsInput.safeParse({ ...ok, leadMinutes: 5, flightLeadMinutes: 1440, morningTime: '11:00' }).success).toBe(true)
-    expect(reminderSettingsInput.safeParse({ ...ok, leadMinutes: 720, flightLeadMinutes: 15, morningTime: '05:00' }).success).toBe(true)
+    expect(
+      reminderSettingsInput.safeParse({ ...ok, leadMinutes: 5, flightLeadMinutes: 1440, morningTime: '11:00' }).success,
+    ).toBe(true)
+    expect(
+      reminderSettingsInput.safeParse({ ...ok, leadMinutes: 720, flightLeadMinutes: 15, morningTime: '05:00' }).success,
+    ).toBe(true)
   })
 })
 
@@ -273,8 +433,12 @@ describe('read requests', () => {
   const key = (t: string) => `${t}:item:x:2026-12-21T04:30:00.000Z`
   it('needs a key that starts with its type, and at most 100 reads', () => {
     const tripId = trip._id
-    expect(markReadInput.safeParse({ tripId, reads: [{ type: 'beforeItem', dedupeKey: key('beforeItem') }] }).success).toBe(true)
-    expect(markReadInput.safeParse({ tripId, reads: [{ type: 'leaveBy', dedupeKey: key('beforeItem') }] }).success).toBe(false)
+    expect(
+      markReadInput.safeParse({ tripId, reads: [{ type: 'beforeItem', dedupeKey: key('beforeItem') }] }).success,
+    ).toBe(true)
+    expect(
+      markReadInput.safeParse({ tripId, reads: [{ type: 'leaveBy', dedupeKey: key('beforeItem') }] }).success,
+    ).toBe(false)
     expect(markReadInput.safeParse({ tripId, reads: [] }).success).toBe(false)
     const many = Array.from({ length: 101 }, (_, i) => ({ type: 'beforeItem', dedupeKey: `${key('beforeItem')}${i}` }))
     expect(markReadInput.safeParse({ tripId, reads: many }).success).toBe(false)
@@ -284,7 +448,13 @@ describe('read requests', () => {
 describe('AC-7: toasts', () => {
   const quiet = { ...defaultReminderSettings(), morningSummary: false }
   const three = [0, 15, 30].map((m) =>
-    asItem(makeItem(trip, { title: `Item ${m}`, startDay: D21, startAt: new Date(Date.parse(at(D21, '10:30')) + m * 60000).toISOString() })),
+    asItem(
+      makeItem(trip, {
+        title: `Item ${m}`,
+        startDay: D21,
+        startAt: new Date(Date.parse(at(D21, '10:30')) + m * 60000).toISOString(),
+      }),
+    ),
   )
   const list = () => deriveReminders(input({ items: three, now: at(D21, '10:30'), settings: quiet }))
 
@@ -300,7 +470,13 @@ describe('AC-7: toasts', () => {
     const all = list()
     const toasted = new Set(all.map((r) => r.key))
     expect(planToasts(all, toasted).plan.kind).toBe('none')
-    const extra = deriveReminders(input({ items: [...three, asItem(makeItem(trip, { startDay: D21, startAt: at(D21, '11:15') }))], now: at(D21, '10:45'), settings: quiet }))
+    const extra = deriveReminders(
+      input({
+        items: [...three, asItem(makeItem(trip, { startDay: D21, startAt: at(D21, '11:15') }))],
+        now: at(D21, '10:45'),
+        settings: quiet,
+      }),
+    )
     const fresh = planToasts(extra, toasted)
     expect(fresh.plan.kind).toBe('one')
   })
@@ -313,7 +489,9 @@ describe('AC-7: toasts', () => {
 
   it('counts replacements of what was already showing as toasted, though they stay unread', () => {
     const before = list()
-    const after = deriveReminders(input({ items: three, now: at(D21, '10:30'), settings: { ...quiet, leadMinutes: 45 } }))
+    const after = deriveReminders(
+      input({ items: three, now: at(D21, '10:30'), settings: { ...quiet, leadMinutes: 45 } }),
+    )
     const suppress = new Set(before.map(reminderIdentity))
     const { plan, toastedNow } = planToasts(after, new Set(), suppress)
     expect(plan.kind).toBe('none')
@@ -335,12 +513,24 @@ describe('AC-8, AC-9: read keys and batches', () => {
   it('sends one request per trip, and at most 100 reads each', () => {
     const t2 = makeTrip()
     const mk = (tripId: string, i: number) => ({
-      key: `beforeItem:item:${i}:${at(D21, '10:00')}`, type: 'beforeItem' as const, tripId, tripName: tripId, ref: { kind: 'item' as const, id: String(i), day: D21 },
-      dueAt: at(D21, '10:00'), expiresAt: at(D21, '12:00'), title: 't', body: 'b', read: false,
+      key: `beforeItem:item:${i}:${at(D21, '10:00')}`,
+      type: 'beforeItem' as const,
+      tripId,
+      tripName: tripId,
+      ref: { kind: 'item' as const, id: String(i), day: D21 },
+      dueAt: at(D21, '10:00'),
+      expiresAt: at(D21, '12:00'),
+      title: 't',
+      body: 'b',
+      read: false,
     })
     const list = [...Array.from({ length: 120 }, (_, i) => mk(trip._id, i)), mk(t2._id, 999)]
     const batches = readBatches(list)
-    expect(batches.map((b) => [b.tripId, b.reads.length])).toEqual([[trip._id, 100], [trip._id, 20], [t2._id, 1]])
+    expect(batches.map((b) => [b.tripId, b.reads.length])).toEqual([
+      [trip._id, 100],
+      [trip._id, 20],
+      [t2._id, 1],
+    ])
     expect(groupByTrip(list).map((g) => g.tripId)).toEqual([trip._id, t2._id])
   })
 })

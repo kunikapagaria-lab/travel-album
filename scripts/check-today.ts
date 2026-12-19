@@ -64,7 +64,13 @@ async function check(name: string, fn: () => Promise<void>) {
 console.log(`Using throwaway database ${db.databaseName}`)
 try {
   await ensureIndexes(db)
-  await users.insertMany([OWNER, EDITOR, STRANGER].map((id) => ({ _id: new ObjectId(id), name: NAMES[id], email: `${NAMES[id]}@example.com` })))
+  await users.insertMany(
+    [OWNER, EDITOR, STRANGER].map((id) => ({
+      _id: new ObjectId(id),
+      name: NAMES[id],
+      email: `${NAMES[id]}@example.com`,
+    })),
+  )
 
   // Far in the future, so the dates alone always say planning.
   const trip = (
@@ -105,7 +111,13 @@ try {
 
   const museumId = uuidv7()
   await check('AC-17 an item saves an end time and shows it back', async () => {
-    const r = await call(OWNER, 'POST', `${base}/items`, { id: museumId, title: 'Museum', startDay: D2, startTime: '10:00', endTime: '12:30' })
+    const r = await call(OWNER, 'POST', `${base}/items`, {
+      id: museumId,
+      title: 'Museum',
+      startDay: D2,
+      startTime: '10:00',
+      endTime: '12:30',
+    })
     assert.equal(r.status, 201)
     const item = r.body as ItemView
     assert.equal(item.endAt, istMoment(D2, '12:30'))
@@ -113,10 +125,21 @@ try {
   })
 
   await check('AC-17 an end before the start, or without a start, is refused on the endTime field', async () => {
-    const early = await call(OWNER, 'POST', `${base}/items`, { id: uuidv7(), title: 'Lunch', startDay: D2, startTime: '13:00', endTime: '12:00' })
+    const early = await call(OWNER, 'POST', `${base}/items`, {
+      id: uuidv7(),
+      title: 'Lunch',
+      startDay: D2,
+      startTime: '13:00',
+      endTime: '12:00',
+    })
     assert.equal(early.status, 400)
     assert.equal(early.body.error.fields.endTime, 'End time must not be before the start time')
-    const noStart = await call(OWNER, 'POST', `${base}/items`, { id: uuidv7(), title: 'Walk', startDay: D2, endTime: '12:00' })
+    const noStart = await call(OWNER, 'POST', `${base}/items`, {
+      id: uuidv7(),
+      title: 'Walk',
+      startDay: D2,
+      endTime: '12:00',
+    })
     assert.equal(noStart.status, 400)
     assert.ok(noStart.body.error.fields.endTime)
   })
@@ -146,13 +169,25 @@ try {
     assert.equal(bad.status, 400)
   })
 
-  await check('AC-19 strangers get 403, a gone item or another trip\'s item is 404', async () => {
+  await check("AC-19 strangers get 403, a gone item or another trip's item is 404", async () => {
     assert.equal((await call(STRANGER, 'PUT', `${base}/stage`, { stageOverride: 'live' })).status, 403)
     assert.equal((await call(STRANGER, 'PUT', `${base}/items/${museumId}/done`, { doneOverride: 'done' })).status, 403)
     assert.equal((await call(OWNER, 'PUT', `/trips/${uuidv7()}/stage`, { stageOverride: 'live' })).status, 404)
 
-    const other = (await call(OWNER, 'POST', '/trips', { id: uuidv7(), name: 'Other', destinations: ['Goa'], startDay: '2030-11-01', endDay: '2030-11-02', cover: 'ocean' })).body as TripView
-    assert.equal((await call(OWNER, 'PUT', `/trips/${other.id}/items/${museumId}/done`, { doneOverride: 'done' })).status, 404)
+    const other = (
+      await call(OWNER, 'POST', '/trips', {
+        id: uuidv7(),
+        name: 'Other',
+        destinations: ['Goa'],
+        startDay: '2030-11-01',
+        endDay: '2030-11-02',
+        cover: 'ocean',
+      })
+    ).body as TripView
+    assert.equal(
+      (await call(OWNER, 'PUT', `/trips/${other.id}/items/${museumId}/done`, { doneOverride: 'done' })).status,
+      404,
+    )
 
     await call(OWNER, 'DELETE', `${base}/items/${museumId}`)
     assert.equal((await call(EDITOR, 'PUT', `${base}/items/${museumId}/done`, { doneOverride: 'done' })).status, 404)

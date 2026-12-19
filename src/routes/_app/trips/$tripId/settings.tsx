@@ -1,6 +1,20 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, ChevronRight, Crown, Ellipsis, Flag, ImageIcon, LogOut, Pencil, Play, Trash2, Undo2, UserMinus, UserPlus } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronRight,
+  Crown,
+  Ellipsis,
+  Flag,
+  ImageIcon,
+  LogOut,
+  Pencil,
+  Play,
+  Trash2,
+  Undo2,
+  UserMinus,
+  UserPlus,
+} from 'lucide-react'
 import * as React from 'react'
 import { FormMessage } from '@/components/auth-layout'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -11,12 +25,7 @@ import { SectionHeader } from '@/components/section-header'
 import { TripFormSheet } from '@/components/trip-form-sheet'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { toast } from '@/components/ui/sonner'
 import { useOnline } from '@/lib/hooks'
 import {
@@ -138,11 +147,18 @@ function SettingsPage() {
             </ListRow>
           )}
           {trip.stageOverride && trip.stageOverride !== 'planning' && (
-            <ListRow asChild icon={Undo2} title="Follow the trip dates again" meta="Undo starting or ending the trip by hand">
+            <ListRow
+              asChild
+              icon={Undo2}
+              title="Follow the trip dates again"
+              meta="Undo starting or ending the trip by hand"
+            >
               <button
                 type="button"
                 disabled={setStage.isPending}
-                onClick={() => void run(() => setStage.mutateAsync({ stageOverride: null }), 'Following the trip dates')}
+                onClick={() =>
+                  void run(() => setStage.mutateAsync({ stageOverride: null }), 'Following the trip dates')
+                }
                 className="disabled:opacity-50"
               />
             </ListRow>
@@ -160,7 +176,11 @@ function SettingsPage() {
             asChild
             icon={ImageIcon}
             title="Cover"
-            meta={trip.coverPhoto ? `Photo of ${trip.coverPhoto.place} by ${trip.coverPhoto.credit.name}` : 'Colour cover, no photo yet'}
+            meta={
+              trip.coverPhoto
+                ? `Photo of ${trip.coverPhoto.place} by ${trip.coverPhoto.credit.name}`
+                : 'Colour cover, no photo yet'
+            }
             trailing={<ChevronRight className="size-5" aria-hidden />}
           >
             <button type="button" onClick={() => setCoverOpen(true)} />
@@ -203,7 +223,10 @@ function SettingsPage() {
                             <Crown aria-hidden />
                             Make owner
                           </DropdownMenuItem>
-                          <DropdownMenuItem variant="destructive" onSelect={() => setPending({ kind: 'remove', member: m })}>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onSelect={() => setPending({ kind: 'remove', member: m })}
+                          >
                             <UserMinus aria-hidden />
                             Remove from trip
                           </DropdownMenuItem>
@@ -223,7 +246,12 @@ function SettingsPage() {
         <ListGroup>
           {!isOwner && (
             <ListRow asChild icon={LogOut} title="Leave trip" meta="You can join again with the current invite link">
-              <button type="button" disabled={!online} onClick={() => setPending({ kind: 'leave' })} className="disabled:opacity-50" />
+              <button
+                type="button"
+                disabled={!online}
+                onClick={() => setPending({ kind: 'leave' })}
+                className="disabled:opacity-50"
+              />
             </ListRow>
           )}
           {isOwner && !alone && (
@@ -240,7 +268,12 @@ function SettingsPage() {
               title={<span className="text-destructive">Delete trip</span>}
               meta="Removes the trip and everything in it, for everyone"
             >
-              <button type="button" disabled={!online} onClick={() => setPending({ kind: 'delete' })} className="disabled:opacity-50" />
+              <button
+                type="button"
+                disabled={!online}
+                onClick={() => setPending({ kind: 'delete' })}
+                className="disabled:opacity-50"
+              />
             </ListRow>
           )}
         </ListGroup>
@@ -252,7 +285,13 @@ function SettingsPage() {
         mode="edit"
         open={editing}
         onOpenChange={setEditing}
-        trip={{ name: trip.name, destinations: trip.destinations, startDay: trip.startDay, endDay: trip.endDay, cover: trip.cover }}
+        trip={{
+          name: trip.name,
+          destinations: trip.destinations,
+          startDay: trip.startDay,
+          endDay: trip.endDay,
+          cover: trip.cover,
+        }}
         currency={trip.currency as Currency}
         onUpdate={async (patch) => {
           await update.mutateAsync(patch)
@@ -293,7 +332,12 @@ function SettingsPage() {
         confirmLabel="Leave trip"
         onConfirm={() => void leaveTrip()}
       />
-      <DeleteTripDialog open={pending?.kind === 'delete'} onOpenChange={close} tripName={trip.name} onDelete={deleteTrip} />
+      <DeleteTripDialog
+        open={pending?.kind === 'delete'}
+        onOpenChange={close}
+        tripName={trip.name}
+        onDelete={deleteTrip}
+      />
     </>
   )
 }

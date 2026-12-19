@@ -25,17 +25,28 @@ afterEach(() => {
 
 const ASHA = { id: '665f1c2a9b3e4d5f6a7b8c01', name: 'Asha Rao', email: 'asha@example.com', image: null }
 const respond = (status: number, body?: unknown) => async () =>
-  new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+  new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  })
 
 describe('safeRedirect (AC-7)', () => {
   it('keeps paths on this site', () => {
     expect(safeRedirect('/')).toBe('/')
     expect(safeRedirect('/trips/abc?tab=bookings')).toBe('/trips/abc?tab=bookings')
   })
-  it.each([undefined, 42, '', 'trips', '//evil.com', 'https://evil.com', '/\\evil.com', '/api', '/api/auth/sign-out', '/api?x=1'])(
-    'falls back to / for %s',
-    (value) => expect(safeRedirect(value)).toBe('/'),
-  )
+  it.each([
+    undefined,
+    42,
+    '',
+    'trips',
+    '//evil.com',
+    'https://evil.com',
+    '/\\evil.com',
+    '/api',
+    '/api/auth/sign-out',
+    '/api?x=1',
+  ])('falls back to / for %s', (value) => expect(safeRedirect(value)).toBe('/'))
   it('supports a custom fallback such as /trips', () => {
     expect(safeRedirect(undefined, '/trips')).toBe('/trips')
     expect(safeRedirect('//evil.com', '/trips')).toBe('/trips')

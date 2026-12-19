@@ -85,8 +85,7 @@ function OpeningFrame({
 }
 
 const PILL = 'text-label tracking-[0.06em]'
-const TOP_LINK =
-  'press -mr-1.5 inline-flex min-h-11 items-center rounded-sm px-1.5 text-label text-on-cover'
+const TOP_LINK = 'press -mr-1.5 inline-flex min-h-11 items-center rounded-sm px-1.5 text-label text-on-cover'
 
 function SignedOutOpening({ search }: { search: AuthSearch }) {
   const [authMode, setAuthMode] = React.useState<AuthMode | null>(null)
@@ -148,7 +147,13 @@ function SignedInOpening() {
         image={image}
         topBar={<AccountMenu glass />}
         headline={loaded ? openingHeadline(cards) : <span className="opacity-0">Loading</span>}
-        line={next ? <NextLine card={next} /> : loaded && cards.length === 0 ? 'Pick a place to start your first trip' : undefined}
+        line={
+          next ? (
+            <NextLine card={next} />
+          ) : loaded && cards.length === 0 ? (
+            'Pick a place to start your first trip'
+          ) : undefined
+        }
         action={
           loaded && cards.length === 0 ? (
             <Button variant="cream" className={PILL} onClick={startNewTrip}>
@@ -184,6 +189,10 @@ function usePruneDeviceCovers(cards: TripCard[] | undefined) {
   const { data } = useQuery(sessionQuery)
   const userId = data?.user?.id
   React.useEffect(() => {
-    if (userId && cards) void pruneDeviceCovers(userId, cards.map((c) => c.id))
+    if (userId && cards)
+      void pruneDeviceCovers(
+        userId,
+        cards.map((c) => c.id),
+      )
   }, [userId, cards])
 }

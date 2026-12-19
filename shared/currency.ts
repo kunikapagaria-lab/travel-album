@@ -6,8 +6,24 @@ import { z } from 'zod'
  * for the deferred multiple currencies feature.
  */
 export const CURRENCIES = [
-  'INR', 'USD', 'EUR', 'GBP', 'AED', 'SAR', 'QAR', 'SGD', 'THB', 'MYR',
-  'HKD', 'AUD', 'NZD', 'CAD', 'CHF', 'LKR', 'NPR', 'MVR',
+  'INR',
+  'USD',
+  'EUR',
+  'GBP',
+  'AED',
+  'SAR',
+  'QAR',
+  'SGD',
+  'THB',
+  'MYR',
+  'HKD',
+  'AUD',
+  'NZD',
+  'CAD',
+  'CHF',
+  'LKR',
+  'NPR',
+  'MVR',
 ] as const
 
 export const DEFAULT_CURRENCY = 'INR'

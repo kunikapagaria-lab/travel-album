@@ -3,7 +3,13 @@
  * requireTripMember gates every trip, tripScope adds the trip (and, for
  * personal collections, the owner rule) to every read and write.
  */
-import { type ClientSession, type Document, type Filter, type OptionalUnlessRequiredId, type UpdateFilter } from 'mongodb'
+import {
+  type ClientSession,
+  type Document,
+  type Filter,
+  type OptionalUnlessRequiredId,
+  type UpdateFilter,
+} from 'mongodb'
 import { LIMITS } from '../shared/limits.js'
 import type { InvitePreview, MemberRole, TripDoc, TripScopedName } from '../shared/schema/index.js'
 import { collection, trips, tripScopedCollections, userIdFilter, users, type DocsByCollection } from './collections.js'
@@ -67,14 +73,26 @@ export function tripScope(userId: string, trip: Pick<TripDoc, '_id'>) {
       if (isPersonal(name)) assertOwnerAllowed((doc as Document).ownerId, userId)
       return collection(name).insertOne(doc as OptionalUnlessRequiredId<DocsByCollection[N]>)
     },
-    async updateOne<N extends TripScopedName>(name: N, filter: Filter<DocsByCollection[N]>, update: UpdateFilter<DocsByCollection[N]>) {
+    async updateOne<N extends TripScopedName>(
+      name: N,
+      filter: Filter<DocsByCollection[N]>,
+      update: UpdateFilter<DocsByCollection[N]>,
+    ) {
       checkUpdate(name, update)
       return collection(name).updateOne(scoped(name, filter), update)
     },
-    deleteOne<N extends TripScopedName>(name: N, filter: Filter<DocsByCollection[N]>, options?: { session?: ClientSession }) {
+    deleteOne<N extends TripScopedName>(
+      name: N,
+      filter: Filter<DocsByCollection[N]>,
+      options?: { session?: ClientSession },
+    ) {
       return collection(name).deleteOne(scoped(name, filter), options)
     },
-    deleteMany<N extends TripScopedName>(name: N, filter: Filter<DocsByCollection[N]>, options?: { session?: ClientSession }) {
+    deleteMany<N extends TripScopedName>(
+      name: N,
+      filter: Filter<DocsByCollection[N]>,
+      options?: { session?: ClientSession },
+    ) {
       return collection(name).deleteMany(scoped(name, filter), options)
     },
   }
@@ -96,10 +114,22 @@ export async function memberProfiles(trip: TripDoc): Promise<MemberProfile[]> {
 
   const current: MemberProfile[] = trip.members.map((m) => {
     const u = byId.get(m.userId)
-    return { userId: m.userId, name: u?.name ?? 'Unknown member', image: u?.image ?? null, email: u?.email ?? null, role: m.role, former: false }
+    return {
+      userId: m.userId,
+      name: u?.name ?? 'Unknown member',
+      image: u?.image ?? null,
+      email: u?.email ?? null,
+      role: m.role,
+      former: false,
+    }
   })
   const former: MemberProfile[] = trip.formerMembers.map((f) => ({
-    userId: f.userId, name: f.name, image: null, email: null, role: null, former: true,
+    userId: f.userId,
+    name: f.name,
+    image: null,
+    email: null,
+    role: null,
+    former: true,
   }))
   return [...current, ...former]
 }

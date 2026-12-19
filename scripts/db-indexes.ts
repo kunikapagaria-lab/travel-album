@@ -19,9 +19,7 @@ const { ensureIndexes, INDEXES } = await import('../server/indexes.js')
 async function confirm(): Promise<boolean> {
   if (process.argv.includes('--yes')) return true
   const rl = createInterface({ input: process.stdin, output: process.stdout })
-  const answer = await rl.question(
-    `Create indexes in database "${db.databaseName}" (shared by dev and prod)? [y/N] `,
-  )
+  const answer = await rl.question(`Create indexes in database "${db.databaseName}" (shared by dev and prod)? [y/N] `)
   rl.close()
   return answer.trim().toLowerCase() === 'y'
 }

@@ -119,40 +119,61 @@ export function TripDeck({ cards, initialIndex, trailing, label }: TripDeckProps
     <div className="deck mx-page-bleed">
       <Backdrop cards={cards} active={Math.min(active, cards.length - 1)} />
       <div className="flex flex-1 flex-col" style={awaitingReturn && !open ? { opacity: 0 } : undefined}>
-      <Heading card={cards[active]} calmEntry={returningIndex >= 0} />
-      <div className="deck-stage">
-      <ul ref={trackRef} className="deck-track" aria-label={label} onKeyDown={onKeyDown}>
-        {cards.map((card, i) => {
-          const s = clamp(i - (returningIndex >= 0 ? returningIndex : initialIndex), -1, 1)
-          return (
-            <li
-              key={card.id}
-              className="deck-slide"
-              data-active={i === active || undefined}
-              style={{ '--s': s, '--d': Math.abs(s), zIndex: s === 0 ? 2 : 1, ...(returningIndex >= 0 ? { animation: 'none' } : undefined) } as React.CSSProperties}
-            >
-              <DeckCard
-                card={card}
-                hidden={open?.card.id === card.id}
-                onPress={(element) => (i === active ? setOpen({ card, element }) : go(i))}
-                onFlickUp={(element) => setOpen({ card, element })}
-              />
-            </li>
-          )
-        })}
-        {trailing && (
-          <li className="deck-slide" data-active={active === cards.length || undefined}>
-            {trailing}
-          </li>
-        )}
-      </ul>
-      <button type="button" className="deck-arrow" style={{ left: '1rem' }} aria-label="Previous trip" disabled={active <= 0} onClick={() => go(active - 1)}>
-        <ChevronLeft aria-hidden />
-      </button>
-      <button type="button" className="deck-arrow" style={{ right: '1rem' }} aria-label="Next trip" disabled={active >= count - 1} onClick={() => go(active + 1)}>
-        <ChevronRight aria-hidden />
-      </button>
-      </div>
+        <Heading card={cards[active]} calmEntry={returningIndex >= 0} />
+        <div className="deck-stage">
+          <ul ref={trackRef} className="deck-track" aria-label={label} onKeyDown={onKeyDown}>
+            {cards.map((card, i) => {
+              const s = clamp(i - (returningIndex >= 0 ? returningIndex : initialIndex), -1, 1)
+              return (
+                <li
+                  key={card.id}
+                  className="deck-slide"
+                  data-active={i === active || undefined}
+                  style={
+                    {
+                      '--s': s,
+                      '--d': Math.abs(s),
+                      zIndex: s === 0 ? 2 : 1,
+                      ...(returningIndex >= 0 ? { animation: 'none' } : undefined),
+                    } as React.CSSProperties
+                  }
+                >
+                  <DeckCard
+                    card={card}
+                    hidden={open?.card.id === card.id}
+                    onPress={(element) => (i === active ? setOpen({ card, element }) : go(i))}
+                    onFlickUp={(element) => setOpen({ card, element })}
+                  />
+                </li>
+              )
+            })}
+            {trailing && (
+              <li className="deck-slide" data-active={active === cards.length || undefined}>
+                {trailing}
+              </li>
+            )}
+          </ul>
+          <button
+            type="button"
+            className="deck-arrow"
+            style={{ left: '1rem' }}
+            aria-label="Previous trip"
+            disabled={active <= 0}
+            onClick={() => go(active - 1)}
+          >
+            <ChevronLeft aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="deck-arrow"
+            style={{ right: '1rem' }}
+            aria-label="Next trip"
+            disabled={active >= count - 1}
+            onClick={() => go(active + 1)}
+          >
+            <ChevronRight aria-hidden />
+          </button>
+        </div>
       </div>
       {open && (
         <TripImmersive
@@ -213,7 +234,14 @@ function DeckCard({
       }}
     >
       {art.src ? (
-        <img className="deck-image" src={art.src} srcSet={art.srcSet} sizes="(min-width: 480px) 20rem, 72vw" alt="" draggable={false} />
+        <img
+          className="deck-image"
+          src={art.src}
+          srcSet={art.srcSet}
+          sizes="(min-width: 480px) 20rem, 72vw"
+          alt=""
+          draggable={false}
+        />
       ) : (
         <span className="deck-image" style={art.gradient} />
       )}
@@ -238,12 +266,16 @@ function Heading({ card, calmEntry }: { card: TripCard | undefined; calmEntry?: 
 function Backdrop({ cards, active }: { cards: readonly TripCard[]; active: number }) {
   return (
     <div className="deck-backdrop" aria-hidden>
-      {cards.map((card, i) => (Math.abs(i - active) <= 1 ? <BackdropLayer key={card.id} card={card} active={i === active} /> : null))}
+      {cards.map((card, i) =>
+        Math.abs(i - active) <= 1 ? <BackdropLayer key={card.id} card={card} active={i === active} /> : null,
+      )}
     </div>
   )
 }
 
 function BackdropLayer({ card, active }: { card: TripCard; active: boolean }) {
   const art = useDeckArt(card)
-  return <span data-active={active || undefined} style={art.src ? { backgroundImage: `url("${art.src}")` } : art.gradient} />
+  return (
+    <span data-active={active || undefined} style={art.src ? { backgroundImage: `url("${art.src}")` } : art.gradient} />
+  )
 }

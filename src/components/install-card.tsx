@@ -62,8 +62,8 @@ function InstallGuide({
         ) : (
           <>
             <GuideStep n={1} icon={EllipsisVertical}>
-              Open your browser&rsquo;s <strong className="font-semibold">menu</strong> (⋮ or ⋯), or look for an
-              install icon at the end of the address bar.
+              Open your browser&rsquo;s <strong className="font-semibold">menu</strong> (⋮ or ⋯), or look for an install
+              icon at the end of the address bar.
             </GuideStep>
             <GuideStep n={2} icon={SquarePlus}>
               Choose <strong className="font-semibold">Install app</strong> or{' '}

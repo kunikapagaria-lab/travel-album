@@ -16,7 +16,8 @@ export const NO_ASSIGNEE_ON_MINE = 'Only the shared list can give a task to some
 export function checkAssignee(list: TodoList, assigneeId: string | null, memberIds: readonly string[]): void {
   if (assigneeId === null) return
   if (list === 'mine') throw new ApiError('validation_error', NO_ASSIGNEE_ON_MINE, { assigneeId: NO_ASSIGNEE_ON_MINE })
-  if (!memberIds.includes(assigneeId)) throw new ApiError('validation_error', NOT_A_MEMBER, { assigneeId: NOT_A_MEMBER })
+  if (!memberIds.includes(assigneeId))
+    throw new ApiError('validation_error', NOT_A_MEMBER, { assigneeId: NOT_A_MEMBER })
 }
 
 /** A new task. */
@@ -46,7 +47,13 @@ export function newTodoDoc(
 }
 
 /** The task after a change. Ticking sets `doneBy` to the person who ticked; unticking clears it (AC-3). */
-export function applyTodoPatch(old: TodoDoc, patch: Patch, userId: string, memberIds: readonly string[], now: string): TodoDoc {
+export function applyTodoPatch(
+  old: TodoDoc,
+  patch: Patch,
+  userId: string,
+  memberIds: readonly string[],
+  now: string,
+): TodoDoc {
   const list: TodoList = old.ownerId === null ? 'shared' : 'mine'
   if (patch.assigneeId !== undefined) checkAssignee(list, patch.assigneeId, memberIds)
   const next: TodoDoc = { ...old, updatedAt: now, updatedBy: userId }

@@ -26,13 +26,27 @@ export function DateRangeCalendar({ value, onChange }: { value: DayRange; onChan
   return (
     <div className="flex flex-col gap-2 overflow-x-clip">
       <div className="flex items-center justify-between">
-        <Button type="button" size="icon" variant="ghost" className="size-9 text-on-cover" aria-label="Previous month" onClick={() => turn(-1)}>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="size-9 text-on-cover"
+          aria-label="Previous month"
+          onClick={() => turn(-1)}
+        >
           <ChevronLeft aria-hidden />
         </Button>
         <p className="text-sm font-medium" aria-live="polite">
           {monthTitle(month)}
         </p>
-        <Button type="button" size="icon" variant="ghost" className="size-9 text-on-cover" aria-label="Next month" onClick={() => turn(1)}>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="size-9 text-on-cover"
+          aria-label="Next month"
+          onClick={() => turn(1)}
+        >
           <ChevronRight aria-hidden />
         </Button>
       </div>

@@ -66,7 +66,13 @@ export function CheckList({
         <h2 id={id} className="scroll-mt-6 text-heading">
           {title}
         </h2>
-        <Button size="icon" variant="ghost" aria-label={addLabel} aria-expanded={adding} onClick={() => setAdding((a) => !a)}>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={addLabel}
+          aria-expanded={adding}
+          onClick={() => setAdding((a) => !a)}
+        >
           <Plus aria-hidden />
         </Button>
       </div>

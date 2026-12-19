@@ -43,14 +43,24 @@ export function ContactsSection({
   let body: React.ReactNode
   if (contacts.isPending) {
     body = (
-      <div role="status" aria-label="Loading contacts" className="flex flex-col gap-2 rounded-xl bg-card p-2 shadow-card">
+      <div
+        role="status"
+        aria-label="Loading contacts"
+        className="flex flex-col gap-2 rounded-xl bg-card p-2 shadow-card"
+      >
         {[0, 1].map((i) => (
           <Skeleton key={i} className="h-14 rounded-lg" />
         ))}
       </div>
     )
   } else if (!contacts.data) {
-    body = <ErrorState message={errorText(contacts.error)} onRetry={() => void contacts.refetch()} retrying={contacts.isFetching} />
+    body = (
+      <ErrorState
+        message={errorText(contacts.error)}
+        onRetry={() => void contacts.refetch()}
+        retrying={contacts.isFetching}
+      />
+    )
   } else if (contacts.data.length === 0) {
     // Nothing yet: the section header's "Add contact" button is all it takes.
     body = null
@@ -62,7 +72,12 @@ export function ContactsSection({
         </h3>
         <ListGroup>
           {g.contacts.map((c) => (
-            <ContactRow key={c.id} contact={c} linkText={contactLinkText(c.link, tripStartDay, bookingTitle)} onOpen={() => onOpen(c)} />
+            <ContactRow
+              key={c.id}
+              contact={c}
+              linkText={contactLinkText(c.link, tripStartDay, bookingTitle)}
+              onOpen={() => onOpen(c)}
+            />
           ))}
         </ListGroup>
       </div>

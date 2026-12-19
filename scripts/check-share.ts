@@ -69,12 +69,21 @@ async function check(name: string, fn: () => Promise<void>) {
 console.log(`Using throwaway database ${db.databaseName}`)
 try {
   await ensureIndexes(db)
-  await users.insertMany([OWNER, EDITOR, STRANGER].map((id) => ({ _id: new ObjectId(id), name: NAMES[id], email: `${NAMES[id]}@example.com` })))
+  await users.insertMany(
+    [OWNER, EDITOR, STRANGER].map((id) => ({
+      _id: new ObjectId(id),
+      name: NAMES[id],
+      email: `${NAMES[id]}@example.com`,
+    })),
+  )
   const trip = makeTrip()
   const empty = makeTrip({ inviteToken: 'c'.repeat(43) })
   await trips.insertMany([trip, empty])
   const walk = makeItem(trip, { title: 'Tea garden walk' })
-  const secret = makeItem(trip, { title: 'Surprise dinner', place: { name: 'Hidden Villa', address: '12 Private Road' } })
+  const secret = makeItem(trip, {
+    title: 'Surprise dinner',
+    place: { name: 'Hidden Villa', address: '12 Private Road' },
+  })
   const flight = makeBooking(trip)
   await items.insertMany([walk, secret])
   await bookings.insertOne(flight)
@@ -83,44 +92,70 @@ try {
   await check('AC-7 only the owner: an editor and a stranger get 403 on all four routes', async () => {
     for (const user of [EDITOR, STRANGER]) {
       assert.equal((await call(user, 'GET', share)).status, 403)
-      assert.equal((await call(user, 'PUT', share, { hiddenItemIds: [], hiddenBookingIds: [], showCosts: false })).status, 403)
+      assert.equal(
+        (await call(user, 'PUT', share, { hiddenItemIds: [], hiddenBookingIds: [], showCosts: false })).status,
+        403,
+      )
       assert.equal((await call(user, 'POST', `${share}/publish`)).status, 403)
       assert.equal((await call(user, 'DELETE', `${share}/publish`)).status, 403)
     }
     assert.equal((await call(OWNER, 'GET', `/trips/${crypto.randomUUID()}/share`)).status, 404)
   })
 
-  await check('AC-1, AC-2 a new trip is a draft with a preview; choices are saved and unknown ids dropped', async () => {
-    const r = await call(OWNER, 'GET', share)
-    assert.equal(r.status, 200)
-    assert.equal(r.body.state, 'draft')
-    assert.equal(r.body.slug, null)
-    assert.equal(r.body.showCosts, false)
-    assert.ok(r.body.entryCount >= 3)
-    const saved = await call(OWNER, 'PUT', share, { hiddenItemIds: [secret._id, crypto.randomUUID()], hiddenBookingIds: [], showCosts: false })
-    assert.equal(saved.status, 200)
-    assert.deepEqual(saved.body.hiddenItemIds, [secret._id])
-    assert.ok(!JSON.stringify(saved.body.preview).includes('Surprise dinner'))
-  })
+  await check(
+    'AC-1, AC-2 a new trip is a draft with a preview; choices are saved and unknown ids dropped',
+    async () => {
+      const r = await call(OWNER, 'GET', share)
+      assert.equal(r.status, 200)
+      assert.equal(r.body.state, 'draft')
+      assert.equal(r.body.slug, null)
+      assert.equal(r.body.showCosts, false)
+      assert.ok(r.body.entryCount >= 3)
+      const saved = await call(OWNER, 'PUT', share, {
+        hiddenItemIds: [secret._id, crypto.randomUUID()],
+        hiddenBookingIds: [],
+        showCosts: false,
+      })
+      assert.equal(saved.status, 200)
+      assert.deepEqual(saved.body.hiddenItemIds, [secret._id])
+      assert.ok(!JSON.stringify(saved.body.preview).includes('Surprise dinner'))
+    },
+  )
 
   let slug = ''
-  await check('AC-3, AC-9 to AC-12, AC-15, AC-16 publish gives an address; visitors see only public fields', async () => {
-    const r = await call(OWNER, 'POST', `${share}/publish`)
-    assert.equal(r.status, 200)
-    assert.equal(r.body.state, 'published')
-    assert.match(r.body.slug, /^[A-Za-z0-9_-]{22}$/)
-    assert.equal(r.body.changedSincePublish, false)
-    slug = r.body.slug
-    assert.equal(isPublicPath(`/api/public/itinerary/${slug}`), true)
-    const pub = await call(null, 'GET', `/public/itinerary/${slug}`)
-    assert.equal(pub.status, 200)
-    assert.equal(pub.headers.get('cache-control'), 'public, max-age=60')
-    assert.match(pub.headers.get('x-robots-tag') ?? '', /noindex/)
-    assert.deepEqual(Object.keys(pub.body).sort(), ['publishedAt', 'snapshot'])
-    for (const leak of [flight.reference, flight.seat, flight.price, flight.provider, '12 Private Villa Road', 'Hidden Villa', 'Surprise dinner', 'Door code 4455', trip.inviteToken, OWNER, EDITOR, '1500.00']) {
-      assert.ok(!pub.text.includes(String(leak)), `public page leaks ${leak}`)
-    }
-  })
+  await check(
+    'AC-3, AC-9 to AC-12, AC-15, AC-16 publish gives an address; visitors see only public fields',
+    async () => {
+      const r = await call(OWNER, 'POST', `${share}/publish`)
+      assert.equal(r.status, 200)
+      assert.equal(r.body.state, 'published')
+      assert.match(r.body.slug, /^[A-Za-z0-9_-]{22}$/)
+      assert.equal(r.body.changedSincePublish, false)
+      slug = r.body.slug
+      assert.equal(isPublicPath(`/api/public/itinerary/${slug}`), true)
+      const pub = await call(null, 'GET', `/public/itinerary/${slug}`)
+      assert.equal(pub.status, 200)
+      assert.equal(pub.headers.get('cache-control'), 'public, max-age=60')
+      assert.match(pub.headers.get('x-robots-tag') ?? '', /noindex/)
+      assert.deepEqual(Object.keys(pub.body).sort(), ['publishedAt', 'snapshot'])
+      for (const leak of [
+        flight.reference,
+        flight.seat,
+        flight.price,
+        flight.provider,
+        '12 Private Villa Road',
+        'Hidden Villa',
+        'Surprise dinner',
+        'Door code 4455',
+        trip.inviteToken,
+        OWNER,
+        EDITOR,
+        '1500.00',
+      ]) {
+        assert.ok(!pub.text.includes(String(leak)), `public page leaks ${leak}`)
+      }
+    },
+  )
 
   await check('AC-4 a changed plan or changed choice shows as changed; Update keeps the address', async () => {
     await items.insertOne(makeItem(trip, { title: 'Spice market' }))
@@ -130,7 +165,11 @@ try {
     assert.equal(updated.body.slug, slug)
     assert.equal(updated.body.changedSincePublish, false)
     assert.ok((await call(null, 'GET', `/public/itinerary/${slug}`)).text.includes('Spice market'))
-    const costs = await call(OWNER, 'PUT', share, { hiddenItemIds: [secret._id], hiddenBookingIds: [], showCosts: true })
+    const costs = await call(OWNER, 'PUT', share, {
+      hiddenItemIds: [secret._id],
+      hiddenBookingIds: [],
+      showCosts: true,
+    })
     assert.equal(costs.body.changedSincePublish, true)
     await call(OWNER, 'PUT', share, { hiddenItemIds: [secret._id], hiddenBookingIds: [], showCosts: false })
   })
@@ -162,21 +201,24 @@ try {
     slug = again.body.slug
   })
 
-  await check('AC-14, AC-15 the page route puts the trip in the head; an unknown address gets neutral tags and 404', async () => {
-    const live = await page.request(`https://travel-album.test/s/${slug}`)
-    assert.equal(live.status, 200)
-    const html = await live.text()
-    assert.ok(html.includes(`<title>${trip.name}</title>`))
-    assert.ok(html.includes('property="og:title"'))
-    assert.ok(html.includes('name="robots" content="noindex, nofollow"'))
-    assert.match(live.headers.get('x-robots-tag') ?? '', /noindex/)
-    assert.ok(!html.includes(OWNER))
-    const gone = await page.request(`https://travel-album.test/s/${'z'.repeat(22)}`)
-    assert.equal(gone.status, 404)
-    const neutral = await gone.text()
-    assert.ok(neutral.includes('<title>Trip Album</title>'))
-    assert.ok(!neutral.includes(trip.name))
-  })
+  await check(
+    'AC-14, AC-15 the page route puts the trip in the head; an unknown address gets neutral tags and 404',
+    async () => {
+      const live = await page.request(`https://travel-album.test/s/${slug}`)
+      assert.equal(live.status, 200)
+      const html = await live.text()
+      assert.ok(html.includes(`<title>${trip.name}</title>`))
+      assert.ok(html.includes('property="og:title"'))
+      assert.ok(html.includes('name="robots" content="noindex, nofollow"'))
+      assert.match(live.headers.get('x-robots-tag') ?? '', /noindex/)
+      assert.ok(!html.includes(OWNER))
+      const gone = await page.request(`https://travel-album.test/s/${'z'.repeat(22)}`)
+      assert.equal(gone.status, 404)
+      const neutral = await gone.text()
+      assert.ok(neutral.includes('<title>Trip Album</title>'))
+      assert.ok(!neutral.includes(trip.name))
+    },
+  )
 
   await check('AC-6 nothing to share is 409', async () => {
     const r = await call(OWNER, 'POST', `/trips/${empty._id}/share/publish`)

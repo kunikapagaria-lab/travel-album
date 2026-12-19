@@ -34,7 +34,21 @@ type TimelineRowProps = {
 }
 
 /** One entry in a day: time, category icon, title, place. Rows inside a Timeline are joined by a line. */
-export function TimelineRow({ startAt, endAt, timeLabel, icon, iconComponent, title, place, meta, publicLevel, done, now, trailing, className }: TimelineRowProps) {
+export function TimelineRow({
+  startAt,
+  endAt,
+  timeLabel,
+  icon,
+  iconComponent,
+  title,
+  place,
+  meta,
+  publicLevel,
+  done,
+  now,
+  trailing,
+  className,
+}: TimelineRowProps) {
   const Icon = iconComponent ?? categoryIcon(icon)
   return (
     <div className={cn('flex min-h-12 items-center gap-3 py-2', now && '-mx-2 rounded-md bg-muted px-2', className)}>
@@ -56,7 +70,11 @@ export function TimelineRow({ startAt, endAt, timeLabel, icon, iconComponent, ti
       </div>
       {/* A thin rule in place of the old round icon: the icon sits plainly beside the title. */}
       <span aria-hidden className={cn('w-px self-stretch', done ? 'bg-primary' : 'bg-border')} />
-      <Icon aria-hidden strokeWidth={1.5} className={cn('size-4 shrink-0', done ? 'text-primary' : 'text-muted-foreground')} />
+      <Icon
+        aria-hidden
+        strokeWidth={1.5}
+        className={cn('size-4 shrink-0', done ? 'text-primary' : 'text-muted-foreground')}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-2">
           <span
@@ -72,7 +90,9 @@ export function TimelineRow({ startAt, endAt, timeLabel, icon, iconComponent, ti
           <PublicMark level={publicLevel} />
           {now && <span className="text-label text-primary">Now</span>}
         </div>
-        {place && <span className="flex min-w-0 text-[0.75rem] leading-4 text-muted-foreground [&_svg]:size-3">{place}</span>}
+        {place && (
+          <span className="flex min-w-0 text-[0.75rem] leading-4 text-muted-foreground [&_svg]:size-3">{place}</span>
+        )}
         {meta && <span className="truncate text-[0.75rem] leading-4 text-muted-foreground">{meta}</span>}
       </div>
       {trailing}

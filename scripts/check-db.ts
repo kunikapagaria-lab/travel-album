@@ -71,10 +71,19 @@ try {
   })
 
   await check('AC-3 listMyTrips returns only the user’s trips', async () => {
-    const other = makeTrip({ members: [{ userId: STRANGER, role: 'owner', joinedAt: trip.createdAt }], inviteToken: null })
+    const other = makeTrip({
+      members: [{ userId: STRANGER, role: 'owner', joinedAt: trip.createdAt }],
+      inviteToken: null,
+    })
     await trips.insertOne(other)
-    assert.deepEqual((await m.listMyTrips(EDITOR)).map((t) => t._id), [trip._id])
-    assert.deepEqual((await m.listMyTrips(STRANGER)).map((t) => t._id), [other._id])
+    assert.deepEqual(
+      (await m.listMyTrips(EDITOR)).map((t) => t._id),
+      [trip._id],
+    )
+    assert.deepEqual(
+      (await m.listMyTrips(STRANGER)).map((t) => t._id),
+      [other._id],
+    )
     await trips.deleteOne({ _id: other._id })
   })
 
@@ -87,7 +96,10 @@ try {
     await items.insertOne(foreign)
     assert.equal(await scope.findOne('items', { _id: foreign._id }), null)
     assert.equal((await scope.updateOne('items', { _id: foreign._id }, { $set: { title: 'hijack' } })).matchedCount, 0)
-    assert.equal(await code(scope.updateOne('items', { _id: mine._id }, { $set: { tripId: foreign.tripId } })), 'forbidden')
+    assert.equal(
+      await code(scope.updateOne('items', { _id: mine._id }, { $set: { tripId: foreign.tripId } })),
+      'forbidden',
+    )
     assert.equal(await scope.countDocuments('items'), 1)
     await items.deleteOne({ _id: foreign._id })
   })
@@ -101,7 +113,10 @@ try {
 
     const full = makeTrip({
       inviteToken: newInviteToken(),
-      members: Array.from({ length: 20 }, (_, i) => ({ userId: `u${i}`, role: i === 0 ? 'owner' : 'editor', joinedAt: trip.createdAt }) as const),
+      members: Array.from(
+        { length: 20 },
+        (_, i) => ({ userId: `u${i}`, role: i === 0 ? 'owner' : 'editor', joinedAt: trip.createdAt }) as const,
+      ),
     })
     await trips.insertOne(full)
     assert.equal(await code(m.joinByInvite('newcomer', full.inviteToken!)), 'conflict')
@@ -111,10 +126,16 @@ try {
   await check('AC-12 hand over keeps exactly one owner', async () => {
     await m.handOverOwnership(trip._id, OWNER, EDITOR)
     let t = await trips.findOne({ _id: trip._id })
-    assert.deepEqual(t!.members.filter((x) => x.role === 'owner').map((x) => x.userId), [EDITOR])
+    assert.deepEqual(
+      t!.members.filter((x) => x.role === 'owner').map((x) => x.userId),
+      [EDITOR],
+    )
     await m.handOverOwnership(trip._id, EDITOR, OWNER)
     t = await trips.findOne({ _id: trip._id })
-    assert.deepEqual(t!.members.filter((x) => x.role === 'owner').map((x) => x.userId), [OWNER])
+    assert.deepEqual(
+      t!.members.filter((x) => x.role === 'owner').map((x) => x.userId),
+      [OWNER],
+    )
   })
 
   await check('AC-11 removal records a former member, resets the link, and cleans travellers', async () => {
@@ -126,7 +147,10 @@ try {
     await m.removeMember(trip._id, STRANGER, OWNER)
     const t = (await trips.findOne({ _id: trip._id }))!
     assert.ok(!t.members.some((x) => x.userId === STRANGER))
-    assert.deepEqual(t.formerMembers.map((f) => [f.userId, f.name]), [[STRANGER, 'Meera']])
+    assert.deepEqual(
+      t.formerMembers.map((f) => [f.userId, f.name]),
+      [[STRANGER, 'Meera']],
+    )
     assert.notEqual(t.inviteToken, oldToken)
     assert.equal(await code(m.joinByInvite(STRANGER, oldToken)), 'not_found')
     assert.deepEqual((await bookings.findOne({ _id: shared._id }))!.travellerIds, [OWNER])

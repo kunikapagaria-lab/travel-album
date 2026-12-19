@@ -1,4 +1,11 @@
-import { useMutationState, useQueryClient, type Mutation, type MutationKey, type QueryClient, type QueryKey } from '@tanstack/react-query'
+import {
+  useMutationState,
+  useQueryClient,
+  type Mutation,
+  type MutationKey,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query'
 import { liveQuery } from 'dexie'
 import * as React from 'react'
 import { toast } from 'sonner'
@@ -126,7 +133,8 @@ export function markRestoredQueued() {
 }
 
 queryClient.getMutationCache().subscribe((event) => {
-  if (event.type === 'updated' && waitsForSignal(event.mutation as AnyMutation)) markQueued(event.mutation as AnyMutation)
+  if (event.type === 'updated' && waitsForSignal(event.mutation as AnyMutation))
+    markQueued(event.mutation as AnyMutation)
 })
 
 /** True while a change to this trip waits or sends. The one helper sync and the trips list use (AC-16). */
@@ -162,7 +170,12 @@ export function takeLostChanges(tripId: string): number {
  * sheet can close at once while offline (AC-6). Rejects only for an error the
  * screen should show (a refused form, a lost trip).
  */
-export function sendChange<V, R>(qc: QueryClient, key: readonly [string, string], tripId: string, vars: V): Promise<R | undefined> {
+export function sendChange<V, R>(
+  qc: QueryClient,
+  key: readonly [string, string],
+  tripId: string,
+  vars: V,
+): Promise<R | undefined> {
   const variables = { ...vars, tripId } as WithTrip<V>
   const scope = defs.get(keyId(key))?.scope?.(variables) ?? tripScope(tripId)
   const m = qc.getMutationCache().build(qc, { mutationKey: key, scope }) as unknown as AnyMutation
@@ -230,11 +243,13 @@ const authRetries = new WeakMap<object, number>()
 /** Builds a change again with the same key, scope and variables, waiting for the next resume. */
 function requeue(m: AnyMutation) {
   const vars = m.state.variables as object
-  const again = queryClient.getMutationCache().build(
-    queryClient,
-    { mutationKey: m.options.mutationKey, scope: m.options.scope },
-    { ...m.state, status: 'pending', isPaused: true, error: null, failureCount: 0, failureReason: null },
-  )
+  const again = queryClient
+    .getMutationCache()
+    .build(
+      queryClient,
+      { mutationKey: m.options.mutationKey, scope: m.options.scope },
+      { ...m.state, status: 'pending', isPaused: true, error: null, failureCount: 0, failureReason: null },
+    )
   markQueued(again as AnyMutation)
   queuedVars.add(vars)
 }
@@ -279,7 +294,9 @@ async function moveToFailed(m: AnyMutation, d: AnyDef | undefined, e: unknown) {
     const cache = queryClient.getMutationCache()
     const followers = cache
       .getAll()
-      .filter((f) => f !== (m as unknown) && f.state.status === 'pending' && f.options.scope?.id === m.options.scope?.id)
+      .filter(
+        (f) => f !== (m as unknown) && f.state.status === 'pending' && f.options.scope?.id === m.options.scope?.id,
+      )
       .filter((f) => {
         const fd = defOf(f as AnyMutation)
         return fd?.recordId(f.state.variables as WithTrip<unknown>) === recordId
@@ -289,7 +306,9 @@ async function moveToFailed(m: AnyMutation, d: AnyDef | undefined, e: unknown) {
       rows.push(failedRow(f as AnyMutation, defOf(f as AnyMutation), e, root.id))
     }
   }
-  await deviceDb().failedChanges.bulkPut(rows).catch(() => undefined)
+  await deviceDb()
+    .failedChanges.bulkPut(rows)
+    .catch(() => undefined)
   toast(rows.length === 1 ? `${root.label} didn't sync` : `${rows.length} changes didn't sync`)
 }
 
@@ -311,7 +330,8 @@ function onQueuedError(error: unknown, m: AnyMutation) {
   }
 
   // A refused reminder read is dropped with nothing shown (spec 0012).
-  if (d?.onRefused === 'silent' && error instanceof ApiRequestError && [400, 403, 404, 422].includes(error.status)) return
+  if (d?.onRefused === 'silent' && error instanceof ApiRequestError && [400, 403, 404, 422].includes(error.status))
+    return
 
   if (error instanceof ApiRequestError && error.status === 404) {
     if (d?.on404 === 'done') return
@@ -344,7 +364,9 @@ export function useFailedChanges(): FailedChange[] {
 }
 
 function groupOf(rows: FailedChange[], rootId: string): FailedChange[] {
-  return rows.filter((r) => r.id === rootId || r.groupId === rootId).sort((a, b) => a.failedAt.localeCompare(b.failedAt))
+  return rows
+    .filter((r) => r.id === rootId || r.groupId === rootId)
+    .sort((a, b) => a.failedAt.localeCompare(b.failedAt))
 }
 
 /** Sends a failed change (and the changes grouped under it) again, in order (AC-11). */

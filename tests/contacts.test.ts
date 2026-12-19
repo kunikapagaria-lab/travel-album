@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { normalizePhone } from '../shared/phone.js'
 import { createContactInput } from '../shared/schema/contact-api.js'
-import {
-  callHref,
-  contactLinkText,
-  formatPhone,
-  groupContacts,
-  whatsAppHref,
-} from '../src/lib/contact-rules.js'
+import { callHref, contactLinkText, formatPhone, groupContacts, whatsAppHref } from '../src/lib/contact-rules.js'
 
 describe('normalizePhone (spec 0009, AC-6)', () => {
   it.each([
@@ -24,7 +18,13 @@ describe('normalizePhone (spec 0009, AC-6)', () => {
 
 describe('createContactInput', () => {
   it('stores E.164 and defaults notes and link', () => {
-    const r = createContactInput.parse({ id: '01938a00-0000-7000-8000-000000000001', name: ' Raju ', role: 'driver', phone: '98765 43210', hasWhatsApp: true })
+    const r = createContactInput.parse({
+      id: '01938a00-0000-7000-8000-000000000001',
+      name: ' Raju ',
+      role: 'driver',
+      phone: '98765 43210',
+      hasWhatsApp: true,
+    })
     expect(r.phone).toBe('+919876543210')
     expect(r.name).toBe('Raju')
     expect(r.notes).toBe('')

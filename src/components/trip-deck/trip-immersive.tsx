@@ -97,7 +97,10 @@ export function TripImmersive({
         ? userId
           ? preloadTripPhotos(userId, card.id)
           : Promise.resolve()
-        : Promise.all([queryClient.ensureQueryData(itemsQuery(card.id)), queryClient.ensureQueryData(bookingsQuery(card.id))]),
+        : Promise.all([
+            queryClient.ensureQueryData(itemsQuery(card.id)),
+            queryClient.ensureQueryData(bookingsQuery(card.id)),
+          ]),
     ])
   }, [card.id, card.stage, to, userId, router, queryClient])
 
@@ -115,10 +118,26 @@ export function TripImmersive({
       if (!calm() && ends && frame.current?.animate) {
         const words = blocks()
         words.forEach((el, i) => {
-          running.push(el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(1.5rem)' }], { ...OUT, delay: (words.length - 1 - i) * 50 }))
+          running.push(
+            el.animate(
+              [
+                { opacity: 1, transform: 'none' },
+                { opacity: 0, transform: 'translateY(1.5rem)' },
+              ],
+              { ...OUT, delay: (words.length - 1 - i) * 50 },
+            ),
+          )
         })
         if (back.current) running.push(back.current.animate([{ opacity: 0 }], OUT))
-        if (background.current) running.push(background.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: HOME_DELAY + 140, easing: 'ease-in', fill: 'both' }))
+        if (background.current)
+          running.push(
+            background.current.animate([{ opacity: 1 }, { opacity: 0 }], {
+              duration: 420,
+              delay: HOME_DELAY + 140,
+              easing: 'ease-in',
+              fill: 'both',
+            }),
+          )
         running.push(frame.current.animate([ends[1], ends[0]], { ...OPEN, delay: HOME_DELAY, fill: 'both' }))
         void Promise.all(running.map((a) => a.finished)).then(
           () => {
@@ -134,7 +153,15 @@ export function TripImmersive({
         if (el) running.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' }))
       }
       blocks().forEach((el, i) => {
-        running.push(el.animate([{ opacity: 0, transform: 'translateY(1.5rem)' }, { opacity: 1, transform: 'none' }], { ...OPEN, delay: DELAYS[i] ?? DELAYS.at(-1), fill: 'backwards' }))
+        running.push(
+          el.animate(
+            [
+              { opacity: 0, transform: 'translateY(1.5rem)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            { ...OPEN, delay: DELAYS[i] ?? DELAYS.at(-1), fill: 'backwards' },
+          ),
+        )
       })
       // The words finish last; hand over to the page once they have.
       void Promise.all(running.map((a) => a.finished)).then(
@@ -161,7 +188,11 @@ export function TripImmersive({
     closing.current = true
     const ends = flight(origin, hero.current)
     if (!calm() && ends && frame.current?.animate) {
-      const home = frame.current.animate([ends[1], ends[0]], { duration: CLOSE_MS, easing: OPEN.easing, fill: 'forwards' })
+      const home = frame.current.animate([ends[1], ends[0]], {
+        duration: CLOSE_MS,
+        easing: OPEN.easing,
+        fill: 'forwards',
+      })
       for (const el of [background.current, back.current, ...blocks()]) el?.animate([{ opacity: 0 }], OUT)
       await home.finished.catch(() => undefined)
     }
@@ -189,7 +220,14 @@ export function TripImmersive({
     >
       <TripBackdrop ref={background} trip={card} />
       <div className="immersive-scroll">
-        <TripHero trip={card} heroRef={hero} frameRef={frame} headingRef={heading} titleAs="h2" viewTransitionName={coverTransitionName(card.id)} />
+        <TripHero
+          trip={card}
+          heroRef={hero}
+          frameRef={frame}
+          headingRef={heading}
+          titleAs="h2"
+          viewTransitionName={coverTransitionName(card.id)}
+        />
       </div>
       {/* The same buttons as the trip page header, in the same place, so the handoff changes nothing and they all fade together. */}
       <div ref={back} className="immersive-bar">

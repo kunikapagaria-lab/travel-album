@@ -66,9 +66,7 @@ export interface ReminderBooking {
   travelMinutes?: number | null
 }
 
-export type ReminderRef =
-  | { kind: 'item' | 'booking'; id: string; day: string }
-  | { kind: 'day'; day: string }
+export type ReminderRef = { kind: 'item' | 'booking'; id: string; day: string } | { kind: 'day'; day: string }
 
 export interface Reminder {
   /** The dedupeKey: `beforeItem:item:<id>:<dueAt>` and so on. */
@@ -191,10 +189,21 @@ function candidates(input: DeriveInput): Reminder[] {
         const entries: (TimelineEntry & { title: string })[] = [
           ...items
             .filter((it) => it.startDay === day)
-            .map((it): TimelineEntry & { title: string } => ({ _id: it.id, kind: 'item', startAt: it.startAt, sortKey: it.sortKey, title: it.title })),
+            .map((it): TimelineEntry & { title: string } => ({
+              _id: it.id,
+              kind: 'item',
+              startAt: it.startAt,
+              sortKey: it.sortKey,
+              title: it.title,
+            })),
           ...mine
             .filter((b) => b.startDay === day)
-            .map((b): TimelineEntry & { title: string } => ({ _id: b.id, kind: 'booking', startAt: b.startAt, title: b.title })),
+            .map((b): TimelineEntry & { title: string } => ({
+              _id: b.id,
+              kind: 'booking',
+              startAt: b.startAt,
+              title: b.title,
+            })),
         ].sort(compareTimeline)
         const first = entries[0]
         push({
@@ -204,7 +213,9 @@ function candidates(input: DeriveInput): Reminder[] {
           dueAt,
           expiresAt: istMoment(addDays(day, 1), '00:00'),
           title: 'Today',
-          body: first ? `${plural(entries.length, 'thing', 'things')} today, first: ${describe(first.title, first.startAt)}` : 'Nothing planned today',
+          body: first
+            ? `${plural(entries.length, 'thing', 'things')} today, first: ${describe(first.title, first.startAt)}`
+            : 'Nothing planned today',
         })
       }
     }
@@ -238,8 +249,14 @@ export function nextDueAt(input: DeriveInput): string | null {
 export const unreadReminders = (list: readonly Reminder[]) => list.filter((r) => !r.read)
 
 /** Where a reminder opens (AC-6): the Plan page on its day, the booking's details sheet, or Today. */
-export function reminderTarget(r: Pick<Reminder, 'tripId' | 'ref'>): { to: string; params: { tripId: string }; search?: Record<string, string> } {
-  if (r.ref.kind === 'item') return { to: '/trips/$tripId/plan', params: { tripId: r.tripId }, search: { day: r.ref.day } }
-  if (r.ref.kind === 'booking') return { to: '/trips/$tripId/tickets', params: { tripId: r.tripId }, search: { booking: r.ref.id } }
+export function reminderTarget(r: Pick<Reminder, 'tripId' | 'ref'>): {
+  to: string
+  params: { tripId: string }
+  search?: Record<string, string>
+} {
+  if (r.ref.kind === 'item')
+    return { to: '/trips/$tripId/plan', params: { tripId: r.tripId }, search: { day: r.ref.day } }
+  if (r.ref.kind === 'booking')
+    return { to: '/trips/$tripId/tickets', params: { tripId: r.tripId }, search: { booking: r.ref.id } }
   return { to: '/trips/$tripId', params: { tripId: r.tripId } }
 }

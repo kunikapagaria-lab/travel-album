@@ -33,7 +33,8 @@ const ownerOf = (list: TodoList, userId: string) => (list === 'shared' ? null : 
 
 const byKey = (a: TodoDoc, b: TodoDoc) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0)
 
-const limitMessage = (list: TodoList) => (list === 'shared' ? 'The shared list' : 'Your list') + ` already has ${LIMITS.todos} tasks`
+const limitMessage = (list: TodoList) =>
+  (list === 'shared' ? 'The shared list' : 'Your list') + ` already has ${LIMITS.todos} tasks`
 
 type Scope = ReturnType<typeof tripScope>
 
@@ -71,7 +72,14 @@ export async function createTodo(
 
   const onList = await listOf(scope, input.list, userId)
   if (onList.length >= LIMITS.todos) throw new ApiError('conflict', limitMessage(input.list))
-  const doc = newTodoDoc(input, trip._id, userId, trip.members.map((m) => m.userId), keyAtEnd(lastKeyOf(onList)), nowIso())
+  const doc = newTodoDoc(
+    input,
+    trip._id,
+    userId,
+    trip.members.map((m) => m.userId),
+    keyAtEnd(lastKeyOf(onList)),
+    nowIso(),
+  )
   try {
     await scope.insertOne('todos', doc)
     await bumpRev(trip._id)
@@ -90,7 +98,11 @@ export async function createTodo(
  * Adds a pasted list in one go (AC-8): all or nothing against the limit. An id
  * that already exists in this list is returned as it is, so a retry adds nothing twice.
  */
-export async function createTodoBulk(tripId: string, userId: string, input: z.output<typeof bulkTodoInput>): Promise<TodoView[]> {
+export async function createTodoBulk(
+  tripId: string,
+  userId: string,
+  input: z.output<typeof bulkTodoInput>,
+): Promise<TodoView[]> {
   const trip = await requireTripMember(userId, tripId)
   const scope = tripScope(userId, trip)
   const ids = input.items.map((i) => i.id)
@@ -107,7 +119,10 @@ export async function createTodoBulk(tripId: string, userId: string, input: z.ou
   const onList = await listOf(scope, input.list, userId)
   const room = Math.max(0, LIMITS.todos - onList.length)
   if (fresh.length > room) {
-    throw new ApiError('conflict', `You can add ${room} more ${room === 1 ? 'task' : 'tasks'} to this list; your paste has ${fresh.length}`)
+    throw new ApiError(
+      'conflict',
+      `You can add ${room} more ${room === 1 ? 'task' : 'tasks'} to this list; your paste has ${fresh.length}`,
+    )
   }
   if (fresh.length === 0) return already
 
@@ -115,7 +130,14 @@ export async function createTodoBulk(tripId: string, userId: string, input: z.ou
   const keys = keysAtEnd(lastKeyOf(onList), fresh.length)
   const now = nowIso()
   const docs = fresh.map((i, n) =>
-    newTodoDoc({ id: i.id, list: input.list, text: i.text, assigneeId: null }, trip._id, userId, memberIds, keys[n]!, now),
+    newTodoDoc(
+      { id: i.id, list: input.list, text: i.text, assigneeId: null },
+      trip._id,
+      userId,
+      memberIds,
+      keys[n]!,
+      now,
+    ),
   )
   // Built here from the session (tripId, owner), never from the request, so no scope check is skipped.
   await todos.insertMany(docs)
@@ -134,7 +156,13 @@ export async function patchTodo(
   const scope = tripScope(userId, trip)
   const old = await scope.findOne('todos', { _id: todoId })
   if (!old) throw gone()
-  const doc = applyTodoPatch(old, patch, userId, trip.members.map((m) => m.userId), nowIso())
+  const doc = applyTodoPatch(
+    old,
+    patch,
+    userId,
+    trip.members.map((m) => m.userId),
+    nowIso(),
+  )
 
   const set: Partial<TodoDoc> = { updatedAt: doc.updatedAt, updatedBy: userId }
   if (patch.text !== undefined) set.text = doc.text

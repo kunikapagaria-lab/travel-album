@@ -28,7 +28,9 @@ export function useDefaultCovers(cards: readonly TripCard[] | undefined) {
           const found = await queryClient.fetchQuery(placePhotosQuery(place)).catch(() => null)
           const top = found?.photos[0]
           if (!top) continue
-          const res = await api.trips[':id'].$patch({ param: { id: card.id }, json: { coverPhoto: { place, photoId: top.photoId } } }).catch(() => null)
+          const res = await api.trips[':id']
+            .$patch({ param: { id: card.id }, json: { coverPhoto: { place, photoId: top.photoId } } })
+            .catch(() => null)
           if (res?.ok && live) {
             void queryClient.invalidateQueries({ queryKey: ['trips'] })
             void queryClient.invalidateQueries({ queryKey: ['trip', card.id] })

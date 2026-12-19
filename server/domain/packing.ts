@@ -14,7 +14,14 @@ import { ApiError } from '../errors.js'
  * a change shows at once offline.
  */
 
-type Create = { id: string; list: PackingList; text: string; section: string | null; assigneeId: string | null; packed?: boolean }
+type Create = {
+  id: string
+  list: PackingList
+  text: string
+  section: string | null
+  assigneeId: string | null
+  packed?: boolean
+}
 type Patch = {
   text?: string
   section?: string | null
@@ -28,7 +35,8 @@ export const NO_ASSIGNEE_ON_MINE = 'Only the shared list can give an item to som
 export function checkAssignee(list: PackingList, assigneeId: string | null, memberIds: readonly string[]): void {
   if (assigneeId === null) return
   if (list === 'mine') throw new ApiError('validation_error', NO_ASSIGNEE_ON_MINE, { assigneeId: NO_ASSIGNEE_ON_MINE })
-  if (!memberIds.includes(assigneeId)) throw new ApiError('validation_error', NOT_A_MEMBER, { assigneeId: NOT_A_MEMBER })
+  if (!memberIds.includes(assigneeId))
+    throw new ApiError('validation_error', NOT_A_MEMBER, { assigneeId: NOT_A_MEMBER })
 }
 
 /** A new item. `existingSections` are the sections already on that list (spelling is reused). */

@@ -26,7 +26,13 @@ function photo(id: string, over: Partial<ExportPhoto> = {}): ExportPhoto {
 
 function planOf(photos: ExportPhoto[], sizes = new Map<string, number>(), limit?: number): ExportPlan {
   const album = { tripName: 'Rome: 2026', startDay: '2026-03-10', endDay: '2026-03-20', coverPhotoId: null }
-  return { userId: 'u1', tripId: 't1', album, photos, parts: planParts(photos, sizes, album.startDay, album.endDay, limit) }
+  return {
+    userId: 'u1',
+    tripId: 't1',
+    album,
+    photos,
+    parts: planParts(photos, sizes, album.startDay, album.endDay, limit),
+  }
 }
 
 /** Reads the file names out of a ZIP's central directory. */
@@ -119,7 +125,14 @@ describe('buildPart', () => {
 
   it('names the parts and puts the part number in the text files (AC-11)', async () => {
     const two = [photo('1'), photo('2', { day: '2026-03-13' })]
-    const plan = planOf(two, new Map([['1', 400 * MB], ['2', 400 * MB]]), 500 * MB)
+    const plan = planOf(
+      two,
+      new Map([
+        ['1', 400 * MB],
+        ['2', 400 * MB],
+      ]),
+      500 * MB,
+    )
     expect(plan.parts).toHaveLength(2)
     const built = await buildPart(plan, plan.parts[1]!, { read: async () => image('x') })
     expect(built.fileName).toBe('Rome 2026 album part 2 of 2.zip')

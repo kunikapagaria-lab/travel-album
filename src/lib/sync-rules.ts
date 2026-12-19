@@ -22,7 +22,11 @@ export function haveFrom(revs: Revs, isWaiting: (tripId: string) => boolean): Re
  * cards the server does not know yet (a trip created offline) stay. Newest
  * start first, like the server.
  */
-export function mergeTripCards(server: TripCard[], cached: TripCard[] | undefined, keepLocal: (tripId: string) => boolean): TripCard[] {
+export function mergeTripCards(
+  server: TripCard[],
+  cached: TripCard[] | undefined,
+  keepLocal: (tripId: string) => boolean,
+): TripCard[] {
   const local = new Map((cached ?? []).filter((c) => keepLocal(c.id)).map((c) => [c.id, c]))
   const merged = server.map((c) => local.get(c.id) ?? c)
   const known = new Set(server.map((c) => c.id))

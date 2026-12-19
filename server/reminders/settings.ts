@@ -38,7 +38,9 @@ export async function getSettings(userId: string): Promise<ReminderSettings> {
 /** The ids among these that are trips the user is a member of. */
 async function tripsIn(userId: string, ids: readonly string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set()
-  const found = await trips.find({ _id: { $in: [...ids] }, 'members.userId': userId }, { projection: { _id: 1 } }).toArray()
+  const found = await trips
+    .find({ _id: { $in: [...ids] }, 'members.userId': userId }, { projection: { _id: 1 } })
+    .toArray()
   return new Set(found.map((t) => t._id))
 }
 
@@ -46,7 +48,10 @@ async function tripsIn(userId: string, ids: readonly string[]): Promise<Set<stri
  * Saves the whole settings document (AC-10). Muted ids for trips you are not
  * in (or no longer in) are dropped silently, so a stale cache never blocks a save (AC-14).
  */
-export async function putSettings(userId: string, input: z.output<typeof reminderSettingsInput>): Promise<ReminderSettings> {
+export async function putSettings(
+  userId: string,
+  input: z.output<typeof reminderSettingsInput>,
+): Promise<ReminderSettings> {
   const member = await tripsIn(userId, input.mutedTripIds)
   const doc: Omit<ReminderSettingsDoc, '_id'> = {
     beforeItem: input.beforeItem,
@@ -69,7 +74,10 @@ export async function putSettings(userId: string, input: z.output<typeof reminde
  */
 export async function setMuted(userId: string, tripId: string, muted: boolean): Promise<ReminderSettings> {
   if (!muted) {
-    await reminderSettings.updateOne({ _id: userId }, { $pull: { mutedTripIds: tripId }, $set: { updatedAt: nowIso() } })
+    await reminderSettings.updateOne(
+      { _id: userId },
+      { $pull: { mutedTripIds: tripId }, $set: { updatedAt: nowIso() } },
+    )
     return getSettings(userId)
   }
   if (!(await tripsIn(userId, [tripId])).has(tripId)) throw new ApiError('not_found', TRIP_NOT_FOUND)

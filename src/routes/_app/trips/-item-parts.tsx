@@ -6,13 +6,22 @@ import { ItemSheet, type DayOption } from '@/components/item-sheet'
 import { toast } from '@/components/ui/sonner'
 import { reloadContacts } from '@/lib/contacts'
 import { useCreateItem, useDeleteItem, useUpdateItem } from '@/lib/items'
-import { changedItemFields, emptyForm, fieldsFromForm, formFromItem, restoreInput, type ItemFormValues } from '@/lib/plan'
+import {
+  changedItemFields,
+  emptyForm,
+  fieldsFromForm,
+  formFromItem,
+  restoreInput,
+  type ItemFormValues,
+} from '@/lib/plan'
 import { errorText } from '@/lib/trips'
 import type { ItemView } from '../../../../shared/schema/item-api'
 import type { TripView } from '../../../../shared/schema/trip-api'
 import { dayRange, formatDayLabel } from '../../../../shared/time'
 
-type ItemSheetState = { mode: 'create'; id: string; initial: ItemFormValues } | { mode: 'edit'; item: ItemView; initial: ItemFormValues }
+type ItemSheetState =
+  | { mode: 'create'; id: string; initial: ItemFormValues }
+  | { mode: 'edit'; item: ItemView; initial: ItemFormValues }
 
 const UNDO_MS = 6000
 
@@ -31,7 +40,8 @@ export function useItemFlows(trip: TripView) {
   const [open, setOpen] = React.useState(false)
 
   const days = React.useMemo<DayOption[]>(
-    () => dayRange(trip.startDay, trip.endDay).map((day, i) => ({ day, label: `Day ${i + 1} · ${formatDayLabel(day)}` })),
+    () =>
+      dayRange(trip.startDay, trip.endDay).map((day, i) => ({ day, label: `Day ${i + 1} · ${formatDayLabel(day)}` })),
     [trip.startDay, trip.endDay],
   )
 
@@ -91,7 +101,12 @@ export function useItemFlows(trip: TripView) {
       onDelete={sheet.mode === 'edit' ? () => deleteItem(sheet.item) : undefined}
       photos={
         sheet.mode === 'edit' ? (
-          <AttachedPhotos trip={trip} link={{ itemId: sheet.item.id }} day={sheet.item.startDay} onNavigate={() => setOpen(false)} />
+          <AttachedPhotos
+            trip={trip}
+            link={{ itemId: sheet.item.id }}
+            day={sheet.item.startDay}
+            onNavigate={() => setOpen(false)}
+          />
         ) : undefined
       }
     />

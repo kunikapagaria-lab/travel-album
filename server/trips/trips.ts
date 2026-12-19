@@ -31,7 +31,12 @@ const nowIso = () => new Date().toISOString()
 
 async function profilesFor(userIds: readonly string[]): Promise<Profiles> {
   const found = await users.find(userIdFilter([...new Set(userIds)])).toArray()
-  return new Map(found.map((u) => [u._id.toHexString(), { name: u.name ?? 'Unknown member', email: u.email ?? null, image: u.image ?? null }]))
+  return new Map(
+    found.map((u) => [
+      u._id.toHexString(),
+      { name: u.name ?? 'Unknown member', email: u.email ?? null, image: u.image ?? null },
+    ]),
+  )
 }
 
 export async function viewOf(trip: TripDoc, viewerId: string): Promise<TripView> {
@@ -67,7 +72,8 @@ export async function createTrip(
   input: CreateTripInput,
 ): Promise<{ trip: TripDoc; created: boolean; coverPhotoDropped: boolean }> {
   const replay = (existing: TripDoc) => {
-    if (!existing.members.some((m) => m.userId === userId)) throw new ApiError('conflict', 'That trip ID is already taken')
+    if (!existing.members.some((m) => m.userId === userId))
+      throw new ApiError('conflict', 'That trip ID is already taken')
     return { trip: existing, created: false, coverPhotoDropped: false }
   }
   const existing = await trips.findOne({ _id: input.id })
@@ -113,7 +119,13 @@ export async function patchTrip(tripId: string, userId: string, input: PatchTrip
     if (problem) throw new ApiError('validation_error', problem, { endDay: problem })
     const scheduled = await tripScope(userId, trip)
       .find('items', { startDay: { $ne: null } })
-      .project<{ _id: string; startDay: string | null; endDay: string | null; startAt: string | null; endAt: string | null }>({
+      .project<{
+        _id: string
+        startDay: string | null
+        endDay: string | null
+        startAt: string | null
+        endAt: string | null
+      }>({
         startDay: 1,
         endDay: 1,
         startAt: 1,
@@ -141,13 +153,18 @@ export async function patchTrip(tripId: string, userId: string, input: PatchTrip
     checkPickPlace(pick, fields.destinations ?? trip.destinations)
     const photo = await resolveCoverPhoto(pick)
     if (!photo) {
-      throw new ApiError('validation_error', "That photo isn't available anymore. Pick another.", { coverPhoto: 'Unavailable' })
+      throw new ApiError('validation_error', "That photo isn't available anymore. Pick another.", {
+        coverPhoto: 'Unavailable',
+      })
     }
     set.coverPhoto = photo
   }
   if (Object.keys(set).length > 0) {
     // A date change bumps the revision once, in the reschedule below, after the items have moved (AC-13).
-    await trips.updateOne({ _id: tripId }, { $set: { ...set, updatedAt: nowIso(), updatedBy: userId }, ...(datesChanged ? {} : REV_BUMP) })
+    await trips.updateOne(
+      { _id: tripId },
+      { $set: { ...set, updatedAt: nowIso(), updatedBy: userId }, ...(datesChanged ? {} : REV_BUMP) },
+    )
   }
   // Always through the reschedule module, so day details outside the new dates are dropped too.
   if (datesChanged) await rescheduleForNewDates(tripId, newStart, newEnd, dateMode ?? 'trim', userId)

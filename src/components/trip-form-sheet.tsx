@@ -232,14 +232,28 @@ export function TripFormSheet(props: TripFormSheetProps) {
             />
           </Field>
           <Field label="End day" error={errors.endDay}>
-            <DateField name="endDay" min={values.startDay || undefined} value={values.endDay} onValueChange={(v) => set('endDay', v)} />
+            <DateField
+              name="endDay"
+              min={values.startDay || undefined}
+              value={values.endDay}
+              onValueChange={(v) => set('endDay', v)}
+            />
           </Field>
         </div>
 
-        <CoverOptions size="compact" legend="Colour when there's no photo" value={values.cover} onValueChange={(c) => set('cover', c)} />
+        <CoverOptions
+          size="compact"
+          legend="Colour when there's no photo"
+          value={values.cover}
+          onValueChange={(c) => set('cover', c)}
+        />
 
         {mode === 'edit' && (
-          <Field label="Currency" hint="Used for rough costs in the plan. It locks once a cost is entered." error={errors.currency}>
+          <Field
+            label="Currency"
+            hint="Used for rough costs in the plan. It locks once a cost is entered."
+            error={errors.currency}
+          >
             <Select
               value={currency}
               onValueChange={(v) => {
@@ -267,7 +281,17 @@ export function TripFormSheet(props: TripFormSheetProps) {
   )
 }
 
-function DateModeOption({ title, detail, onClick, disabled }: { title: string; detail: string; onClick: () => void; disabled: boolean }) {
+function DateModeOption({
+  title,
+  detail,
+  onClick,
+  disabled,
+}: {
+  title: string
+  detail: string
+  onClick: () => void
+  disabled: boolean
+}) {
   return (
     <button
       type="button"

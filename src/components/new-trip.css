@@ -22,8 +22,7 @@
 .nt-page .deck-backdrop {
   background:
     radial-gradient(60% 45% at 15% 10%, rgb(255 255 255 / 0.1), transparent 70%),
-    radial-gradient(55% 45% at 90% 45%, rgb(255 255 255 / 0.07), transparent 70%),
-    #121212;
+    radial-gradient(55% 45% at 90% 45%, rgb(255 255 255 / 0.07), transparent 70%), #121212;
 }
 /* The deck's shading leans warm; with no photo yet it should be pure grey. */
 .nt-page .deck-backdrop:not(:has(> .nt-wash[data-on]))::after {

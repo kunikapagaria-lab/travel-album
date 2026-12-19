@@ -26,13 +26,21 @@ describe('haveFrom', () => {
 
 describe('mergeTripCards', () => {
   it('takes the server list when nothing is waiting', () => {
-    const merged = mergeTripCards([card('a', '2026-12-01', 'Server')], [card('a', '2026-12-01', 'Old'), card('gone', '2026-11-01')], () => false)
+    const merged = mergeTripCards(
+      [card('a', '2026-12-01', 'Server')],
+      [card('a', '2026-12-01', 'Old'), card('gone', '2026-11-01')],
+      () => false,
+    )
     expect(merged.map((c) => c.name)).toEqual(['Server'])
   })
 
   it('keeps the phone card for a trip with changes waiting, and a trip created offline (AC-16)', () => {
     const server = [card('a', '2026-12-01', 'Server A'), card('b', '2026-10-01', 'Server B')]
-    const cached = [card('a', '2026-12-01', 'Edited A'), card('new', '2026-11-01', 'Offline trip'), card('old', '2026-09-01')]
+    const cached = [
+      card('a', '2026-12-01', 'Edited A'),
+      card('new', '2026-11-01', 'Offline trip'),
+      card('old', '2026-09-01'),
+    ]
     const merged = mergeTripCards(server, cached, (id) => id === 'a' || id === 'new')
     expect(merged.map((c) => c.name)).toEqual(['Edited A', 'Offline trip', 'Server B'])
   })

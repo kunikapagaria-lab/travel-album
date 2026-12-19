@@ -125,7 +125,11 @@ export async function patchContact(
 
   const set = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) as Partial<ContactDoc>
   const doc = validated({ ...old, ...set, updatedAt: nowIso(), updatedBy: userId })
-  const res = await scope.updateOne('contacts', { _id: contactId }, { $set: { ...set, updatedAt: doc.updatedAt, updatedBy: userId } })
+  const res = await scope.updateOne(
+    'contacts',
+    { _id: contactId },
+    { $set: { ...set, updatedAt: doc.updatedAt, updatedBy: userId } },
+  )
   if (res.matchedCount === 0) throw gone()
   await bumpRev(trip._id)
   return toContactView(doc)

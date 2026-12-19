@@ -53,7 +53,10 @@ export function bookingPlanRows(b: BookingView): BookingPlanRow[] {
     const row = { booking: b, day, part: null, continuing: false, allDay: false }
     if (b.type === 'hotel' || b.type === 'car_rental') {
       const name = b.type === 'hotel' ? hotelName : b.title
-      const [start, middle, end] = b.type === 'hotel' ? ['Check in · ', 'Staying at ', 'Check out · '] : ['Pickup · ', 'Car rental · ', 'Drop off · ']
+      const [start, middle, end] =
+        b.type === 'hotel'
+          ? ['Check in · ', 'Staying at ', 'Check out · ']
+          : ['Pickup · ', 'Car rental · ', 'Drop off · ']
       if (first) return { ...row, title: start + name, at: b.startAt }
       if (last) return { ...row, title: end + name, at: b.endAt, continuing: b.endAt === null }
       return { ...row, title: middle + name, at: null, continuing: true, allDay: true }
@@ -89,7 +92,11 @@ const timeline = (a: ItemView, b: ItemView) =>
   compareTimeline({ ...a, _id: a.id, kind: 'item' }, { ...b, _id: b.id, kind: 'item' })
 
 /** A booking row as a timeline entry, for compareTimeline. */
-export const bookingEntry = (r: BookingPlanRow): TimelineEntry => ({ _id: r.booking.id, kind: 'booking', startAt: r.at })
+export const bookingEntry = (r: BookingPlanRow): TimelineEntry => ({
+  _id: r.booking.id,
+  kind: 'booking',
+  startAt: r.at,
+})
 const bookingTimeline = (a: BookingPlanRow, b: BookingPlanRow) => compareTimeline(bookingEntry(a), bookingEntry(b))
 
 /** A timed row of a day: an item or a booking, in one list ordered by time. */
@@ -118,7 +125,16 @@ export function layoutPlan(
   const byDay = new Map<string, PlanDay>(
     days.map((day, i) => [
       day,
-      { day, number: i + 1, continuing: [], timed: [], untimed: [], continuingBookings: [], timedBookings: [], untimedBookings: [] },
+      {
+        day,
+        number: i + 1,
+        continuing: [],
+        timed: [],
+        untimed: [],
+        continuingBookings: [],
+        timedBookings: [],
+        untimedBookings: [],
+      },
     ]),
   )
 
@@ -155,7 +171,13 @@ export function layoutPlan(
     d.continuing.sort((a, b) => timeline(a.item, b.item))
     d.timedBookings.sort(bookingTimeline)
     d.untimedBookings.sort(bookingTimeline)
-    d.continuingBookings.sort((a, b) => (a.booking.startDay < b.booking.startDay ? -1 : a.booking.startDay > b.booking.startDay ? 1 : bookingTimeline(a, b)))
+    d.continuingBookings.sort((a, b) =>
+      a.booking.startDay < b.booking.startDay
+        ? -1
+        : a.booking.startDay > b.booking.startDay
+          ? 1
+          : bookingTimeline(a, b),
+    )
   }
   notScheduled.sort(timeline)
   return { days: [...byDay.values()], notScheduled }
@@ -286,7 +308,12 @@ export function changedItemFields(before: ItemFormValues, after: ItemFormValues)
     if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out[k] = b[k]
   }
   // A cost typed as "1500" for a stored "1500.00" is not a change.
-  if ('estimatedCost' in out && a.estimatedCost && b.estimatedCost && Number(a.estimatedCost) === Number(b.estimatedCost)) {
+  if (
+    'estimatedCost' in out &&
+    a.estimatedCost &&
+    b.estimatedCost &&
+    Number(a.estimatedCost) === Number(b.estimatedCost)
+  ) {
     delete out.estimatedCost
   }
   return out as PatchItemInput
@@ -312,7 +339,10 @@ export function restoreInput(item: ItemView): CreateItemInput {
 }
 
 /** The neighbours an item lands between after a drag, as ids for the move call (AC-6). */
-export function neighboursAfterMove(order: readonly ItemView[], movedId: string): { beforeId: string | null; afterId: string | null } {
+export function neighboursAfterMove(
+  order: readonly ItemView[],
+  movedId: string,
+): { beforeId: string | null; afterId: string | null } {
   const i = order.findIndex((x) => x.id === movedId)
   return { beforeId: order[i - 1]?.id ?? null, afterId: order[i + 1]?.id ?? null }
 }

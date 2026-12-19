@@ -26,7 +26,10 @@ export const todoDoc = z
     sortKey: z.string().min(1).max(64),
     ...authorship,
   })
-  .refine((d) => d.ownerId === null || d.assigneeId === null, { message: 'A personal task has no assignee', path: ['assigneeId'] })
+  .refine((d) => d.ownerId === null || d.assigneeId === null, {
+    message: 'A personal task has no assignee',
+    path: ['assigneeId'],
+  })
   .refine((d) => d.done === (d.doneBy !== null), { message: 'doneBy is set exactly when done', path: ['doneBy'] })
 export type TodoDoc = z.infer<typeof todoDoc>
 

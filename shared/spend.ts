@@ -8,7 +8,14 @@ import type { MemberRole, SpendCategory } from './schema/trip.js'
  * money helpers, never ordinary numbers.
  */
 
-export const SPEND_CATEGORIES = ['stay', 'travel', 'food', 'activities', 'shopping', 'other'] as const satisfies readonly SpendCategory[]
+export const SPEND_CATEGORIES = [
+  'stay',
+  'travel',
+  'food',
+  'activities',
+  'shopping',
+  'other',
+] as const satisfies readonly SpendCategory[]
 
 export const SPEND_LABELS: Record<SpendCategory, string> = {
   stay: 'Stay',
@@ -34,8 +41,11 @@ export const canChangeExpense = (expense: { createdBy: string }, userId: string,
   expense.createdBy === userId || role === 'owner'
 
 /** Who may record a payment: the payer, the receiver and the trip owner (AC-14). */
-export const canRecordSettlement = (s: { fromUserId: string; toUserId: string }, userId: string, role: MemberRole): boolean =>
-  s.fromUserId === userId || s.toUserId === userId || role === 'owner'
+export const canRecordSettlement = (
+  s: { fromUserId: string; toUserId: string },
+  userId: string,
+  role: MemberRole,
+): boolean => s.fromUserId === userId || s.toUserId === userId || role === 'owner'
 
 /** Who may delete a recorded payment: the payer, the receiver, whoever recorded it, and the owner (AC-15). */
 export const canDeleteSettlement = (
@@ -45,7 +55,9 @@ export const canDeleteSettlement = (
 ): boolean => canRecordSettlement(s, userId, role) || s.createdBy === userId
 
 /** Money spent in each category, and in all (AC-9). Categories with no spending are 0.00. */
-export function spentByCategory(expenses: readonly { category: SpendCategory; amount: string }[]): Record<SpendCategory, string> {
+export function spentByCategory(
+  expenses: readonly { category: SpendCategory; amount: string }[],
+): Record<SpendCategory, string> {
   const out = {} as Record<SpendCategory, string>
   for (const c of SPEND_CATEGORIES) out[c] = sumMoney(expenses.filter((e) => e.category === c).map((e) => e.amount))
   return out

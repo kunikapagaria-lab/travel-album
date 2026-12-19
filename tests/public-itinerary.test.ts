@@ -12,7 +12,11 @@ const placePhoto = {
   height: 3000,
   alt: 'Tea hills',
   place: 'Munnar',
-  credit: { name: 'A. Photographer', profileUrl: 'https://unsplash.com/@a', photoUrl: 'https://unsplash.com/photos/abc123' },
+  credit: {
+    name: 'A. Photographer',
+    profileUrl: 'https://unsplash.com/@a',
+    photoUrl: 'https://unsplash.com/photos/abc123',
+  },
 }
 const trip = makeTrip({ coverPhoto: placePhoto })
 const item = makeItem(trip, { startDay: '2026-12-21', startAt: '2026-12-21T03:00:00.000Z' })
@@ -21,14 +25,23 @@ const hidden = makeItem(trip, { title: 'Secret surprise', startDay: '2026-12-21'
 const notScheduled = makeItem(trip, { title: 'Maybe spa', startDay: null })
 const flight = makeBooking(trip)
 const hotel = makeBooking(trip, {
-  type: 'hotel', title: 'Hotel', startDay: '2026-12-25', endDay: '2026-12-27', startAt: null, endAt: null,
-  from: { name: 'Fort House', address: 'Calvetty Road' }, to: null, details: { roomType: 'Deluxe' },
+  type: 'hotel',
+  title: 'Hotel',
+  startDay: '2026-12-25',
+  endDay: '2026-12-27',
+  startAt: null,
+  endAt: null,
+  from: { name: 'Fort House', address: 'Calvetty Road' },
+  to: null,
+  details: { roomType: 'Deluxe' },
 } as never)
 const contact = makeContact(trip)
 
 function build(showCosts: boolean) {
   return toPublicItinerary(trip, [item, spanning, hidden, notScheduled], [flight, hotel], {
-    hiddenItemIds: [hidden._id], hiddenBookingIds: [], showCosts,
+    hiddenItemIds: [hidden._id],
+    hiddenBookingIds: [],
+    showCosts,
   })
 }
 
@@ -70,18 +83,42 @@ describe('AC-5: public itinerary', () => {
   it('never contains private or group values', () => {
     const json = JSON.stringify(build(true))
     const forbidden = [
-      flight.reference, flight.seat, flight.price, flight.provider, flight.notes, flight.title,
-      item.notes, item.place!.address, String(item.place!.lat), trip.days['2026-12-21']!.note,
-      trip.inviteToken, OWNER, EDITOR, contact.phone, contact.name, 'Calvetty Road', 'Deluxe', hidden.title,
-      notScheduled.title, trip._id, item._id,
+      flight.reference,
+      flight.seat,
+      flight.price,
+      flight.provider,
+      flight.notes,
+      flight.title,
+      item.notes,
+      item.place!.address,
+      String(item.place!.lat),
+      trip.days['2026-12-21']!.note,
+      trip.inviteToken,
+      OWNER,
+      EDITOR,
+      contact.phone,
+      contact.name,
+      'Calvetty Road',
+      'Deluxe',
+      hidden.title,
+      notScheduled.title,
+      trip._id,
+      item._id,
     ]
     for (const value of forbidden) expect(json).not.toContain(String(value))
   })
 
   it('never carries a travel time (spec 0012, AC-12)', () => {
-    const timed = makeItem(trip, { title: 'Walk', startDay: '2026-12-21', startAt: '2026-12-21T05:00:00.000Z', travelMinutes: 45 })
+    const timed = makeItem(trip, {
+      title: 'Walk',
+      startDay: '2026-12-21',
+      startAt: '2026-12-21T05:00:00.000Z',
+      travelMinutes: 45,
+    })
     const train = makeBooking(trip, { startDay: '2026-12-20', travelMinutes: 30 })
-    const json = JSON.stringify(toPublicItinerary(trip, [timed], [train], { hiddenItemIds: [], hiddenBookingIds: [], showCosts: true }))
+    const json = JSON.stringify(
+      toPublicItinerary(trip, [timed], [train], { hiddenItemIds: [], hiddenBookingIds: [], showCosts: true }),
+    )
     expect(json).not.toContain('travel')
     expect(json).not.toContain('45')
     expect(json).not.toContain('"30"')
@@ -89,7 +126,11 @@ describe('AC-5: public itinerary', () => {
 
   it('carries the trip place photo with its credit, and never an own photo (spec 0024)', () => {
     expect(build(false).trip.coverPhoto).toEqual(placePhoto)
-    const none = toPublicItinerary(makeTrip(), [item], [], { hiddenItemIds: [], hiddenBookingIds: [], showCosts: false })
+    const none = toPublicItinerary(makeTrip(), [item], [], {
+      hiddenItemIds: [],
+      hiddenBookingIds: [],
+      showCosts: false,
+    })
     expect('coverPhoto' in none.trip).toBe(false)
   })
 
@@ -103,13 +144,36 @@ describe('AC-5: public itinerary', () => {
   it('places entries: spans on every day, outside dates dropped, timeline order', () => {
     const snap = build(false)
     const day = (d: string) => snap.days.find((x) => x.day === d)!
-    expect(snap.days.map((d) => d.day)).toEqual(['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25'])
+    expect(snap.days.map((d) => d.day)).toEqual([
+      '2026-12-20',
+      '2026-12-21',
+      '2026-12-22',
+      '2026-12-23',
+      '2026-12-24',
+      '2026-12-25',
+    ])
     expect(day('2026-12-20').entries).toEqual([
-      { kind: 'booking', type: 'flight', startDay: '2026-12-20', startAt: flight.startAt, endAt: flight.endAt, fromName: 'Bengaluru airport', toName: 'Kochi airport' },
+      {
+        kind: 'booking',
+        type: 'flight',
+        startDay: '2026-12-20',
+        startAt: flight.startAt,
+        endAt: flight.endAt,
+        fromName: 'Bengaluru airport',
+        toName: 'Kochi airport',
+      },
     ])
     expect(day('2026-12-21').title).toBe('Munnar day')
     expect(day('2026-12-21').entries).toEqual([
-      { kind: 'item', title: item.title, category: 'Activity', startDay: '2026-12-21', startAt: item.startAt, placeName: 'Kolukkumalai', publicTip: 'Go before 7 am' },
+      {
+        kind: 'item',
+        title: item.title,
+        category: 'Activity',
+        startDay: '2026-12-21',
+        startAt: item.startAt,
+        placeName: 'Kolukkumalai',
+        publicTip: 'Go before 7 am',
+      },
     ])
     expect(day('2026-12-22').entries.map((e) => e.kind === 'item' && e.title)).toEqual(['Houseboat'])
     expect(day('2026-12-23').entries.map((e) => e.kind === 'item' && e.title)).toEqual(['Houseboat'])

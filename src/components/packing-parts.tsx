@@ -50,7 +50,9 @@ type RowProps = {
 export function PackingRow({ item, shared, nameOf, showSection, onToggle, onOpen }: RowProps) {
   const assignee = shared ? nameOf(item.assigneeId) : null
   const packedBy = shared && item.packed ? (nameOf(item.packedBy) ?? item.packedByName ?? 'Someone who left') : null
-  const meta = [showSection && item.section ? item.section : null, packedBy ? `Packed by ${packedBy}` : null].filter(Boolean).join(' · ')
+  const meta = [showSection && item.section ? item.section : null, packedBy ? `Packed by ${packedBy}` : null]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <li className="flex min-h-14 items-center gap-3 px-4 py-1.5 sm:px-5">
       <Checkbox checked={item.packed} onCheckedChange={() => onToggle(item)} aria-label={`Packed: ${item.text}`} />
@@ -59,7 +61,9 @@ export function PackingRow({ item, shared, nameOf, showSection, onToggle, onOpen
         onClick={() => onOpen(item)}
         className="press -my-1 flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-sm py-1 text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <span className={cn('text-body break-words', item.packed && 'text-muted-foreground line-through')}>{item.text}</span>
+        <span className={cn('text-body break-words', item.packed && 'text-muted-foreground line-through')}>
+          {item.text}
+        </span>
         {meta && <span className="text-body-sm text-muted-foreground">{meta}</span>}
       </button>
       {assignee && (
@@ -95,7 +99,10 @@ export function SectionedRows({ sections, ...row }: { sections: SectionGroup[] }
 }
 
 /** "Packed (N)", collapsed each time the page opens (AC-3). */
-export function PackedSection({ items, ...row }: { items: PackingItemView[] } & Omit<RowProps, 'item' | 'showSection'>) {
+export function PackedSection({
+  items,
+  ...row
+}: { items: PackingItemView[] } & Omit<RowProps, 'item' | 'showSection'>) {
   const [open, setOpen] = React.useState(false)
   if (items.length === 0) return null
   return (
@@ -182,7 +189,11 @@ export function AddBox({ list, sections, section, onSectionChange, onAdd, onPast
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2" aria-label={list === 'shared' ? 'Add to the shared list' : 'Add to your list'}>
+    <form
+      onSubmit={submit}
+      className="flex flex-col gap-2"
+      aria-label={list === 'shared' ? 'Add to the shared list' : 'Add to your list'}
+    >
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input
           ref={inputRef}
@@ -311,10 +322,23 @@ export function PackingItemSheet({ open, onOpenChange, item, sections, members, 
     >
       <form id={formId} noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <Field label="Text">
-          <Input name="text" autoComplete="off" maxLength={CAPS.listText + 20} value={text} onChange={(e) => setText(e.target.value)} />
+          <Input
+            name="text"
+            autoComplete="off"
+            maxLength={CAPS.listText + 20}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
         </Field>
         <Field label="Section" hint="Optional. Items with no section sit under Other.">
-          <Input name="section" autoComplete="off" list={listId} maxLength={CAPS.section} value={section} onChange={(e) => setSection(e.target.value)} />
+          <Input
+            name="section"
+            autoComplete="off"
+            list={listId}
+            maxLength={CAPS.section}
+            value={section}
+            onChange={(e) => setSection(e.target.value)}
+          />
         </Field>
         <SectionSuggestions id={listId} sections={sections} />
         {item.list === 'shared' && (
@@ -354,7 +378,16 @@ type PasteSheetProps = {
 }
 
 /** "Paste a list": one item per line, added together (AC-8). */
-export function PasteSheet({ open, onOpenChange, list, sections, section, onSectionChange, room, onAdd }: PasteSheetProps) {
+export function PasteSheet({
+  open,
+  onOpenChange,
+  list,
+  sections,
+  section,
+  onSectionChange,
+  room,
+  onAdd,
+}: PasteSheetProps) {
   const formId = React.useId()
   const listId = React.useId()
   const [raw, setRaw] = React.useState('')
@@ -393,20 +426,35 @@ export function PasteSheet({ open, onOpenChange, list, sections, section, onSect
       open={open}
       onOpenChange={onOpenChange}
       title="Paste a list"
-      description={list === 'shared' ? 'One item per line. They go on the shared list.' : 'One item per line. They go on your own list.'}
+      description={
+        list === 'shared'
+          ? 'One item per line. They go on the shared list.'
+          : 'One item per line. They go on your own list.'
+      }
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="submit" form={formId} loading={saving} disabled={parsed.lines.length === 0 || parsed.problem !== null}>
+          <Button
+            type="submit"
+            form={formId}
+            loading={saving}
+            disabled={parsed.lines.length === 0 || parsed.problem !== null}
+          >
             {parsed.lines.length > 0 ? `Add ${countLabel(parsed.lines.length)}` : 'Add'}
           </Button>
         </>
       }
     >
       <form id={formId} noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-        <Field label="Your list" hint={parsed.lines.length > 0 ? countLabel(parsed.lines.length) : 'Bullets and checkboxes are removed for you.'} error={parsed.problem}>
+        <Field
+          label="Your list"
+          hint={
+            parsed.lines.length > 0 ? countLabel(parsed.lines.length) : 'Bullets and checkboxes are removed for you.'
+          }
+          error={parsed.problem}
+        >
           <Textarea
             name="list"
             rows={8}
@@ -416,7 +464,14 @@ export function PasteSheet({ open, onOpenChange, list, sections, section, onSect
           />
         </Field>
         <Field label="Section" hint="Optional. All the pasted items go in this section.">
-          <Input name="section" autoComplete="off" list={listId} maxLength={CAPS.section} value={section} onChange={(e) => onSectionChange(e.target.value)} />
+          <Input
+            name="section"
+            autoComplete="off"
+            list={listId}
+            maxLength={CAPS.section}
+            value={section}
+            onChange={(e) => onSectionChange(e.target.value)}
+          />
         </Field>
         <SectionSuggestions id={listId} sections={sections} />
         {error && <FormMessage>{error}</FormMessage>}

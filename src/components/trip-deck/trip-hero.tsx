@@ -7,7 +7,15 @@ import './trip-deck.css'
 type HeroTrip = TripLines & Pick<TripCard, 'id' | 'cover' | 'coverPhoto'>
 
 /** The page behind a trip: its cover, very blurred and faint, over a warm near black. */
-export function TripBackdrop({ trip, ref, fixed }: { trip: HeroTrip; ref?: React.Ref<HTMLDivElement>; fixed?: boolean }) {
+export function TripBackdrop({
+  trip,
+  ref,
+  fixed,
+}: {
+  trip: HeroTrip
+  ref?: React.Ref<HTMLDivElement>
+  fixed?: boolean
+}) {
   const art = useDeckArt(trip)
   return (
     <div ref={ref} className={fixed ? 'immersive-bg immersive-bg-page' : 'immersive-bg'} aria-hidden>
@@ -42,7 +50,14 @@ export function TripHero({
     <div ref={heroRef} className="immersive-hero">
       <div ref={frameRef} className="immersive-frame" style={viewTransitionName ? { viewTransitionName } : undefined}>
         {art.src ? (
-          <img className="deck-image" src={art.src} srcSet={art.srcSet} sizes="(min-width: 704px) 44rem, 100vw" alt="" draggable={false} />
+          <img
+            className="deck-image"
+            src={art.src}
+            srcSet={art.srcSet}
+            sizes="(min-width: 704px) 44rem, 100vw"
+            alt=""
+            draggable={false}
+          />
         ) : (
           <span className="deck-image" style={art.gradient} />
         )}

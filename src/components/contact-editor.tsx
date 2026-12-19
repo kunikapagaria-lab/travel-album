@@ -13,10 +13,19 @@ import { dayRange } from '../../shared/time'
 
 const UNDO_MS = 6000
 
-type SheetState = { mode: 'create'; id: string; initial: ContactFormValues } | { mode: 'edit'; contact: ContactView; initial: ContactFormValues }
+type SheetState =
+  | { mode: 'create'; id: string; initial: ContactFormValues }
+  | { mode: 'edit'; contact: ContactView; initial: ContactFormValues }
 
 /** A new contact starts as a driver with WhatsApp on (spec 0009, AC-5). */
-const blank = (link: ContactLinkInput): ContactFormValues => ({ name: '', role: 'driver', phone: '', hasWhatsApp: true, notes: '', link })
+const blank = (link: ContactLinkInput): ContactFormValues => ({
+  name: '',
+  role: 'driver',
+  phone: '',
+  hasWhatsApp: true,
+  notes: '',
+  link,
+})
 
 const formOf = (c: ContactView): ContactFormValues => ({
   name: c.name,

@@ -27,11 +27,18 @@ function AlbumsPage() {
 
   React.useEffect(() => {
     if (!trips.data) return
-    for (const t of trips.data) void refreshAlbum(user.id, { id: t.id, name: t.name, startDay: t.startDay, endDay: t.endDay })
+    for (const t of trips.data)
+      void refreshAlbum(user.id, { id: t.id, name: t.name, startDay: t.startDay, endDay: t.endDay })
   }, [trips.data, user.id])
 
-  const sorted = React.useMemo(() => [...albums.data].sort((a, b) => b.startDay.localeCompare(a.startDay)), [albums.data])
-  const goneIds = React.useMemo(() => new Set(known ? sorted.filter((a) => !known.has(a.tripId)).map((a) => a.tripId) : []), [known, sorted])
+  const sorted = React.useMemo(
+    () => [...albums.data].sort((a, b) => b.startDay.localeCompare(a.startDay)),
+    [albums.data],
+  )
+  const goneIds = React.useMemo(
+    () => new Set(known ? sorted.filter((a) => !known.has(a.tripId)).map((a) => a.tripId) : []),
+    [known, sorted],
+  )
 
   if (albums.ready && !albums.failed && sorted.length > 0) {
     return <AlbumsWheel albums={sorted} userId={user.id} goneIds={goneIds} />
@@ -50,7 +57,9 @@ function AlbumsPage() {
       {!albums.ready ? (
         <div role="status" aria-label="Loading your albums" />
       ) : albums.failed ? (
-        <p role="alert" className="mt-6 rounded-xl bg-card px-4 py-3 text-body shadow-card">This browser can't keep photos on this device</p>
+        <p role="alert" className="mt-6 rounded-xl bg-card px-4 py-3 text-body shadow-card">
+          This browser can't keep photos on this device
+        </p>
       ) : (
         <EmptyState
           icon={Images}

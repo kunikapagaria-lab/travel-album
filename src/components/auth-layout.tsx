@@ -35,7 +35,10 @@ export function AuthLayout({ title, line, search, children }: AuthLayoutProps) {
         headline={title}
         line={line}
       />
-      <main id="main" className="flex w-full max-w-md flex-col gap-6 px-gutter pt-8 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+      <main
+        id="main"
+        className="flex w-full max-w-md flex-col gap-6 px-gutter pt-8 pb-[calc(env(safe-area-inset-bottom)+2rem)]"
+      >
         {children}
       </main>
     </div>

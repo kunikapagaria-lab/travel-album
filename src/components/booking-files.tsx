@@ -83,7 +83,13 @@ function RefusedList({ refused }: { refused: string[] }) {
   )
 }
 
-function Row({ icon: Icon, name, meta, actions, children }: {
+function Row({
+  icon: Icon,
+  name,
+  meta,
+  actions,
+  children,
+}: {
   icon: React.ElementType
   name: React.ReactNode
   meta?: React.ReactNode
@@ -172,7 +178,9 @@ export function FormFiles({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="pb-1 text-label text-muted-foreground">Files</legend>
-      <p className="text-body-sm text-muted-foreground">PDF, JPEG, PNG, WebP or HEIC, up to 10 MB each. They upload once the booking is saved.</p>
+      <p className="text-body-sm text-muted-foreground">
+        PDF, JPEG, PNG, WebP or HEIC, up to 10 MB each. They upload once the booking is saved.
+      </p>
       {picked.length > 0 && (
         <ul className="flex flex-col divide-y divide-border">
           {picked.map((p) => {
@@ -228,7 +236,11 @@ function FileMeta({ size, mark }: { size: number; mark: FileMark }) {
         <>
           <span aria-hidden>·</span>
           <span className={cn('inline-flex items-center gap-1', mark === 'saved' && 'text-success-foreground')}>
-            {mark === 'saved' ? <CircleCheck className="size-3.5" aria-hidden /> : <CloudOff className="size-3.5" aria-hidden />}
+            {mark === 'saved' ? (
+              <CircleCheck className="size-3.5" aria-hidden />
+            ) : (
+              <CloudOff className="size-3.5" aria-hidden />
+            )}
             {MARK_TEXT[mark]}
           </span>
         </>
@@ -242,7 +254,15 @@ function FileMeta({ size, mark }: { size: number; mark: FileMark }) {
  * the app, delete with a confirm, add more that upload at once. Each file says
  * whether it is saved on the phone (spec 0011, AC-17, AC-18).
  */
-export function BookingFiles({ booking, online, tripEndDay }: { booking: BookingView; online: boolean; tripEndDay: string }) {
+export function BookingFiles({
+  booking,
+  online,
+  tripEndDay,
+}: {
+  booking: BookingView
+  online: boolean
+  tripEndDay: string
+}) {
   const queryClient = useQueryClient()
   const uploads = useUploads(booking.id)
   const del = useDeleteAttachment(booking.tripId)
@@ -263,49 +283,53 @@ export function BookingFiles({ booking, online, tripEndDay }: { booking: Booking
       <h3 id={`files-${booking.id}`} className="text-label text-muted-foreground">
         Files
       </h3>
-      {empty && <p className="text-body-sm text-muted-foreground">No files yet. Add the ticket PDF or a screenshot of the voucher.</p>}
+      {empty && (
+        <p className="text-body-sm text-muted-foreground">
+          No files yet. Add the ticket PDF or a screenshot of the voucher.
+        </p>
+      )}
       {!empty && (
         <ul className="flex flex-col divide-y divide-border">
           {booking.attachments.map((a) => {
             const mark = fileMark(states.get(a.id), { online, pastCleanup: past })
             const canOpen = mark !== 'unavailable'
             return (
-            <Row
-              key={a.id}
-              icon={fileIcon(a.contentType)}
-              name={
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewing(a)
-                    setViewerOpen(true)
-                  }}
-                  disabled={!canOpen}
-                  className={cn(
-                    '-my-2 rounded-sm py-2 text-left underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                    !canOpen && 'cursor-not-allowed opacity-60',
-                  )}
-                >
-                  {a.fileName}
-                </button>
-              }
-              meta={<FileMeta size={a.size} mark={mark} />}
-              actions={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Delete ${a.fileName}`}
-                  className="text-destructive"
-                  disabled={!online}
-                  onClick={() => {
-                    setConfirm(a)
-                    setConfirmOpen(true)
-                  }}
-                >
-                  <Trash2 aria-hidden />
-                </Button>
-              }
-            />
+              <Row
+                key={a.id}
+                icon={fileIcon(a.contentType)}
+                name={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewing(a)
+                      setViewerOpen(true)
+                    }}
+                    disabled={!canOpen}
+                    className={cn(
+                      '-my-2 rounded-sm py-2 text-left underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                      !canOpen && 'cursor-not-allowed opacity-60',
+                    )}
+                  >
+                    {a.fileName}
+                  </button>
+                }
+                meta={<FileMeta size={a.size} mark={mark} />}
+                actions={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete ${a.fileName}`}
+                    className="text-destructive"
+                    disabled={!online}
+                    onClick={() => {
+                      setConfirm(a)
+                      setConfirmOpen(true)
+                    }}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                }
+              />
             )
           })}
           {pending.map((u) => (

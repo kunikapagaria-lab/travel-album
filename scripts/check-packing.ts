@@ -60,13 +60,28 @@ async function check(name: string, fn: () => Promise<void>) {
   console.log(`  ok  ${name}`)
 }
 
-type Item = { id: string; list: 'shared' | 'mine'; text: string; section: string | null; assigneeId: string | null; packed: boolean; packedBy: string | null; sortKey: string }
+type Item = {
+  id: string
+  list: 'shared' | 'mine'
+  text: string
+  section: string | null
+  assigneeId: string | null
+  packed: boolean
+  packedBy: string | null
+  sortKey: string
+}
 const newItem = (over: Record<string, unknown> = {}) => ({ id: uuidv7(), list: 'shared', text: 'Speaker', ...over })
 
 console.log(`Using throwaway database ${db.databaseName}`)
 try {
   await ensureIndexes(db)
-  await users.insertMany([OWNER, EDITOR, STRANGER].map((id) => ({ _id: new ObjectId(id), name: NAMES[id], email: `${NAMES[id]}@example.com` })))
+  await users.insertMany(
+    [OWNER, EDITOR, STRANGER].map((id) => ({
+      _id: new ObjectId(id),
+      name: NAMES[id],
+      email: `${NAMES[id]}@example.com`,
+    })),
+  )
   const at = '2026-11-01T00:00:00.000Z'
   const trip = makeTrip({
     members: [
@@ -131,18 +146,21 @@ try {
     assert.equal(cleared.body.assigneeId, null)
   })
 
-  await check('AC-3, AC-19 ticking records who ticked; the later person wins; unticking clears; fields merge', async () => {
-    const a = await call(OWNER, 'PATCH', `${base}/${speaker.id}`, { packed: true })
-    assert.deepEqual([a.body.packed, a.body.packedBy], [true, OWNER])
-    const b = await call(EDITOR, 'PATCH', `${base}/${speaker.id}`, { packed: true })
-    assert.equal(b.body.packedBy, EDITOR)
-    await call(OWNER, 'PATCH', `${base}/${speaker.id}`, { text: 'Big speaker' })
-    await call(EDITOR, 'PATCH', `${base}/${speaker.id}`, { section: 'Music' })
-    const row = await packingItems.findOne({ _id: speaker.id })
-    assert.deepEqual([row?.text, row?.section, row?.packed], ['Big speaker', 'Music', true])
-    const c = await call(OWNER, 'PATCH', `${base}/${speaker.id}`, { packed: false })
-    assert.deepEqual([c.body.packed, c.body.packedBy], [false, null])
-  })
+  await check(
+    'AC-3, AC-19 ticking records who ticked; the later person wins; unticking clears; fields merge',
+    async () => {
+      const a = await call(OWNER, 'PATCH', `${base}/${speaker.id}`, { packed: true })
+      assert.deepEqual([a.body.packed, a.body.packedBy], [true, OWNER])
+      const b = await call(EDITOR, 'PATCH', `${base}/${speaker.id}`, { packed: true })
+      assert.equal(b.body.packedBy, EDITOR)
+      await call(OWNER, 'PATCH', `${base}/${speaker.id}`, { text: 'Big speaker' })
+      await call(EDITOR, 'PATCH', `${base}/${speaker.id}`, { section: 'Music' })
+      const row = await packingItems.findOne({ _id: speaker.id })
+      assert.deepEqual([row?.text, row?.section, row?.packed], ['Big speaker', 'Music', true])
+      const c = await call(OWNER, 'PATCH', `${base}/${speaker.id}`, { packed: false })
+      assert.deepEqual([c.body.packed, c.body.packedBy], [false, null])
+    },
+  )
 
   await check('A patch to a deleted item is 404, and an empty patch is 400', async () => {
     assert.equal((await call(OWNER, 'PATCH', `${base}/${uuidv7()}`, { text: 'x' })).status, 404)
@@ -176,7 +194,10 @@ try {
   await check('AC-14 a stranger gets 403; an id from another trip is 404; no tripId answers 404', async () => {
     assert.equal((await call(STRANGER, 'GET', base)).status, 403)
     assert.equal((await call(STRANGER, 'POST', base, newItem())).status, 403)
-    assert.equal((await call(STRANGER, 'POST', `${base}/bulk`, { list: 'shared', items: [{ id: uuidv7(), text: 'x' }] })).status, 403)
+    assert.equal(
+      (await call(STRANGER, 'POST', `${base}/bulk`, { list: 'shared', items: [{ id: uuidv7(), text: 'x' }] })).status,
+      403,
+    )
     assert.equal((await call(STRANGER, 'POST', `${base}/untick`, { list: 'shared' })).status, 403)
     assert.equal((await call(null, 'GET', base)).status, 401)
     const theirs = makePacking(other)
@@ -192,7 +213,10 @@ try {
     const items = ['Passport', 'Visa', 'Tickets'].map((text) => ({ id: uuidv7(), text }))
     const r = await call(OWNER, 'POST', `${base}/bulk`, { list: 'shared', section: 'Documents', items })
     assert.equal(r.status, 201)
-    assert.deepEqual((r.body as Item[]).map((x) => x.text), ['Passport', 'Visa', 'Tickets'])
+    assert.deepEqual(
+      (r.body as Item[]).map((x) => x.text),
+      ['Passport', 'Visa', 'Tickets'],
+    )
     assert.ok((r.body as Item[]).every((x) => x.section === 'Documents'))
     const keys = (r.body as Item[]).map((x) => x.sortKey)
     assert.deepEqual([...keys].sort(), keys)
@@ -219,7 +243,9 @@ try {
     assert.ok((await packingItems.findOne({ text: 'Editor packed' }))?.packed)
     const all = await call(EDITOR, 'POST', `${base}/untick`, { list: 'shared' })
     assert.ok(all.body.changed >= 1)
-    assert.ok(((await call(OWNER, 'GET', base)).body as Item[]).filter((x) => x.list === 'shared').every((x) => !x.packed))
+    assert.ok(
+      ((await call(OWNER, 'GET', base)).body as Item[]).filter((x) => x.list === 'shared').every((x) => !x.packed),
+    )
     const none = await call(EDITOR, 'POST', `${base}/untick`, { list: 'shared' })
     assert.equal(none.body.changed, 0)
   })
@@ -228,7 +254,12 @@ try {
     const made = await call(OWNER, 'POST', base, newItem({ text: 'Umbrella', section: 'Rain' }))
     assert.equal((await call(OWNER, 'DELETE', `${base}/${made.body.id}`)).status, 204)
     assert.equal((await call(OWNER, 'DELETE', `${base}/${made.body.id}`)).status, 404)
-    const back = await call(OWNER, 'POST', base, { id: made.body.id, list: 'shared', text: 'Umbrella', section: 'Rain' })
+    const back = await call(OWNER, 'POST', base, {
+      id: made.body.id,
+      list: 'shared',
+      text: 'Umbrella',
+      section: 'Rain',
+    })
     assert.equal(back.status, 201)
   })
 
@@ -256,13 +287,23 @@ try {
     const mine = await call(OWNER, 'POST', base, newItem({ list: 'mine', text: 'Still room on mine' }))
     assert.equal(mine.status, 201)
     const haveMine = await packingItems.countDocuments({ tripId: trip._id, ownerId: OWNER })
-    await packingItems.insertMany(keysAtEnd(null, LIMITS.packingItems - 5 - haveMine).map((sortKey) => makePacking(trip, { ownerId: OWNER, sortKey })))
+    await packingItems.insertMany(
+      keysAtEnd(null, LIMITS.packingItems - 5 - haveMine).map((sortKey) =>
+        makePacking(trip, { ownerId: OWNER, sortKey }),
+      ),
+    )
     const room = 5
-    const tooMany = await call(OWNER, 'POST', `${base}/bulk`, { list: 'mine', items: Array.from({ length: 6 }, () => ({ id: uuidv7(), text: 'x' })) })
+    const tooMany = await call(OWNER, 'POST', `${base}/bulk`, {
+      list: 'mine',
+      items: Array.from({ length: 6 }, () => ({ id: uuidv7(), text: 'x' })),
+    })
     assert.equal(tooMany.status, 409)
     assert.equal(tooMany.body.error.message, `You can add ${room} more items to this list; your paste has 6`)
     assert.equal(await packingItems.countDocuments({ tripId: trip._id, ownerId: OWNER }), LIMITS.packingItems - room)
-    const fits = await call(OWNER, 'POST', `${base}/bulk`, { list: 'mine', items: Array.from({ length: 5 }, () => ({ id: uuidv7(), text: 'x' })) })
+    const fits = await call(OWNER, 'POST', `${base}/bulk`, {
+      list: 'mine',
+      items: Array.from({ length: 5 }, () => ({ id: uuidv7(), text: 'x' })),
+    })
     assert.equal(fits.status, 201)
   })
 

@@ -36,7 +36,8 @@ function change(next: Upload[]) {
   uploads = next
   for (const l of listeners) l()
 }
-const patch = (id: string, fields: Partial<Upload>) => change(uploads.map((u) => (u.id === id ? { ...u, ...fields } : u)))
+const patch = (id: string, fields: Partial<Upload>) =>
+  change(uploads.map((u) => (u.id === id ? { ...u, ...fields } : u)))
 
 /** This booking's files that are uploading or failed, in pick order. */
 export function useUploads(bookingId: string | null | undefined): Upload[] {
@@ -66,7 +67,8 @@ function putWithProgress(url: string, file: File, contentType: string, onProgres
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onProgress(e.loaded / e.total)
     }
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`)))
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`))
     xhr.onerror = () => reject(new Error('Upload failed'))
     xhr.send(file)
   })
@@ -82,7 +84,9 @@ async function runUpload(_queryClient: QueryClient, u: Upload): Promise<boolean>
   patch(u.id, { status: 'uploading', progress: 0, error: undefined })
   try {
     const param = { id: u.tripId, bookingId: u.bookingId }
-    const link = await (await api.trips[':id'].bookings[':bookingId'].attachments.upload.$post({ param, json: { id: u.id, ...meta } })).json()
+    const link = await (
+      await api.trips[':id'].bookings[':bookingId'].attachments.upload.$post({ param, json: { id: u.id, ...meta } })
+    ).json()
     await putWithProgress(link.url, u.file, check.contentType, (p) => patch(u.id, { progress: p }))
     await api.trips[':id'].bookings[':bookingId'].attachments[':attachmentId'].confirm.$post({
       param: { ...param, attachmentId: u.id },
@@ -111,7 +115,14 @@ export async function uploadAll(
   bookingId: string,
   picked: readonly PickedFile[],
 ): Promise<{ failed: number }> {
-  const added: Upload[] = picked.map((p) => ({ id: p.id, tripId, bookingId, file: p.file, status: 'uploading', progress: 0 }))
+  const added: Upload[] = picked.map((p) => ({
+    id: p.id,
+    tripId,
+    bookingId,
+    file: p.file,
+    status: 'uploading',
+    progress: 0,
+  }))
   change([...uploads.filter((u) => !added.some((a) => a.id === u.id)), ...added])
   let failed = 0
   for (const u of added) if (!(await runUpload(queryClient, u))) failed++

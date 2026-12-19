@@ -34,13 +34,21 @@ describe('AC-12: delivering the PDF', () => {
   })
 
   it('downloads instead when the sheet refuses, so the file is never lost', async () => {
-    const e = env({ canShare: () => true, share: vi.fn().mockRejectedValue(new DOMException('too late', 'NotAllowedError')) })
+    const e = env({
+      canShare: () => true,
+      share: vi.fn().mockRejectedValue(new DOMException('too late', 'NotAllowedError')),
+    })
     expect(await deliverPdf(blob, 'a.pdf', e)).toBe('saved')
     expect(e.save).toHaveBeenCalledOnce()
   })
 
   it('downloads when asking if it can share throws', async () => {
-    const e = env({ canShare: () => { throw new Error('nope') }, share: vi.fn() })
+    const e = env({
+      canShare: () => {
+        throw new Error('nope')
+      },
+      share: vi.fn(),
+    })
     expect(await deliverPdf(blob, 'a.pdf', e)).toBe('saved')
   })
 })

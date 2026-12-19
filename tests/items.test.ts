@@ -4,7 +4,13 @@ import { sortKeyBetween } from '../shared/order.js'
 import { mapsHref } from '../shared/place.js'
 import { createItemInput, patchItemInput, type ItemDoc } from '../shared/schema/index.js'
 import { istClockOf, istDayOf, istMoment } from '../shared/time.js'
-import { applyItemPatch, changedItemFields as changedDocFields, moveKey, newItemDoc, toItemView } from '../server/domain/items.js'
+import {
+  applyItemPatch,
+  changedItemFields as changedDocFields,
+  moveKey,
+  newItemDoc,
+  toItemView,
+} from '../server/domain/items.js'
 import { ApiError } from '../server/errors.js'
 import {
   changedItemFields,
@@ -60,14 +66,18 @@ describe('mapsHref (AC-7)', () => {
     expect(mapsHref({ name: 'Chapora Fort', address: 'Vagator, Goa' })).toBe(
       'https://www.google.com/maps/search/?api=1&query=Chapora%20Fort%2C%20Vagator%2C%20Goa',
     )
-    expect(mapsHref({ name: 'Café & Co', address: '  ' })).toBe('https://www.google.com/maps/search/?api=1&query=Caf%C3%A9%20%26%20Co')
+    expect(mapsHref({ name: 'Café & Co', address: '  ' })).toBe(
+      'https://www.google.com/maps/search/?api=1&query=Caf%C3%A9%20%26%20Co',
+    )
   })
 })
 
 describe('item input schemas (AC-7, AC-12)', () => {
   const base = { id: uuidv7(), title: 'Lunch' }
   it('accepts only https maps links', () => {
-    expect(createItemInput.safeParse({ ...base, place: { name: 'X', mapsUrl: 'https://maps.google.com/?q=x' } }).success).toBe(true)
+    expect(
+      createItemInput.safeParse({ ...base, place: { name: 'X', mapsUrl: 'https://maps.google.com/?q=x' } }).success,
+    ).toBe(true)
     for (const bad of ['javascript:alert(1)', 'http://maps.google.com', 'ftp://x.y', 'not a link']) {
       expect(createItemInput.safeParse({ ...base, place: { name: 'X', mapsUrl: bad } }).success).toBe(false)
     }
@@ -77,7 +87,9 @@ describe('item input schemas (AC-7, AC-12)', () => {
     expect(createItemInput.safeParse({ ...base, startDay: null, startTime: '09:00' }).success).toBe(false)
     expect(createItemInput.safeParse({ ...base, startDay: null, endDay: '2026-12-22' }).success).toBe(false)
     expect(createItemInput.safeParse({ ...base, startDay: '2026-12-22', endDay: '2026-12-22' }).success).toBe(false)
-    expect(createItemInput.safeParse({ ...base, startDay: '2026-12-22', endDay: '2026-12-24', startTime: '07:15' }).success).toBe(true)
+    expect(
+      createItemInput.safeParse({ ...base, startDay: '2026-12-22', endDay: '2026-12-24', startTime: '07:15' }).success,
+    ).toBe(true)
   })
   it('normalizes a typed cost to canonical money', () => {
     const parsed = createItemInput.parse({ ...base, estimatedCost: '1500' })
@@ -91,7 +103,8 @@ describe('item input schemas (AC-7, AC-12)', () => {
 })
 
 describe('newItemDoc (AC-3, AC-12)', () => {
-  const create = (over: object) => newItemDoc(createItemInput.parse({ id: uuidv7(), title: 'Walk', ...over }), trip, OWNER, NOW, 'a5')
+  const create = (over: object) =>
+    newItemDoc(createItemInput.parse({ id: uuidv7(), title: 'Walk', ...over }), trip, OWNER, NOW, 'a5')
   it('builds startAt from the day and the India time, and takes the end key', () => {
     const doc = create({ startDay: '2026-12-21', startTime: '09:30' })
     expect(doc.startAt).toBe('2026-12-21T04:00:00.000Z')
@@ -116,7 +129,11 @@ describe('applyItemPatch (AC-4)', () => {
     expect(needsNewKey).toBe(true)
   })
   it('Not scheduled clears the time and the last day', () => {
-    const span = makeItem(trip, { startDay: '2026-12-21', endDay: '2026-12-23', startAt: istMoment('2026-12-21', '06:00') })
+    const span = makeItem(trip, {
+      startDay: '2026-12-21',
+      endDay: '2026-12-23',
+      startAt: istMoment('2026-12-21', '06:00'),
+    })
     const { doc } = applyItemPatch(span, { startDay: null }, trip, OWNER, NOW)
     expect([doc.startDay, doc.endDay, doc.startAt, doc.endAt]).toEqual([null, null, null, null])
   })
@@ -126,7 +143,9 @@ describe('applyItemPatch (AC-4)', () => {
   })
   it('refuses a span pushed past the trip, on the last day field', () => {
     const span = untimed({ startDay: '2026-12-20', endDay: '2026-12-23' })
-    expect(errorFields(() => applyItemPatch(span, { startDay: '2026-12-23' }, trip, OWNER, NOW))).toHaveProperty('endDay')
+    expect(errorFields(() => applyItemPatch(span, { startDay: '2026-12-23' }, trip, OWNER, NOW))).toHaveProperty(
+      'endDay',
+    )
   })
   it('clearing the time keeps the day; only changed fields go to $set', () => {
     const { doc, needsNewKey } = applyItemPatch(timed, { startTime: null, title: 'Breakfast' }, trip, OWNER, NOW)
@@ -173,7 +192,14 @@ describe('layoutPlan (AC-1, AC-2)', () => {
   const plan = layoutPlan(trip, items)
 
   it('has one entry per trip date, numbered from 1', () => {
-    expect(plan.days.map((d) => d.day)).toEqual(['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25'])
+    expect(plan.days.map((d) => d.day)).toEqual([
+      '2026-12-20',
+      '2026-12-21',
+      '2026-12-22',
+      '2026-12-23',
+      '2026-12-24',
+      '2026-12-25',
+    ])
     expect(plan.days[2]!.number).toBe(3)
   })
   it('orders timed by time, then untimed by order', () => {
@@ -202,10 +228,15 @@ describe('the item form (AC-3, AC-4, AC-5)', () => {
   it('sends only what changed, and "1500" for a stored "1500.00" is no change', () => {
     const v = formFromItem(item)
     expect(changedItemFields(v, { ...v, cost: '1500' })).toEqual({})
-    expect(changedItemFields(v, { ...v, title: 'Tea walk', startTime: '' })).toEqual({ title: 'Tea walk', startTime: null })
+    expect(changedItemFields(v, { ...v, title: 'Tea walk', startTime: '' })).toEqual({
+      title: 'Tea walk',
+      startTime: null,
+    })
   })
   it('a place with only an address asks for its name', () => {
-    expect(checkItemForm({ ...emptyForm('2026-12-21'), title: 'Dinner', placeAddress: 'MG Road' })).toHaveProperty(['place.name'])
+    expect(checkItemForm({ ...emptyForm('2026-12-21'), title: 'Dinner', placeAddress: 'MG Road' })).toHaveProperty([
+      'place.name',
+    ])
     expect(checkItemForm({ ...emptyForm(null), title: 'Dinner' })).toEqual({})
   })
   it('several days without a last day asks for one', () => {
@@ -232,7 +263,12 @@ describe('reorder helpers (AC-6)', () => {
   it('gives a key for the instant update, or null when the cache is out of order', () => {
     const k = optimisticKey([a!, c!, b!], c!.id)!
     expect(k > 'a0' && k < 'a1').toBe(true)
-    expect(optimisticKey([c!, b!, a!].map((x, i) => ({ ...x, sortKey: ['a5', 'a1', 'a0'][i]! })), b!.id)).toBeNull()
+    expect(
+      optimisticKey(
+        [c!, b!, a!].map((x, i) => ({ ...x, sortKey: ['a5', 'a1', 'a0'][i]! })),
+        b!.id,
+      ),
+    ).toBeNull()
   })
 })
 

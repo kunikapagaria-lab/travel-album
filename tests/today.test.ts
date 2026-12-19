@@ -14,16 +14,35 @@ const ist = (day: string, clock: string) => new Date(at(day, clock))
 const D2 = '2026-12-21'
 
 const breakfast = makeItem(trip, { title: 'Breakfast', startDay: D2, startAt: at(D2, '09:00'), sortKey: 'a0' })
-const museum = makeItem(trip, { title: 'Museum', startDay: D2, startAt: at(D2, '10:00'), endAt: at(D2, '12:30'), sortKey: 'a1' })
+const museum = makeItem(trip, {
+  title: 'Museum',
+  startDay: D2,
+  startAt: at(D2, '10:00'),
+  endAt: at(D2, '12:30'),
+  sortKey: 'a1',
+})
 const market = makeItem(trip, { title: 'Market', startDay: D2, startAt: null, sortKey: 'a2', place: null })
 const train = makeBooking(trip, {
-  type: 'train', title: 'Munnar to Kochi', startDay: D2, startAt: at(D2, '15:00'), endAt: at(D2, '18:00'), travellerIds: [OWNER],
+  type: 'train',
+  title: 'Munnar to Kochi',
+  startDay: D2,
+  startAt: at(D2, '15:00'),
+  endAt: at(D2, '18:00'),
+  travellerIds: [OWNER],
   details: {},
 } as never)
 const flight = makeBooking(trip) // 2026-12-20, past by Day 2
 const hotel = makeBooking(trip, {
-  type: 'hotel', title: 'Tea County', startDay: '2026-12-20', endDay: '2026-12-23',
-  startAt: at('2026-12-20', '14:00'), endAt: at('2026-12-23', '11:00'), from: { name: 'Tea County' }, to: null, details: {}, travellerIds: [EDITOR],
+  type: 'hotel',
+  title: 'Tea County',
+  startDay: '2026-12-20',
+  endDay: '2026-12-23',
+  startAt: at('2026-12-20', '14:00'),
+  endAt: at('2026-12-23', '11:00'),
+  from: { name: 'Tea County' },
+  to: null,
+  details: {},
+  travellerIds: [EDITOR],
 } as never)
 const museumGuide = makeContact(trip, { name: 'Museum desk', role: 'other', link: { kind: 'item', id: museum._id } })
 const dayDriver = makeContact(trip, { name: 'Ravi', role: 'driver', link: { kind: 'day', day: D2 } })

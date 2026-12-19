@@ -16,8 +16,14 @@ const share = (name: string, withPhoto = true): PublicShare => ({
       ...(withPhoto
         ? {
             coverPhoto: {
-              provider: 'unsplash' as const, photoId: 'p1', baseUrl: 'https://images.unsplash.com/photo-p1', color: '#336699',
-              width: 4000, height: 3000, alt: null, place: 'Munnar',
+              provider: 'unsplash' as const,
+              photoId: 'p1',
+              baseUrl: 'https://images.unsplash.com/photo-p1',
+              color: '#336699',
+              width: 4000,
+              height: 3000,
+              alt: null,
+              place: 'Munnar',
               credit: { name: 'A', profileUrl: 'https://unsplash.com/@a', photoUrl: 'https://unsplash.com/photos/p1' },
             },
           }
@@ -29,7 +35,9 @@ const share = (name: string, withPhoto = true): PublicShare => ({
 
 describe('the shared page head (spec 0024, AC-14, AC-15)', () => {
   it('escapes every character that could break out of a tag', () => {
-    expect(escapeHtml(`"><script>alert('x')</script>&`)).toBe('&quot;&gt;&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;&amp;')
+    expect(escapeHtml(`"><script>alert('x')</script>&`)).toBe(
+      '&quot;&gt;&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;&amp;',
+    )
   })
 
   it('writes the trip name, dates, destinations and cover picture into the head', () => {
@@ -43,7 +51,9 @@ describe('the shared page head (spec 0024, AC-14, AC-15)', () => {
   })
 
   it('asks search engines not to index the page', () => {
-    expect(sharePageHtml(template, headFor(share('Trip')), 'https://x.app/s/abc')).toContain('<meta name="robots" content="noindex, nofollow" />')
+    expect(sharePageHtml(template, headFor(share('Trip')), 'https://x.app/s/abc')).toContain(
+      '<meta name="robots" content="noindex, nofollow" />',
+    )
   })
 
   it('has no picture tag and a small card when the trip has no place photo', () => {

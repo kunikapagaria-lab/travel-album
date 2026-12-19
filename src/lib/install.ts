@@ -28,7 +28,11 @@ function isInstalled(): boolean {
   return Boolean(standaloneQuery()?.matches || nav.standalone)
 }
 
-const ios = isIos({ userAgent: navigator.userAgent, platform: navigator.platform, maxTouchPoints: navigator.maxTouchPoints })
+const ios = isIos({
+  userAgent: navigator.userAgent,
+  platform: navigator.platform,
+  maxTouchPoints: navigator.maxTouchPoints,
+})
 
 window.addEventListener('beforeinstallprompt', (event) => {
   // Keep it for our own button instead of the browser's mini bar.

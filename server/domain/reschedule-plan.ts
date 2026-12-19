@@ -84,5 +84,10 @@ export function planReschedule(
     if (link?.kind !== 'day' || link.day !== c.link.day) plannedContacts.push({ _id: c._id, link })
   }
 
-  return { trip: { startDay: newStart, endDay: newEnd, days }, items: plannedItems, contacts: plannedContacts, movedToNotScheduled }
+  return {
+    trip: { startDay: newStart, endDay: newEnd, days },
+    items: plannedItems,
+    contacts: plannedContacts,
+    movedToNotScheduled,
+  }
 }
