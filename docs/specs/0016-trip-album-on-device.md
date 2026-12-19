@@ -5,6 +5,8 @@
 
 ## Summary
 
+> Update 2026-12-19: spec [0022](0022-album-photo-sync/index.md) supersedes the "never uploaded" rule (AC-22): photos now sync to your account.
+
 Each trip gets an Album tab where you add photos from your phone's gallery. They are shrunk, kept only on your device in the browser's own storage, and never sent anywhere. Photos group by trip day (read from the date inside each photo), can be linked to an itinerary item or booking, and carry a caption, a favorite heart, and a hand set order. You pick one photo as the album cover, and it also becomes your own trip cover. Companions never see any of it, and the whole feature works with no signal. The price of "never uploaded" is that a lost phone or cleared browser data loses the album until the backup export (#17) exists, so the album shows how much space it uses and whether the browser has promised to keep it.
 
 ## Context

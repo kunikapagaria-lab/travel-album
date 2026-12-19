@@ -10,8 +10,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 **Settled product decisions** (so later steps don't ask again):
 - Web app plus PWA (installable on your phone). Mobile first, works on desktop too.
 - Planning and the live trip are shared with your group. The album is personal to each person.
-- Trip plan data lives online so the group stays in sync. Photos stay only on your own device and are never uploaded. (Place photos for trip covers come from Unsplash; your own photos still never leave your device. See spec 0008.)
-- Tickets are entered by hand.
+- Trip plan data lives online so the group stays in sync. Album photos are kept on your phone first and backed up to your own account, private to you (spec 0022). (Place photos for trip covers come from Unsplash; your own photos still never leave your device. See spec 0008.)
+- Tickets can be read from a PDF or a photo on the phone, and filled in by hand.
 - One currency per trip, English only. Light and dark theme.
 - Personal project, no money making, no deadline.
 - Every piece of data has a privacy level: **private** (only you), **group** (trip companions), **public** (the shared itinerary). The shared itinerary never includes tickets, booking references, phone numbers, contacts, attachments, or expenses.
@@ -42,6 +42,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 20 | Itinerary PDF | Release 7 | planned |
 | 21 | Trip home redesign | Release 1 | done |
 | 22 | Navigation redesign | Release 1 | in-progress |
+| 23 | Album photo sync | Release 6 | in-progress |
 
 ## Foundations
 
@@ -268,6 +269,18 @@ Download a trip's album as a ZIP (photos plus captions), so a trip is never lost
   - [x] Failures and limits: unreadable photo, out of room, no changes while building (AC-17 to AC-19)
   - [ ] Last exported line, accessibility, real phone test with a large album, tests (AC-15, AC-16, AC-21). Line and sheet are built; a check in a real browser and the large album phone test are still to do
 Spec [0017](../specs/0017-album-backup-export.md) · code in `src/lib/export-rules.ts`, `src/lib/export-build.ts`, `src/lib/album-export.ts`, `src/lib/album.ts`, `src/lib/device-store.ts`, `src/components/export-parts.tsx`, `src/components/album-parts.tsx`, `src/routes/_app/trips/$tripId/album.tsx`, `tests/export-rules.test.ts`, `tests/album-export.test.ts`
+
+### 23. Album photo sync · in-progress
+Your album photos back up to your account and show on every device you sign in on. The phone copy stays first, so adding works offline. Each account gets 3 GB, a warning at 80%, and adding is blocked at the limit.
+**Done when:** a photo added on one phone appears on a second phone, delete and edits follow, and adding is blocked once the space is full.
+- [x] Design it (spec): `/architect album photo sync`
+- [ ] Build it: `/develop album photo sync`
+  - [ ] Limit constants, collections, indexes and the upload, confirm and link routes with the atomic space check (AC-1, AC-9, AC-11, AC-13, AC-14, AC-16, AC-17)
+  - [ ] List by cursor, edit and delete routes, stale upload clean up (AC-5, AC-6, AC-8)
+  - [ ] Phone database upgrade, upload worker and first usable album sync (AC-2, AC-3, AC-7, AC-15, AC-18, AC-19)
+  - [ ] Edits and deletes sync, usage footer, warning and blocked Add (AC-5, AC-6, AC-12, AC-13)
+  - [ ] Existing photos upload on their own, export fetches missing images, update spec 0016 (AC-4, AC-20)
+Spec [0022](../specs/0022-album-photo-sync/index.md)
 
 ### 18. Completed trip summary
 When a trip ends, a summary page shows the album cover, trip highlights, total spent by category, and the final settle up.
