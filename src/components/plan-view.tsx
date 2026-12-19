@@ -3,6 +3,7 @@ import * as React from 'react'
 import { DayChips, type DayChip } from '@/components/day-chips'
 import { DaySheet } from '@/components/day-sheet'
 import { ErrorState } from '@/components/empty-state'
+import { ItineraryImport } from '@/components/itinerary-import'
 import { PlanSection } from '@/components/plan-day'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/components/ui/sonner'
@@ -155,6 +156,7 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
 
   return (
     <>
+      <ItineraryImport trip={trip} existing={items.data} />
       <DayChips chips={chips} active={shownDay} onJump={jump} className="-mb-1" />
 
       <div

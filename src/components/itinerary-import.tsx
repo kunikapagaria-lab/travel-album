@@ -1,0 +1,168 @@
+import { FileText } from 'lucide-react'
+import * as React from 'react'
+import { v7 as uuidv7 } from 'uuid'
+import { FormMessage } from '@/components/auth-layout'
+import { ResponsiveSheet } from '@/components/responsive-sheet'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { toast } from '@/components/ui/sonner'
+import { checkPickedFile } from '@/lib/file-rules'
+import { parseItinerary, type ItineraryItem } from '@/lib/itinerary-parse'
+import { useCreateItem } from '@/lib/items'
+import { errorText } from '@/lib/trips'
+import type { ItemView } from '../../shared/schema/item-api'
+import type { TripView } from '../../shared/schema/trip-api'
+import { formatDayLabel } from '../../shared/time'
+
+/** Long itineraries run to many pages. */
+const MAX_PAGES = 40
+
+type Row = ItineraryItem & { id: string; have: boolean; on: boolean }
+
+const sameItem = (a: { day: string; title: string }, b: { startDay: string | null; title: string }) =>
+  a.day === b.startDay && a.title.trim().toLowerCase() === b.title.trim().toLowerCase()
+
+/**
+ * "Import itinerary" (spec 0020): pick the trip's itinerary PDF, it is read on
+ * this device, and the items it finds are listed by day to tick before they
+ * are added to the plan. Items already in the plan start unticked.
+ */
+export function ItineraryImport({ trip, existing }: { trip: TripView; existing: readonly ItemView[] }) {
+  const input = React.useRef<HTMLInputElement>(null)
+  const create = useCreateItem(trip.id)
+  const [busy, setBusy] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+  const [rows, setRows] = React.useState<Row[] | null>(null)
+  const [skipped, setSkipped] = React.useState(0)
+  const [adding, setAdding] = React.useState(false)
+
+  const read = async (file: File) => {
+    setError(null)
+    const check = checkPickedFile(file)
+    if (!check.ok) return setError(check.error)
+    setBusy(true)
+    try {
+      const { pdfText } = await import('@/lib/pdf-text')
+      const text = await pdfText(file, MAX_PAGES)
+      if (text.trim().length < 20) return setError('This PDF has no readable text (it looks like a scan). Reading photos and scans comes next.')
+      const found = parseItinerary(text, trip)
+      if (found.items.length === 0) {
+        return setError(
+          found.skipped > 0
+            ? "Found plans, but none on this trip's days. Check the trip's dates."
+            : 'Found no days in this PDF. It should have headings like "Day 1" or a date for each day.',
+        )
+      }
+      setSkipped(found.skipped)
+      setRows(
+        found.items.map((it) => {
+          const have = existing.some((e) => sameItem(it, e))
+          return { ...it, id: uuidv7(), have, on: !have }
+        }),
+      )
+    } catch {
+      setError("Couldn't open this PDF. It may be password protected or damaged.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const chosen = rows?.filter((r) => r.on) ?? []
+  const add = async () => {
+    setAdding(true)
+    try {
+      // One after another, so each day keeps the order of the PDF.
+      for (const r of chosen) {
+        await create.mutateAsync({
+          id: r.id,
+          title: r.title,
+          startDay: r.day,
+          ...(r.startTime ? { startTime: r.startTime } : {}),
+          ...(r.endTime ? { endTime: r.endTime } : {}),
+          ...(r.notes ? { notes: r.notes } : {}),
+        })
+      }
+      toast(`Added ${chosen.length} ${chosen.length === 1 ? 'item' : 'items'} to the plan`)
+      setRows(null)
+    } catch (e) {
+      toast(`Couldn't add everything. ${errorText(e)}`)
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  const days = [...new Set((rows ?? []).map((r) => r.day))]
+
+  return (
+    <>
+      <div className="flex flex-col items-end gap-1">
+        <Button type="button" variant="ghost" loading={busy} onClick={() => input.current?.click()} className="text-muted-foreground">
+          <FileText aria-hidden />
+          Import itinerary
+        </Button>
+        {error && <FormMessage>{error}</FormMessage>}
+        <input
+          ref={input}
+          type="file"
+          accept="application/pdf,.pdf"
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ''
+            if (file) void read(file)
+          }}
+        />
+      </div>
+
+      <ResponsiveSheet
+        open={rows !== null}
+        onOpenChange={(o) => !o && !adding && setRows(null)}
+        title="Add to the plan"
+        description={`Found ${rows?.length ?? 0} ${rows?.length === 1 ? 'item' : 'items'}. Untick anything that is wrong; you can edit the rest in the plan.`}
+        footer={
+          <>
+            <Button variant="ghost" disabled={adding} onClick={() => setRows(null)}>
+              Cancel
+            </Button>
+            <Button loading={adding} disabled={chosen.length === 0} onClick={() => void add()}>
+              Add {chosen.length}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-5">
+          {skipped > 0 && (
+            <p className="text-body-sm text-muted-foreground">
+              {skipped} {skipped === 1 ? 'line' : 'lines'} left out because they are on days outside this trip.
+            </p>
+          )}
+          {days.map((day) => (
+            <section key={day} className="flex flex-col gap-1">
+              <h3 className="text-label text-muted-foreground">{formatDayLabel(day)}</h3>
+              {rows
+                ?.filter((r) => r.day === day)
+                .map((r) => (
+                  <label key={r.id} className="flex items-start gap-3 border-b border-border py-2.5">
+                    <Checkbox
+                      checked={r.on}
+                      onCheckedChange={(v) => setRows((all) => all && all.map((x) => (x.id === r.id ? { ...x, on: v === true } : x)))}
+                      className="mt-0.5"
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="text-body-sm">{r.title}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {r.startTime ? (r.endTime ? `${r.startTime} to ${r.endTime}` : r.startTime) : 'No time'}
+                        {r.have ? ' · already in the plan' : ''}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+            </section>
+          ))}
+        </div>
+      </ResponsiveSheet>
+    </>
+  )
+}

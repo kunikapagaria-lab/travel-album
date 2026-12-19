@@ -7,14 +7,14 @@ const MAX_PAGES = 5
  * The text of a PDF, line by line, read on this device with PDF.js (spec 0019).
  * Empty for a scanned PDF, which holds only pictures. Loaded only when used.
  */
-export async function pdfText(file: File): Promise<string> {
+export async function pdfText(file: File, maxPages = MAX_PAGES): Promise<string> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
   const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
   try {
     const doc = await task.promise
     const lines: string[] = []
-    for (let n = 1; n <= Math.min(doc.numPages, MAX_PAGES); n++) {
+    for (let n = 1; n <= Math.min(doc.numPages, maxPages); n++) {
       const content = await (await doc.getPage(n)).getTextContent()
       // Words on the same height make one line, read left to right.
       const rows = new Map<number, { x: number; text: string }[]>()
