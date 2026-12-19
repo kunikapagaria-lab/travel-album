@@ -94,10 +94,3 @@ export function dismissCard(now = new Date()): void {
   }
   notify()
 }
-
-/** The card should show: an install path exists and it was not dismissed lately. */
-export function useInstallCard(): InstallPath | null {
-  const path = useInstallPath()
-  const dismissed = React.useSyncExternalStore(subscribe, () => cardDismissed())
-  return dismissed ? null : path
-}

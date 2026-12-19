@@ -1,10 +1,9 @@
-import { EllipsisVertical, Share, Smartphone, SquarePlus, X } from 'lucide-react'
+import { EllipsisVertical, Share, SquarePlus } from 'lucide-react'
 import * as React from 'react'
 import { IconCircle } from '@/components/icon-circle'
 import { ResponsiveSheet } from '@/components/responsive-sheet'
 import { Button } from '@/components/ui/button'
-import { Card, CardDescription, CardTitle } from '@/components/ui/card'
-import { dismissCard, promptInstall, useInstallCard } from '@/lib/install'
+import { promptInstall } from '@/lib/install'
 import type { InstallPath } from '@/lib/install-rules'
 
 /**
@@ -86,40 +85,5 @@ function GuideStep({ n, icon, children }: { n: number; icon: typeof Share; child
         {children}
       </p>
     </li>
-  )
-}
-
-/**
- * The install nudge on the trips home (AC-1). Hidden inside the installed app,
- * on browsers with no install path, and for 30 days after you dismiss it.
- */
-export function InstallCard() {
-  const path = useInstallCard()
-  const [start, guide] = useInstallAction(path)
-  if (!path) return guide
-
-  return (
-    <>
-      <Card role="region" aria-labelledby="install-card-title" className="relative flex-row items-center gap-4 pr-12">
-        <IconCircle icon={Smartphone} size="lg" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <CardTitle id="install-card-title">Put Trip Album on your phone</CardTitle>
-          <CardDescription>Open it from your home screen, and keep your trips with no signal.</CardDescription>
-          <div className="pt-2">
-            <Button onClick={start}>{path === 'native' ? 'Install app' : 'Show me how'}</Button>
-          </div>
-        </div>
-        <Button
-          size="icon"
-          variant="ghost"
-          aria-label="Hide for 30 days"
-          className="absolute top-2 right-2"
-          onClick={() => dismissCard()}
-        >
-          <X aria-hidden />
-        </Button>
-      </Card>
-      {guide}
-    </>
   )
 }
