@@ -39,7 +39,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 17 | Album backup export | Release 6 | in-progress |
 | 18 | Completed trip summary | Release 6 | in-progress |
 | 19 | Shareable itinerary link | Release 7 | in-progress |
-| 20 | Itinerary PDF | Release 7 | planned |
+| 20 | Itinerary PDF | Release 7 | in-progress |
 | 21 | Trip home redesign | Release 1 | done |
 | 22 | Navigation redesign | Release 1 | in-progress |
 | 23 | Album photo sync | Release 6 | in-progress |
@@ -308,10 +308,17 @@ Make a cleaned up, read only copy of the itinerary (days, places, timings, how y
   - [x] Trip delete and ownership handover, route checks and tests (AC-18, AC-19)
 Spec [0024](../specs/0024-shareable-itinerary-link.md) · code in `shared/schema/shared-itinerary.ts`, `server/share/share.ts`, `server/routes/share.ts`, `server/routes/public.ts`, `server/public/itinerary.ts`, `server/indexes.ts`, `scripts/check-share.ts`, `tests/public-itinerary.test.ts`, `src/routes/s.$slug.tsx`, `src/routes/_app/trips/$tripId/share.tsx`, `src/lib/share.ts`, `src/lib/share-rules.ts`, `src/components/account-menu.tsx`, `tests/share-rules.test.ts`, `src/components/shared-itinerary.tsx`, `server/share/page-head.ts`, `server/routes/share-page.ts`, `api/index.ts`, `vercel.json`, `tests/share-page.test.ts`
 
-### 20. Itinerary PDF · needs a decision
+### 20. Itinerary PDF
 Download the same cleaned up itinerary as a PDF to send to people.
 **Done when:** the PDF matches the shared page's content, reads well on a phone and printed, and contains no private data.
-- [ ] Design it (spec): `/architect itinerary PDF`
+- [x] Design it (spec): `/architect itinerary PDF`
+- [ ] Build it: `/develop itinerary pdf`
+  - [ ] Add pdfmake and the two fonts, prove Hindi shaping, then a plain PDF from a Download PDF button on the Share page (AC-1 to AC-8, AC-10, AC-14, AC-15)
+  - [ ] Cover photo with credit, and the footer with the date made and page numbers (AC-5, AC-9, AC-13)
+  - [ ] Share sheet with the file, falling back to download (AC-12)
+  - [ ] Note on the Share page for text the fonts cannot draw (AC-11)
+  - [ ] Real phone check and tidy (AC-10, AC-12)
+Spec [0025](../specs/0025-itinerary-pdf.md) · code in `src/lib/pdf-rules.ts`, `src/lib/pdf.ts`, `src/routes/_app/trips/$tripId/share.tsx`, `vite.config.ts`, `tests/pdf-rules.test.ts`
 
 ## Deferred
 Out of scope for now, kept here so the plan stays honest.

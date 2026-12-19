@@ -223,5 +223,5 @@ Approach: Skateboard (the project default). The first slice is the thinnest whol
 - [ ] `changedSincePublish` is worked out by comparing the stored page with a fresh preview, so a changed hide or costs switch counts too. `publishedRev` is still stored as designed but is not read yet. Tell `/architect` if it should be dropped or used.
 - [ ] Share link controls (the Deferred item): a per link switch to allow search engines, and an expiry date, if people ask.
 - [ ] Add rate limiting to the public route if abuse is ever seen.
-- [ ] Spec 0020 (Itinerary PDF) should read the same snapshot and hide choices, so the PDF and the page cannot disagree.
+- [ ] Spec 0025 (Itinerary PDF) should read the same snapshot and hide choices, so the PDF and the page cannot disagree.
 - [ ] Decide whether a companion should be able to ask the owner to publish, if the owner only rule proves annoying.
