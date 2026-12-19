@@ -30,6 +30,7 @@ The app is a mobile first PWA (a web app you install on your phone), but you als
 *Trip tabs*
 - **AC-1**: A trip has six tabs, in this order: Today, Plan, Tickets, Prep, Money, Album. They open `/trips/$tripId`, `/plan`, `/tickets`, `/prep`, `/money`, `/album`. There is no Packing, To do or More tab. The same list feeds the phone bar (AC-2) and the sidebar (AC-12), so they can never disagree.
 - **AC-2**: On a phone the six tabs show in the floating pill bar, as today: only the active tab shows its label, the others show an icon with a tooltip and a screen reader label. It fits a 360px wide phone with no clipped or overlapping items. Icons: Today (Sun), Plan (CalendarDays), Tickets (Ticket), Prep (Backpack), Money (Wallet), Album (Images).
+- **Later changes**: the trip now has five tabs (Plan, Tickets, Prep, Money, Album), with no separate Today. A finished trip shows Summary, Album, Itinerary instead (spec 0023, AC-2). Read AC-1 and AC-2 with this in mind.
 - **AC-3**: The Settings page (AC-9) is not a tab. On it no tab is highlighted and the pill highlight is hidden, not stuck on the last tab.
 
 *Prep*

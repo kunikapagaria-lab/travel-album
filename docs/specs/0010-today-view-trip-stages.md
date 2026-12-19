@@ -40,7 +40,7 @@ Forces: Prototype tier, Skateboard approach, a group of up to 20, phones with pa
 - **AC-13**: A live day with no rows shows "Nothing planned today" and an "Add to today" button that opens the item sheet on that day. Next up still rolls forward as in AC-6.
 - **AC-14**: Live early (started by hand before Day 1): the shown day is Day 1 under the label "Starts Sat 5 Dec", and Next up is Day 1's first entry with its countdown. Once Day 1 arrives, the shown day is simply today.
 - **AC-15**: While planning, Today shows the status card ("Starts in 12 days", the dates, "Start trip now", Invite), a Day 1 peek (Day 1's first 3 rows, read only, no checks, with "See full plan" opening Plan), a "Your next ticket" row when you have one (it opens its details), and Who's going.
-- **AC-16**: Once completed, Today shows a "Trip finished" card (the dates, "N days", "Ended 4 Mar") with links to Plan and Tickets, "Undo" when the trip was ended by hand, and Who's going.
+- **AC-16**: Once completed, Today shows a "Trip finished" card (the dates, "N days", "Ended 4 Mar") with links to Plan and Tickets, "Undo" when the trip was ended by hand, and Who's going. _Replaced by the Summary page (spec 0023). A completed trip no longer shows this card, and Undo for a hand ended trip now lives in Settings._
 - **AC-17**: The item sheet has an optional "End time" next to the start time. It's enabled only when a start time is set, and it falls on the item's last day. On a one day item it can't be before the start time ("End time must not be before the start time"). Plan and Today rows show it under the start time as "to 12:30". Clearing the start time clears the end time. Changing the day or the start time keeps the end time's clock time, and saving is refused with that field error if the result breaks the rule.
 - **AC-18**: Offline, the check buttons and the stage actions are disabled and show "You're offline. Connect to save.", and Today still shows the data already loaded.
 - **AC-19**: Ticking an item a companion has deleted reloads the list quietly (as move and delete do in spec 0006). A signed in non member gets `403`, and an unknown trip or item gets `404`.
@@ -189,6 +189,6 @@ Skateboard: the first slice is already a usable road helper on existing data. Ea
 
 - [ ] #12 Reminders & notifications should import `isItemDone` and `deriveToday`'s Next up logic from `shared/`, not reimplement them. Moving `deriveToday` from `src/lib/` to `shared/` then is a small, safe move.
 - [ ] #11 Install & offline use: queue the done and stage PUTs (they're idempotent sets, so safe to replay) and revisit polling for live trips.
-- [ ] #18 Completed trip summary replaces the AC-16 "Trip finished" card.
+- [x] #18 Completed trip summary replaces the AC-16 "Trip finished" card.
 - [ ] The scope's Deferred item "Item end time" is delivered by this spec and can be removed there.
 - [ ] Root `AGENTS.md` is still missing (feature #2, `/audit`). Specs remain the stack's source of truth until then.

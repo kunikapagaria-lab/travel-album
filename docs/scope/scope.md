@@ -291,7 +291,7 @@ When a trip ends, a summary page shows the album cover, trip highlights, total s
   - [x] Header, trip in numbers, who's going, links and the early end line (AC-4, AC-5, AC-8, AC-12)
   - [x] Money part: total, categories, who owes whom (AC-10, AC-11, AC-16)
   - [x] Your photos, offline and loading behaviour, 360px and accessibility (AC-9, AC-13 to AC-15, AC-17). Built; a look on a real phone is still to do
-  - [ ] Tidy the old wording in specs 0010 ("Trip finished" card) and 0018 (finished trip tabs)
+  - [x] Tidy the old wording in specs 0010 ("Trip finished" card) and 0018 (finished trip tabs)
 Spec [0023](../specs/0023-completed-trip-summary.md) · code in `src/lib/summary-rules.ts`, `src/routes/_app/trips/$tripId/summary.tsx`
 
 ## Release 7: Share your itinerary
