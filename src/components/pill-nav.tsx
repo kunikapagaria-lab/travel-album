@@ -39,6 +39,12 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
     return () => cancelAnimationFrame(frame)
   }, [highlight, slides])
 
+  // The first time, measured before the first paint, so the highlight is there with the bar and does not pop in after it.
+  React.useLayoutEffect(() => {
+    const active = barRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (active) setHighlight({ left: active.offsetLeft, width: active.offsetWidth })
+  }, [])
+
   // Measure the active item against the bar after every navigation and on resize.
   React.useEffect(() => {
     const bar = barRef.current
@@ -64,7 +70,7 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
       aria-label={label}
       className={cn(
         'fixed bottom-[calc(var(--pill-nav-gap)+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 lg:hidden',
-        'transition-opacity duration-(--duration-base)',
+        'screen-fade transition-opacity duration-(--duration-base)',
         keyboardOpen && 'pointer-events-none invisible opacity-0',
         className,
       )}

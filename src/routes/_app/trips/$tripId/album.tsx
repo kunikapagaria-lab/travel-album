@@ -189,6 +189,13 @@ function AlbumTab() {
         />
       )}
 
+      {empty && (
+        <div role="status" className="mx-auto mt-16 flex max-w-xs flex-col items-center gap-1 text-center">
+          <p className="text-body font-medium">No photos yet</p>
+          <p className="text-body-sm text-muted-foreground text-pretty">Tap + to add your photos of this trip. They stay on this device.</p>
+        </div>
+      )}
+
       {/* The only control: a round + to add more photos. */}
       <Button
         size="icon"
@@ -199,7 +206,7 @@ function AlbumTab() {
         className={cn(
           'fixed right-gutter bottom-[calc(var(--pill-nav-height)+var(--pill-nav-gap)*2+env(safe-area-inset-bottom))] z-30 size-14 border border-on-cover/25 bg-scrim/75 text-on-cover shadow-float hover:bg-scrim/90',
           'lg:bottom-8',
-          empty && 'static mx-auto mt-16 lg:bottom-auto',
+          empty && 'static mx-auto mt-4 lg:bottom-auto',
         )}
       >
         <Plus className="size-6" aria-hidden />

@@ -20,7 +20,7 @@ export function TripsDock({ current = 'home', always = false }: { current?: 'hom
       className={cn(
         'pointer-events-none fixed inset-x-0 bottom-[calc(var(--pill-nav-gap)+env(safe-area-inset-bottom))] z-30 flex items-end justify-between px-gutter',
         !always && 'lg:hidden',
-        'transition-opacity duration-(--duration-base)',
+        'screen-fade transition-opacity duration-(--duration-base)',
         keyboardOpen && 'invisible opacity-0',
       )}
     >

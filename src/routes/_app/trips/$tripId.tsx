@@ -44,6 +44,12 @@ function TripLayout() {
     // The same dark shape as the page that follows, so nothing jumps when the trip arrives.
     return (
       <main id="main" className="dark deck-page min-h-dvh bg-[#0c0906]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+          <Link to="/trips" aria-label="Back" className="immersive-back pointer-events-auto !static">
+            <ArrowLeft aria-hidden className="size-5" />
+          </Link>
+        </div>
+        <div aria-hidden className="fixed bottom-[calc(var(--pill-nav-gap)+env(safe-area-inset-bottom))] left-1/2 h-(--pill-nav-height) w-60 -translate-x-1/2 rounded-full border bg-popover shadow-float lg:hidden" />
         <div role="status" aria-label="Loading the trip" className="immersive-hero">
           <div className="absolute inset-x-5 bottom-2 flex flex-col gap-3">
             <Skeleton className="h-10 w-48 rounded-md" />
@@ -86,7 +92,7 @@ function useBackToDeck(tripId: string) {
     leaving.current = true
     const main = document.getElementById('main')
     if (main?.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const out = { duration: 240, easing: 'ease-in', fill: 'forwards' as const }
+      const out = { duration: 200, easing: 'ease-in', fill: 'forwards' as const }
       const sinking = main.animate([{ opacity: 0, translate: '0 1.5rem' }], out)
       main.nextElementSibling?.animate([{ opacity: 0 }], out)
       await sinking.finished.catch(() => undefined)

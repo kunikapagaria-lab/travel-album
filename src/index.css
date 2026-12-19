@@ -44,6 +44,9 @@
 
   /* Motion. */
   --duration-fast: 150ms;
+  /* One clock for a screen arriving: its content, the top buttons and the bottom bar. */
+  --screen-in: 200ms;
+  --screen-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-base: 200ms;
   --duration-slow: 250ms;
 
@@ -56,7 +59,7 @@
   --page-pad: max(var(--gutter), calc((100vw - var(--sidebar-w) - var(--page-max)) / 2));
   --pill-nav-height: 56px;
   --pill-nav-gap: 16px;
-  --pill-nav-clearance: calc(var(--pill-nav-height) + var(--pill-nav-gap) + 24px + env(safe-area-inset-bottom));
+  --pill-nav-clearance: calc(var(--pill-nav-height) + var(--pill-nav-gap) + 12px + env(safe-area-inset-bottom));
   --toast-offset: calc(16px + env(safe-area-inset-bottom));
 
   --radius: 1.5rem;
@@ -423,7 +426,21 @@
 
 /* Lightweight GPU rise when switching trip tabs (avoids full-document ViewTransition snapshots). */
 .tab-enter {
-  animation: tab-enter 160ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: tab-enter var(--screen-in) var(--screen-ease) both;
+}
+/* The bars at the edges of a screen fade in with it, on the same clock. */
+.screen-fade {
+  animation: screen-fade var(--screen-in) var(--screen-ease) both;
+}
+@keyframes screen-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-fade {
+    animation: none;
+  }
 }
 @keyframes tab-enter {
   from {

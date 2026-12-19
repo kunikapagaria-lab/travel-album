@@ -1,8 +1,11 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useRouter } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Trash2 } from 'lucide-react'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
+import { AccountMenu } from '@/components/account-menu'
+import { ON_COVER_CONTROL } from '@/components/hero'
+import { Button } from '@/components/ui/button'
 import { TripBackdrop, TripHero } from '@/components/trip-deck/trip-hero'
 import { preloadTripPhotos } from '@/lib/album'
 import { bookingsQuery } from '@/lib/bookings'
@@ -61,11 +64,12 @@ export function TripImmersive({
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const owner = useQuery(tripQuery(card.id)).data?.myRole === 'owner'
   const dialog = React.useRef<HTMLDialogElement>(null)
   const hero = React.useRef<HTMLDivElement>(null)
   const frame = React.useRef<HTMLDivElement>(null)
   const background = React.useRef<HTMLDivElement>(null)
-  const back = React.useRef<HTMLButtonElement>(null)
+  const back = React.useRef<HTMLDivElement>(null)
   const heading = React.useRef<HTMLDivElement>(null)
   const closing = React.useRef(false)
   const cleanupClose = React.useRef(false)
@@ -187,9 +191,19 @@ export function TripImmersive({
       <div className="immersive-scroll">
         <TripHero trip={card} heroRef={hero} frameRef={frame} headingRef={heading} titleAs="h2" viewTransitionName={coverTransitionName(card.id)} />
       </div>
-      <button ref={back} type="button" className="immersive-back" aria-label="Back" onClick={() => void close()}>
-        <ArrowLeft aria-hidden className="size-5" />
-      </button>
+      {/* The same buttons as the trip page header, in the same place, so the handoff changes nothing and they all fade together. */}
+      <div ref={back} className="immersive-bar">
+        <button type="button" className="immersive-back !static" aria-label="Back" onClick={() => void close()}>
+          <ArrowLeft aria-hidden className="size-5" />
+        </button>
+        <div className="flex-1" />
+        {owner && (
+          <Button type="button" size="icon" variant="ghost" aria-hidden tabIndex={-1} className={ON_COVER_CONTROL}>
+            <Trash2 strokeWidth={1.5} aria-hidden />
+          </Button>
+        )}
+        <AccountMenu glass />
+      </div>
     </dialog>,
     document.body,
   )
