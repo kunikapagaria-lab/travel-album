@@ -7,9 +7,15 @@
 }
 
 /* ── Backdrop ─────────────────────────────────────────────────────────── */
+/* Under the dark screens the page itself is the same dark, so no other colour shows past the edge of the picture. */
+html:has(.deck-page),
+html:has(.deck-page) body {
+  background: #0c0906;
+}
 .deck-backdrop {
   position: fixed;
-  inset: 0;
+  /* Reaches past the bottom edge: some phones report the screen shorter than it is, which left a strip. */
+  inset: 0 0 -120px 0;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
