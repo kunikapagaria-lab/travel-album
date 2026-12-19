@@ -102,7 +102,7 @@ export const CONTACT_ICONS: Record<ContactRole, LucideIcon> = {
   other: User,
 }
 
-/** The six trip tabs, in the pill bar and the sidebar (spec 0018). */
+/** The trip tabs, in the pill bar and the sidebar (spec 0018, and Summary for a finished trip, spec 0023). */
 export const NAV_ICONS = {
   today: Sun,
   plan: CalendarDays,
@@ -110,6 +110,7 @@ export const NAV_ICONS = {
   prep: Backpack,
   money: Wallet,
   album: Images,
+  summary: Sparkles,
 } as const satisfies Record<string, LucideIcon>
 
 /** Shown for any unknown key, instead of failing. */

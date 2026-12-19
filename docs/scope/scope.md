@@ -287,11 +287,12 @@ When a trip ends, a summary page shows the album cover, trip highlights, total s
 **Done when:** a completed trip opens to its summary with correct totals and links to the album and itinerary.
 - [x] Design it (spec): `/architect completed trip summary`
 - [ ] Build it: `/develop completed trip summary`
-  - [ ] Pure rules and tests, then the Summary route, tab and redirect for a completed trip (AC-1 to AC-3, AC-6, AC-7)
-  - [ ] Header, trip in numbers, who's going, links and the early end line (AC-4, AC-5, AC-8, AC-12)
-  - [ ] Money part: total, categories, who owes whom (AC-10, AC-11, AC-16)
-  - [ ] Your photos, offline and loading behaviour, 360px and accessibility, tidy specs 0010 and 0018 (AC-9, AC-13 to AC-15, AC-17)
-Spec [0023](../specs/0023-completed-trip-summary.md)
+  - [x] Pure rules and tests, then the Summary route, tab and redirect for a completed trip (AC-1 to AC-3, AC-6, AC-7)
+  - [x] Header, trip in numbers, who's going, links and the early end line (AC-4, AC-5, AC-8, AC-12)
+  - [x] Money part: total, categories, who owes whom (AC-10, AC-11, AC-16)
+  - [x] Your photos, offline and loading behaviour, 360px and accessibility (AC-9, AC-13 to AC-15, AC-17). Built; a look on a real phone is still to do
+  - [ ] Tidy the old wording in specs 0010 ("Trip finished" card) and 0018 (finished trip tabs)
+Spec [0023](../specs/0023-completed-trip-summary.md) · code in `src/lib/summary-rules.ts`, `src/routes/_app/trips/$tripId/summary.tsx`
 
 ## Release 7: Share your itinerary
 

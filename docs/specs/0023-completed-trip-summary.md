@@ -1,7 +1,7 @@
 # 0023. Completed trip summary
 
 **Date**: 2026-12-19
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -157,13 +157,13 @@ Two small calls were mine. First, the Summary becomes a real tab for finished tr
 
 Approach: Skateboard (the project default). The first slice is a Summary page that opens for a finished trip with the header and numbers; money and photos are added next.
 
-1. Pure rules in `src/lib/summary-rules.ts` with tests in `tests/summary-rules.test.ts`: distinct places, inclusive day count, tile list (hide zero places and bookings), category rows sorted and labelled, payment lines, hearted photo pick with the cover fallback, satisfies **AC-6, AC-7, AC-9, AC-10, AC-11**
-2. The route `src/routes/_app/trips/$tripId/summary.tsx`, the bare trip address now sending a completed trip to it, the Plan redirect for other stages, and Summary added first in the finished trip tab list in `src/lib/trip-nav.ts`, satisfies **AC-1, AC-2, AC-3**
-3. Header, Trip in numbers, Who's going and the two bottom links, satisfies **AC-5, AC-6, AC-8, AC-12**
-4. The early end line for a hand ended trip, with the Settings link, satisfies **AC-4**
-5. The Money part: total, categories, who owes whom, hidden when there are no expenses or no saved data, satisfies **AC-10, AC-11, AC-14, AC-16**
-6. The Your photos part from the phone's own database, with the fallbacks and the tap to open in Album, satisfies **AC-9, AC-13**
-7. Loading and offline behaviour (no flashing parts), 360px, light and dark, focus and 44px targets, satisfies **AC-14, AC-15, AC-17**
+1. [x] Pure rules in `src/lib/summary-rules.ts` with tests in `tests/summary-rules.test.ts`: distinct places, inclusive day count, tile list (hide zero places and bookings), category rows sorted and labelled, payment lines, hearted photo pick with the cover fallback, satisfies **AC-6, AC-7, AC-9, AC-10, AC-11**
+2. [x] The route `src/routes/_app/trips/$tripId/summary.tsx`, the bare trip address now sending a completed trip to it, the Plan redirect for other stages, and Summary added first in the finished trip tab list in `src/lib/trip-nav.ts`, satisfies **AC-1, AC-2, AC-3**
+3. [x] Header, Trip in numbers, Who's going and the two bottom links, satisfies **AC-5, AC-6, AC-8, AC-12**
+4. [x] The early end line for a hand ended trip, with the Settings link, satisfies **AC-4**
+5. [x] The Money part: total, categories, who owes whom, hidden when there are no expenses or no saved data, satisfies **AC-10, AC-11, AC-14, AC-16**
+6. [x] The Your photos part from the phone's own database, with the fallbacks and the tap to open in Album, satisfies **AC-9, AC-13**
+7. [x] Loading and offline behaviour (no flashing parts), 360px, light and dark, focus and 44px targets, satisfies **AC-14, AC-15, AC-17**. Done by reading the code: each part waits for its data, links use `min-h-11`, headings run h1 then h2. A look on a real 360px phone is still to do
 8. Update the scope and tidy the old wording in specs 0010 (AC-16 "Trip finished" card) and 0018 (finished trip tabs), satisfies **AC-1, AC-2**
 
 ## Consequences

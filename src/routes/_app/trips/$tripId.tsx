@@ -137,8 +137,8 @@ function TripFrame({ t }: { t: TripView }) {
     const top = el.getBoundingClientRect().top + window.scrollY - 16
     if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: 'instant' })
   }, [pathname])
-  // There is no separate front page: a trip opens on its plan (today's day once it has started), a finished one on its photos.
-  if (atStart) return <Navigate to={finished ? '/trips/$tripId/album' : '/trips/$tripId/plan'} params={{ tripId: t.id }} replace />
+  // There is no separate front page: a trip opens on its plan (today's day once it has started), a finished one on its summary.
+  if (atStart) return <Navigate to={finished ? '/trips/$tripId/summary' : '/trips/$tripId/plan'} params={{ tripId: t.id }} replace />
   return (
     // Looks like the opened card (spec 0018 follow up): the cover melts into its own blurred colours.
     <div className="dark deck-page text-foreground">

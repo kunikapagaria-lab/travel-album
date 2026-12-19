@@ -9,13 +9,14 @@ export type TripTab = LinkOptions & { label: string; icon: LucideIcon }
 /**
  * The trip tabs, defined once. There is no separate Today: Plan opens on the day that matters. The phone pill bar and the laptop sidebar
  * both read this list, so they can never disagree. Settings is not a tab.
- * A finished trip shows only Album and Itinerary.
+ * A finished trip shows Summary, Album and Itinerary (spec 0023, AC-2).
  */
 export function tripTabs(tripId: string, finished = false): TripTab[] {
   const params = { tripId }
-  // A finished trip is only its photos and its plan: Album first, then Itinerary.
+  // A finished trip is its recap, its photos and its plan, in that order.
   if (finished) {
     return [
+      { label: 'Summary', icon: NAV_ICONS.summary, to: '/trips/$tripId/summary', params },
       { label: 'Album', icon: NAV_ICONS.album, to: '/trips/$tripId/album', params },
       { label: 'Itinerary', icon: NAV_ICONS.plan, to: '/trips/$tripId/plan', params },
     ]

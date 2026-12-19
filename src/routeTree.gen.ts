@@ -30,6 +30,7 @@ import { Route as AppTripsTripIdPackingRouteImport } from './routes/_app/trips/$
 import { Route as AppTripsTripIdPlanRouteImport } from './routes/_app/trips/$tripId/plan'
 import { Route as AppTripsTripIdPrepRouteImport } from './routes/_app/trips/$tripId/prep'
 import { Route as AppTripsTripIdSettingsRouteImport } from './routes/_app/trips/$tripId/settings'
+import { Route as AppTripsTripIdSummaryRouteImport } from './routes/_app/trips/$tripId/summary'
 import { Route as AppTripsTripIdTicketsRouteImport } from './routes/_app/trips/$tripId/tickets'
 import { Route as AppTripsTripIdTodosRouteImport } from './routes/_app/trips/$tripId/todos'
 
@@ -137,6 +138,11 @@ const AppTripsTripIdSettingsRoute = AppTripsTripIdSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppTripsTripIdRoute,
 } as any)
+const AppTripsTripIdSummaryRoute = AppTripsTripIdSummaryRouteImport.update({
+  id: '/summary',
+  path: '/summary',
+  getParentRoute: () => AppTripsTripIdRoute,
+} as any)
 const AppTripsTripIdTicketsRoute = AppTripsTripIdTicketsRouteImport.update({
   id: '/tickets',
   path: '/tickets',
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/trips/$tripId/plan': typeof AppTripsTripIdPlanRoute
   '/trips/$tripId/prep': typeof AppTripsTripIdPrepRoute
   '/trips/$tripId/settings': typeof AppTripsTripIdSettingsRoute
+  '/trips/$tripId/summary': typeof AppTripsTripIdSummaryRoute
   '/trips/$tripId/tickets': typeof AppTripsTripIdTicketsRoute
   '/trips/$tripId/todos': typeof AppTripsTripIdTodosRoute
   '/trips/$tripId/': typeof AppTripsTripIdIndexRoute
@@ -191,6 +198,7 @@ export interface FileRoutesByTo {
   '/trips/$tripId/plan': typeof AppTripsTripIdPlanRoute
   '/trips/$tripId/prep': typeof AppTripsTripIdPrepRoute
   '/trips/$tripId/settings': typeof AppTripsTripIdSettingsRoute
+  '/trips/$tripId/summary': typeof AppTripsTripIdSummaryRoute
   '/trips/$tripId/tickets': typeof AppTripsTripIdTicketsRoute
   '/trips/$tripId/todos': typeof AppTripsTripIdTodosRoute
   '/trips/$tripId': typeof AppTripsTripIdIndexRoute
@@ -217,6 +225,7 @@ export interface FileRoutesById {
   '/_app/trips/$tripId/plan': typeof AppTripsTripIdPlanRoute
   '/_app/trips/$tripId/prep': typeof AppTripsTripIdPrepRoute
   '/_app/trips/$tripId/settings': typeof AppTripsTripIdSettingsRoute
+  '/_app/trips/$tripId/summary': typeof AppTripsTripIdSummaryRoute
   '/_app/trips/$tripId/tickets': typeof AppTripsTripIdTicketsRoute
   '/_app/trips/$tripId/todos': typeof AppTripsTripIdTodosRoute
   '/_app/trips/$tripId/': typeof AppTripsTripIdIndexRoute
@@ -243,6 +252,7 @@ export interface FileRouteTypes {
     | '/trips/$tripId/plan'
     | '/trips/$tripId/prep'
     | '/trips/$tripId/settings'
+    | '/trips/$tripId/summary'
     | '/trips/$tripId/tickets'
     | '/trips/$tripId/todos'
     | '/trips/$tripId/'
@@ -266,6 +276,7 @@ export interface FileRouteTypes {
     | '/trips/$tripId/plan'
     | '/trips/$tripId/prep'
     | '/trips/$tripId/settings'
+    | '/trips/$tripId/summary'
     | '/trips/$tripId/tickets'
     | '/trips/$tripId/todos'
     | '/trips/$tripId'
@@ -291,6 +302,7 @@ export interface FileRouteTypes {
     | '/_app/trips/$tripId/plan'
     | '/_app/trips/$tripId/prep'
     | '/_app/trips/$tripId/settings'
+    | '/_app/trips/$tripId/summary'
     | '/_app/trips/$tripId/tickets'
     | '/_app/trips/$tripId/todos'
     | '/_app/trips/$tripId/'
@@ -455,6 +467,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTripsTripIdSettingsRouteImport
       parentRoute: typeof AppTripsTripIdRoute
     }
+    '/_app/trips/$tripId/summary': {
+      id: '/_app/trips/$tripId/summary'
+      path: '/summary'
+      fullPath: '/trips/$tripId/summary'
+      preLoaderRoute: typeof AppTripsTripIdSummaryRouteImport
+      parentRoute: typeof AppTripsTripIdRoute
+    }
     '/_app/trips/$tripId/tickets': {
       id: '/_app/trips/$tripId/tickets'
       path: '/tickets'
@@ -481,6 +500,7 @@ interface AppTripsTripIdRouteChildren {
   AppTripsTripIdPlanRoute: typeof AppTripsTripIdPlanRoute
   AppTripsTripIdPrepRoute: typeof AppTripsTripIdPrepRoute
   AppTripsTripIdSettingsRoute: typeof AppTripsTripIdSettingsRoute
+  AppTripsTripIdSummaryRoute: typeof AppTripsTripIdSummaryRoute
   AppTripsTripIdTicketsRoute: typeof AppTripsTripIdTicketsRoute
   AppTripsTripIdTodosRoute: typeof AppTripsTripIdTodosRoute
   AppTripsTripIdIndexRoute: typeof AppTripsTripIdIndexRoute
@@ -495,6 +515,7 @@ const AppTripsTripIdRouteChildren: AppTripsTripIdRouteChildren = {
   AppTripsTripIdPlanRoute: AppTripsTripIdPlanRoute,
   AppTripsTripIdPrepRoute: AppTripsTripIdPrepRoute,
   AppTripsTripIdSettingsRoute: AppTripsTripIdSettingsRoute,
+  AppTripsTripIdSummaryRoute: AppTripsTripIdSummaryRoute,
   AppTripsTripIdTicketsRoute: AppTripsTripIdTicketsRoute,
   AppTripsTripIdTodosRoute: AppTripsTripIdTodosRoute,
   AppTripsTripIdIndexRoute: AppTripsTripIdIndexRoute,
