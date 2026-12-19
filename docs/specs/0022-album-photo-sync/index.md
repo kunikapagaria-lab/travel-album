@@ -5,7 +5,7 @@
 
 ## Summary
 
-Your album photos now back up to your own account and show up on every device you sign in on. A photo is still saved on the phone first, so adding stays instant and works with no signal. A background upload then sends it to cloud storage and a small record to the database. Each account gets 3 GB. At 80% the album warns you, and once the space is full, adding photos is blocked until you delete some. Photos stay private to you. This replaces the old rule that photos never leave the device (spec 0016, AC-22).
+Your album photos now back up to your own account and show up on every device you sign in on. A photo is still saved on the phone first, so adding stays instant and works with no signal. A background upload then sends it to cloud storage and a small record to the database. Each account gets 3 GB. At 80% the album warns you, and once the space is full, adding photos is blocked until you delete some. Photos stay private to you. The album cover, the one photo you choose to stand for a trip, syncs too, so every phone shows the same cover. This replaces the old rule that photos never leave the device (spec 0016, AC-22).
 
 ## Requirements
 
@@ -22,7 +22,7 @@ Your album photos now back up to your own account and show up on every device yo
 - **AC-2**: A photo is saved on the phone first (spec 0016 AC-10 unchanged), shown at once, and marked "Waiting to upload". Adding never waits for the network.
 - **AC-3**: Uploads run in the background when online, two at a time, in order of newest trip first. They resume after the app closes, and after a failure retry with growing waits (up to 5 minutes between tries). A photo shows a small "Backed up" or "Waiting" state in its viewer, and the album footer shows "N waiting to upload" while any remain.
 - **AC-4**: Photos already on the phone when this ships upload on their own, with no button. Newest trip first. Progress shows in the footer line from AC-3.
-- **AC-5**: Caption, favorite, day, link, order and cover changes sync to every device. The newest change wins, judged by the server time of the change. Reordering a day sends only the photos whose order key changed.
+- **AC-5**: Caption, favorite, day, link, order and cover changes sync to every device. The newest change wins, judged by the server time of the change. Reordering a day sends only the photos whose order key changed. The album cover is covered in detail by AC-21 to AC-27.
 - **AC-6**: Deleting a photo deletes it everywhere. The confirm text says: "Delete this photo? It will be removed from all your devices and can't be brought back." The cloud files are removed and the space is freed.
 
 *Other devices*
@@ -37,6 +37,15 @@ Your album photos now back up to your own account and show up on every device yo
 - **AC-13**: When used space plus the new photo would pass 3 GB, adding is blocked altogether. The Add photos button is disabled with "Your cloud space is full. Delete photos to add more." A batch in progress stops at the first photo that does not fit; photos already added stay, and the summary says how many were added and how many were not.
 - **AC-14**: Deleting photos frees space at once, and the Add button works again. The limit is checked on the server and cannot be passed by two devices uploading at the same moment.
 - **AC-15**: Offline, the phone uses the last known usage. If it says full, adding is blocked as in AC-13. If the server later refuses a photo as over the limit, that photo stays on the phone marked "Not backed up, cloud space full" and uploads again after space is freed.
+
+*Album cover*
+- **AC-21**: "Use as album cover" and "Remove album cover" on one device reach every device of the same account. An album (one account, one trip) has one cover photo or none.
+- **AC-22**: The server keeps the cover as a flag on the photo record. Marking a photo as the cover clears the flag on every other photo of the same account and trip. If two devices pick different covers at nearly the same time, every device ends up showing the one with the newest server time (a tie goes to the higher cursor).
+- **AC-23**: A device that learns of a new cover sets its album cover at once. When online it downloads that one full image on its own and copies it into the trip's own cover (spec 0008), as "Use as album cover" does today (spec 0016, AC-20). Until the image arrives the trip keeps its old cover. A failed download tries again at the next refresh.
+- **AC-24**: A synced cover replaces the phone's own trip cover only when the synced change is newer than that phone's own cover (compared with the time the phone's own cover was saved). An older synced cover changes nothing on that phone.
+- **AC-25**: Removing the album cover, or deleting the cover photo, on one device clears the album cover on the others, and the trip cover that was copied from it, under the newer change wins rule of AC-24.
+- **AC-26**: Covers already chosen on a phone before this ships sync on their own, once, on the first sync after the update. There is no button.
+- **AC-27**: Choosing a cover offline works at once on that phone and is sent when the signal returns. A refresh never undoes a cover change that is still waiting to be sent. A cover chosen for a photo that is not yet backed up is sent right after that photo's upload is confirmed.
 
 *Privacy and failures*
 - **AC-16**: Only the person who uploaded a photo can list, read, change or delete it. Companions and other accounts get "not found". No photo, file link or count appears in any trip view, invite preview, shared itinerary, notification or sync payload of trip data.
@@ -74,15 +83,23 @@ Keep the phone database as the working copy, and mirror it to your own cloud sto
 | `addedAt` | string | |
 | `fileName`, `fileSize`, `fileModified` | string, number, number | Duplicate rule (AC-9) |
 | `fullBytes`, `thumbBytes` | number | Counted against the limit |
+| `isCover` | boolean, default false | True for the one photo that is the album cover. Rows saved before cover sync have no value and count as false. Cleared by delete (AC-21, AC-22) |
 | `state` | `pending` or `ready` or `deleted` | `pending` until upload is confirmed; `deleted` is a tombstone |
 | `updatedAt` | string | Server time of the last change |
 | `cursor` | number | Per user increasing number, for "changes since" |
 
-Indexes: `{userId, cursor}`, unique `{userId, tripId, fileName, fileSize, fileModified}` on non deleted photos.
+Indexes: `{userId, cursor}`, unique `{userId, tripId, fileName, fileSize, fileModified}` on non deleted photos, and a small partial index `{userId, tripId}` where `isCover` is true, so setting a cover finds the old one without a scan.
 
 `photoUsage`: `{_id: userId, bytes, cursor}`. `bytes` counts `ready` and `pending` photos. `cursor` is the last handed out number.
 
-Device (Dexie, version 3): `AlbumPhoto` gains `sync: 'local' | 'ready'`, `updatedAt`, and `rev` (the server cursor it matches); a `photoSync` table holds `{userId, cursor, usage}`; a `photoOutbox` table holds pending changes `{id, photoId, kind: upload | patch | delete, payload, tries, nextTry}`. `PhotoFile` is unchanged and may be missing for a photo not yet opened.
+Device (Dexie, version 3): `AlbumPhoto` gains `sync: 'local' | 'ready'`, `updatedAt`, and `rev` (the server cursor it matches); a `photoSync` table holds `{userId, cursor, usage}`; a `photoOutbox` table holds pending changes `{id, photoId, kind: upload | patch | delete, payload, tries, nextTry}`. `PhotoFile` is unchanged and may be missing for a photo not yet opened. The device `albums` row gains `coverUpdatedAt` (when this phone's cover pointer last changed: server time once known, else the device clock), a plain field with no index, so no new Dexie version is needed. `deviceCovers.updatedAt` (spec 0008) stays the time the trip's own cover was saved.
+
+**Cover rules**:
+- A cover change is one patch with `isCover` true (set) or false (remove) on the photo. Setting it, the server first marks the photo, then clears `isCover` on the album's other photos, each with its own new cursor, so other devices see every row that changed.
+- A device reads the album cover as the photo with `isCover` true; if a race left several, the one with the newest `updatedAt` (tie: higher cursor) is the cover.
+- A pull applies a cover only when this phone has no cover change of that album waiting in its outbox, and only when the record's `updatedAt` is newer than the album's `coverUpdatedAt`.
+- To copy the cover into the trip's own cover, the phone downloads the full image through the existing signed link (`/:id/url`), and writes `deviceCovers` only when the record's `updatedAt` is newer than `deviceCovers.updatedAt` (AC-24).
+- A tombstone for the cover photo clears the album cover and its trip cover copy, as it does today.
 
 **State transitions**: device photo `local` (saved, not uploaded) → `ready` (confirmed in the cloud). Server photo `pending` → `ready` → `deleted`. A `pending` photo with no confirm after 1 hour is removed and its space returned.
 
@@ -94,7 +111,7 @@ Device (Dexie, version 3): `AlbumPhoto` gains `sync: 'local' | 'ready'`, `update
 | `/` | GET | `since` cursor | changed records (with tombstones), new cursor, usage | session | 401 |
 | `/` | POST | photo id, metadata, `fullBytes`, `thumbBytes` | record, two signed PUT links | session | 409 `photo_quota`, 409 `duplicate` (returns the existing record), 422 |
 | `/:id/confirm` | POST | none | record in state `ready` | session | 404, 409 when a file is missing or its size differs |
-| `/:id` | PATCH | any of day, link, caption, favorite, sortKey | record | session | 404, 422 |
+| `/:id` | PATCH | any of day, link, caption, favorite, sortKey, `isCover` | record | session | 404, 422 |
 | `/:id` | DELETE | none | 204 | session | none for a repeat (idempotent) |
 | `/:id/url` | GET | `kind` full or thumb | signed GET link | session | 404 |
 
@@ -110,11 +127,19 @@ Device (Dexie, version 3): `AlbumPhoto` gains `sync: 'local' | 'ready'`, `update
 | Patch | Newest wins | server time stamped in `updatedAt` |
 | Duplicate check | Match | file name, file size, file modified time, as spec 0016 AC-12 |
 | Delete | Space freed | `fullBytes + thumbBytes` of the stored record |
+| Set or remove cover | `isCover` | the phone's `albums.coverPhotoId` change, sent as a patch |
+| Set cover | Which other photos to clear | records with the session user id, the same `tripId`, and `isCover` true |
+| Pull | The album cover | the record with `isCover` true; if several, newest `updatedAt`, then higher `cursor` |
+| Pull | Whether a synced cover is new enough | record `updatedAt` against `albums.coverUpdatedAt`, and against `deviceCovers.updatedAt` for the trip cover (AC-24) |
+| Pull | The cover image to copy | the full image from `/:id/url?kind=full`, an existing route |
+| First sync after update | Which covers to send | each `albums.coverPhotoId` that is set on the phone and whose photo is not already flagged on the server (AC-26) |
 
 **Key invariants**:
 - Used bytes never pass the cap: reserving space is one atomic update on `photoUsage` that only succeeds if `bytes + new <= cap`.
 - A photo's `userId` never changes. Every read and write filters by the session user.
 - A `ready` photo always has both files in storage (confirm checks them).
+- An album has at most one cover photo. A race may briefly leave two flagged photos; every device then reads the newest one, so they agree.
+- The cover is always a photo of the same account and trip. Deleting a photo clears its `isCover`.
 - A deleted photo keeps only its tombstone (id, owner, trip, `updatedAt`), so other devices learn of it.
 
 **Security model**: owner only on every route and every signed link. No trip membership check, no sharing. The shared itinerary, invite preview and trip sync payload never read these collections. Photo content is personal data, so keys never appear in logs.
@@ -129,6 +154,13 @@ Device (Dexie, version 3): `AlbumPhoto` gains `sync: 'local' | 'ready'`, `update
 - Delete on A, tombstone reaches B, B removes its copy and files are gone from storage, verifies **AC-6**.
 - Offline add, then reconnect, verifies **AC-2, AC-3, AC-15**.
 - Another account asks for the photo, gets 404, verifies **AC-16**.
+- Cover set on phone A, phone B refreshes, shows the same album cover and downloads that one full image, verifies **AC-21, AC-23**.
+- Cover set on a second photo: the first loses its flag, and both changes reach phone B, verifies **AC-22**.
+- Two phones pick different covers at nearly the same time: both end on the one with the newest server time, verifies **AC-22**.
+- Phone B had its own newer trip cover: a synced older cover changes nothing, verifies **AC-24**.
+- Remove the cover on A, and delete a cover photo on A: B clears its album cover and the trip cover copied from it, verifies **AC-25**.
+- A phone that already has a cover set before the update: after its first sync the server flags that photo, verifies **AC-26**.
+- Cover chosen offline, and for a photo not yet uploaded: shown at once, sent after the signal and after the upload is confirmed, and a refresh in between does not undo it, verifies **AC-27**.
 
 ## Build plan
 
@@ -140,11 +172,15 @@ Approach: Skateboard. The first slice is one photo going up and showing on a sec
 4. [x] Device: Dexie version 3 (`sync` state, `photoSync`, `photoOutbox`), satisfies **AC-2, AC-19**
 5. [x] Device: upload worker (queue, two at a time, retries, resume, newest trip first), then wire "adding a photo" to enqueue, satisfies **AC-2, AC-3, AC-15, AC-18**
 6. [x] Device: refresh puller (app open, album open, online event), previews kept, full image on open, satisfies **AC-7, AC-8, AC-10**
-7. Device: patch and delete outbox for caption, favorite, day, link, order, cover and delete, with the new confirm text, satisfies **AC-5, AC-6**
+7. Device: patch and delete outbox for caption, favorite, day, link, order and delete, with the new confirm text, satisfies **AC-5, AC-6**. The cover has its own tasks 12 to 15
 8. [x] Album UI: usage footer, 80% warning, blocked Add button and batch stop, per photo state, satisfies **AC-3, AC-12, AC-13**
 9. [x] Existing photos: first run enqueue of every `local` photo with progress, satisfies **AC-4**
 10. [x] Export reads missing full images first, satisfies **AC-20**
-11. Update spec 0016 (AC-22 and its "never uploaded" wording) and the scope, check against the real database with `check:photos`, satisfies **AC-16, AC-17**
+11. Update spec 0016 (AC-22 and its "never uploaded" wording, and AC-20 so it says the cover syncs) and the scope, check against the real database with `check:photos`, satisfies **AC-16, AC-17, AC-21**
+12. Server: `isCover` on the shared schema, the record and view, `patchPhotoInput` and the photo delete; patching `isCover` true marks the photo and clears the album's other covers, each with a new cursor; the partial index in `pnpm db:indexes`; route checks in `check:photos` (set, replace, remove, delete, two at once, another account), satisfies **AC-21, AC-22**
+13. Device: the pull applies covers (album cover pointer, `coverUpdatedAt`, one full image downloaded and copied into `deviceCovers`, newer change wins, waiting cover changes held, remove and tombstone clear), as plain rules in `photo-sync-rules.ts` with tests, satisfies **AC-23, AC-24, AC-25, AC-27**
+14. Device: setting and removing the album cover queue a patch with `isCover`; for a photo not yet backed up the patch is queued once its upload is confirmed, satisfies **AC-21, AC-25, AC-27**
+15. Device: the one time first sync after the update that sends every cover already chosen on the phone, satisfies **AC-26**
 
 ## Consequences
 
@@ -158,6 +194,8 @@ Approach: Skateboard. The first slice is one photo going up and showing on a sec
 - Delete is permanent everywhere, so a mistake cannot be undone on another device.
 - The 3 GB cap blocks adding when full, even though the phone could still hold more. Companions still do not see your photos.
 - More moving parts: an outbox, a cursor, and clean up of half finished uploads.
+- The cover comparison uses each phone's own clock for its own cover time and the server clock for synced ones, so phones with clocks several minutes apart can rarely pick the older cover. The result is still one consistent album cover.
+- A cover change on one phone downloads one 2560 px image on each of your other phones.
 
 **Neutral**:
 - Spec 0016 and the scope text about "never uploaded" become out of date and are updated in the last build task.
@@ -166,6 +204,7 @@ Approach: Skateboard. The first slice is one photo going up and showing on a sec
 ## Follow-up
 
 - [ ] Show photos to trip companions (per photo or per album sharing).
+- [ ] A trip cover chosen from a gallery photo without going through the album (spec 0008) still stays on that one phone. Sync it only if people ask.
 - [ ] Remove a person's photos and files when they delete their account.
 - [ ] Raise the cap by changing one constant if the free 10 GB allows it.
 

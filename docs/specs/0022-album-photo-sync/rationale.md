@@ -51,6 +51,15 @@ Option 1 keeps the offline first behaviour that makes the album useful while tra
 
 Last write wins is enough because one person owns the album and rarely edits the same photo on two devices at the same time. Delete is permanent everywhere because the stated aim is to free space and keep devices equal; the confirm text says so plainly.
 
+## Cover sync (added 2026-12-20)
+
+Spec 0022 first said cover changes sync (AC-5) but gave the server no place to keep a cover, so the build left it out. The question was where the cover lives.
+
+- **A flag on the photo record (chosen).** Setting a cover changes the photo, and clears the flag on the previous cover. Both rows get new cursors, so the change feed devices already read carries covers with no new route or feed. Cost: two writes, and a race can briefly leave two flagged photos, which every device resolves the same way (newest wins).
+- **A separate record per album.** One record per account and trip names the cover photo. Reading is cleaner and there is no race, but it needs its own cursor and feed and a merge with the photo list on every pull, and the album would need its own delete and clean up rules.
+
+The flag wins because the project already has one change feed with tombstones, and one more field on it is the smallest change that keeps every device in step. How the cover image reaches another phone was decided by you: one full image downloads on its own at refresh, because the trip card needs the same sharp cover as the first phone, and it is one image per change. A synced cover only replaces a phone's own trip cover when it is newer, so a cover you chose later on that phone is not overwritten, and the same rule clears the copy when the cover is removed.
+
 ## References
 
 **Project sources**:

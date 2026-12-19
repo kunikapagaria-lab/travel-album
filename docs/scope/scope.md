@@ -278,8 +278,9 @@ Your album photos back up to your account and show on every device you sign in o
   - [x] Limit constants, collections, indexes and the upload, confirm and link routes with the atomic space check (AC-1, AC-9, AC-11, AC-13, AC-14, AC-16, AC-17)
   - [x] List by cursor, edit and delete routes, stale upload clean up (AC-5, AC-6, AC-8)
   - [x] Phone database upgrade, upload worker and first usable album sync (AC-2, AC-3, AC-7, AC-15, AC-18, AC-19)
-  - [ ] Edits and deletes sync, usage footer, warning and blocked Add (AC-5, AC-6, AC-12, AC-13). Built, except cover changes: the spec's data model has no cover field
-  - [ ] Existing photos upload on their own, export fetches missing images, update spec 0016 (AC-4, AC-20). Upload and export are built; spec 0016 still needs `/architect`
+  - [ ] Edits and deletes sync, usage footer, warning and blocked Add (AC-5, AC-6, AC-12, AC-13). Built, except cover changes, which have their own milestone below (spec 0022 now designs them)
+  - [ ] Existing photos upload on their own, export fetches missing images, update spec 0016 (AC-4, AC-20). Upload and export are built; spec 0016 gets its wording updated in the same build (spec 0022 task 11)
+  - [ ] Cover sync: the cover flag on the server, phones apply it, send it and send existing covers once (AC-21 to AC-27)
 Spec [0022](../specs/0022-album-photo-sync/index.md) · code in `server/album/photos.ts`, `server/routes/photos.ts`, `shared/schema/album-photo.ts`, `src/lib/photo-sync.ts`, `src/lib/photo-sync-rules.ts`, `src/lib/photo-outbox.ts`, `src/lib/photo-space.ts`, `src/lib/album.ts`, `src/lib/device-store.ts`, `scripts/check-photos.ts`, `tests/photo-sync-rules.test.ts`
 
 ### 18. Completed trip summary · done
