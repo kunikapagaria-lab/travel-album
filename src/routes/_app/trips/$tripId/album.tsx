@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Download, Plus } from 'lucide-react'
 import * as React from 'react'
 import { AddStatus, AttachSheet, CaptionSheet, MoveSheet, PhotoGrid, useAddPhotos } from '@/components/album-parts'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { ExportSheet } from '@/components/export-parts'
 import { PhotoViewer, type ViewerMeta } from '@/components/photo-viewer'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/sonner'
@@ -75,6 +76,7 @@ function AlbumTab() {
   const [attachId, setAttachId] = React.useState<string | null>(null)
   const [captionId, setCaptionId] = React.useState<string | null>(null)
   const [deleteIds, setDeleteIds] = React.useState<string[] | null>(null)
+  const [exportOpen, setExportOpen] = React.useState(false)
 
   // Keep the saved trip name and days fresh while an album exists (AC-25).
   React.useEffect(() => {
@@ -95,6 +97,11 @@ function AlbumTab() {
       ...(bookings.data ?? []).map((b) => ({ kind: 'booking' as const, id: b.id, title: b.title, startDay: b.startDay, endDay: b.endDay })),
     ],
     [items.data, bookings.data],
+  )
+  const titles = React.useMemo(() => new Map(options.map((o) => [o.id, o.title])), [options])
+  const exportFacts = React.useMemo(
+    () => ({ tripName: trip.name, startDay: trip.startDay, endDay: trip.endDay, coverPhotoId: albumState.data?.coverPhotoId ?? null }),
+    [trip.name, trip.startDay, trip.endDay, albumState.data?.coverPhotoId],
   )
   const linksLoaded = items.data !== undefined && bookings.data !== undefined
 
@@ -189,6 +196,13 @@ function AlbumTab() {
         />
       )}
 
+      {!empty && (
+        <Button variant="ghost" size="md" disabled={add.busy || photosState.failed} onClick={() => setExportOpen(true)} className="self-center text-muted-foreground">
+          <Download aria-hidden />
+          Save album to a file
+        </Button>
+      )}
+
       {empty && (
         <div role="status" className="mx-auto mt-16 flex max-w-xs flex-col items-center gap-1 text-center">
           <p className="text-body font-medium">No photos yet</p>
@@ -234,6 +248,8 @@ function AlbumTab() {
           onDelete={(p) => setDeleteIds([p.id])}
         />
       )}
+
+      <ExportSheet open={exportOpen} onOpenChange={setExportOpen} userId={user.id} tripId={tripId} album={exportFacts} titles={titles} />
 
       <MoveSheet
         open={moveIds !== null}
