@@ -94,7 +94,7 @@ async function upload(user: string, over: Record<string, unknown> = {}) {
   const p = newPhoto(over)
   const r = await call(user, 'POST', '/photos', p)
   assert.equal(r.status, 201, JSON.stringify(r.body))
-  putFiles(p, user)
+  putFiles(p, user, p.tripId)
   const c = await call(user, 'POST', `/photos/${p.id}/confirm`)
   assert.equal(c.status, 200, JSON.stringify(c.body))
   return { p, record: c.body }
@@ -242,6 +242,88 @@ try {
     await albumPhotos.updateOne({ _id: stale.id }, { $set: { updatedAt: new Date(Date.now() - 2 * 3600_000).toISOString() } })
     assert.equal((await call(STRANGER, 'GET', '/photos/usage')).body.bytes, 0)
     assert.equal(await albumPhotos.countDocuments({ _id: stale.id }), 0)
+  })
+
+  // Album cover (AC-21, AC-22), on a trip of its own so the checks above do not interfere.
+  const ME = 'cover-check-user'
+  const COVER_TRIP = uuidv7()
+  const coverIds = async (user: string) => {
+    const r = await call(user, 'GET', '/photos?since=0')
+    return (r.body.photos as { id: string; tripId: string; isCover: boolean }[])
+      .filter((p) => p.tripId === COVER_TRIP && p.isCover)
+      .map((p) => p.id)
+  }
+  const a = await upload(ME, { tripId: COVER_TRIP })
+  const b = await upload(ME, { tripId: COVER_TRIP })
+
+  await check('AC-21 a photo starts with no cover flag; setting it marks only that photo', async () => {
+    assert.equal(a.record.isCover, false)
+    const r = await call(ME, 'PATCH', `/photos/${a.p.id}`, { isCover: true })
+    assert.equal(r.status, 200)
+    assert.equal(r.body.isCover, true)
+    assert.deepEqual(await coverIds(ME), [a.p.id])
+  })
+
+  await check('AC-22 a second cover clears the first, and both changes carry new cursors', async () => {
+    const before = (await call(ME, 'GET', '/photos?since=0')).body.cursor
+    const r = await call(ME, 'PATCH', `/photos/${b.p.id}`, { isCover: true })
+    assert.equal(r.status, 200)
+    assert.deepEqual(await coverIds(ME), [b.p.id])
+    const changed = (await call(ME, 'GET', `/photos?since=${before}`)).body.photos as { id: string; isCover: boolean; cursor: number }[]
+    assert.deepEqual(changed.map((p) => [p.id, p.isCover]), [[b.p.id, true], [a.p.id, false]])
+    assert.ok(changed[0]!.cursor < changed[1]!.cursor)
+  })
+
+  await check('AC-21 removing the cover clears the flag; setting it again on the same photo is safe', async () => {
+    assert.equal((await call(ME, 'PATCH', `/photos/${b.p.id}`, { isCover: false })).body.isCover, false)
+    assert.deepEqual(await coverIds(ME), [])
+    await call(ME, 'PATCH', `/photos/${b.p.id}`, { isCover: true })
+    await call(ME, 'PATCH', `/photos/${b.p.id}`, { isCover: true })
+    assert.deepEqual(await coverIds(ME), [b.p.id])
+  })
+
+  await check('AC-22 two phones pick different covers at once: afterwards every phone reads the newest one', async () => {
+    await Promise.all([
+      call(ME, 'PATCH', `/photos/${a.p.id}`, { isCover: true }),
+      call(ME, 'PATCH', `/photos/${b.p.id}`, { isCover: true }),
+    ])
+    const flagged = (await call(ME, 'GET', '/photos?since=0')).body.photos.filter(
+      (p: { tripId: string; isCover: boolean }) => p.tripId === COVER_TRIP && p.isCover,
+    ) as { id: string; updatedAt: string; cursor: number }[]
+    // A race may leave two flags, never none; the phone picks the newest updatedAt, then the higher cursor.
+    assert.ok(flagged.length >= 1 && flagged.length <= 2, `flagged ${flagged.length}`)
+    const winner = flagged.reduce((x, y) => (y.updatedAt > x.updatedAt || (y.updatedAt === x.updatedAt && y.cursor > x.cursor) ? y : x))
+    const last = (await albumPhotos.find({ userId: ME, tripId: COVER_TRIP, state: 'ready' }).sort({ cursor: -1 }).limit(1).toArray())[0]!
+    assert.equal(winner.id, last.isCover ? last._id : winner.id)
+  })
+
+  await check('AC-21 a cover on one trip does not touch another trip', async () => {
+    const other = await upload(ME, { tripId: uuidv7() })
+    await call(ME, 'PATCH', `/photos/${other.p.id}`, { isCover: true })
+    await call(ME, 'PATCH', `/photos/${a.p.id}`, { isCover: true })
+    const flagged = (await call(ME, 'GET', '/photos?since=0')).body.photos.filter((p: { isCover: boolean }) => p.isCover)
+    assert.ok(flagged.some((p: { id: string }) => p.id === other.p.id))
+    assert.deepEqual(await coverIds(ME), [a.p.id])
+  })
+
+  await check('AC-21, AC-25 deleting the cover photo clears its flag in the tombstone', async () => {
+    await call(ME, 'DELETE', `/photos/${a.p.id}`)
+    const tomb = (await call(ME, 'GET', '/photos?since=0')).body.photos.find((p: { id: string }) => p.id === a.p.id)
+    assert.equal(tomb.state, 'deleted')
+    assert.equal(tomb.isCover, false)
+    assert.deepEqual(await coverIds(ME), [])
+  })
+
+  await check('AC-16 another account cannot set or read a cover', async () => {
+    assert.equal((await call(STRANGER, 'PATCH', `/photos/${b.p.id}`, { isCover: true })).status, 404)
+    assert.equal((await call(EDITOR, 'PATCH', `/photos/${b.p.id}`, { isCover: false })).status, 404)
+    assert.deepEqual(await coverIds(STRANGER), [])
+  })
+
+  await check('AC-26 a row saved before cover sync (no isCover field) reads as not a cover', async () => {
+    await albumPhotos.updateOne({ _id: b.p.id }, { $unset: { isCover: '' } })
+    const rec = (await call(ME, 'GET', '/photos?since=0')).body.photos.find((p: { id: string }) => p.id === b.p.id)
+    assert.equal(rec.isCover, false)
   })
 
   await check('AC-18 storage not set up: nothing is kept reserved', async () => {

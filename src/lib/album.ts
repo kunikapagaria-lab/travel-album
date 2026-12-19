@@ -343,7 +343,7 @@ export async function deletePhotos(userId: string, tripId: string, ids: readonly
       await db.photos.bulkDelete([...ids])
       await db.photoFiles.bulkDelete([...ids])
       if (album?.coverPhotoId && ids.includes(album.coverPhotoId)) {
-        await db.albums.update([userId, tripId] as never, { coverPhotoId: null })
+        await db.albums.update([userId, tripId] as never, { coverPhotoId: null, coverUpdatedAt: new Date().toISOString(), coverPending: false })
         await db.deviceCovers.delete([userId, tripId] as never)
       }
     })
@@ -359,18 +359,27 @@ export async function getFull(photoId: string): Promise<Blob | null> {
   }
 }
 
-/** Sets the album cover and copies it into your own trip cover; null clears both (AC-20). */
+/**
+ * Sets the album cover and copies it into your own trip cover; null clears both (AC-20).
+ * The change is queued, so it reaches every device (spec 0022, AC-21), and it works offline (AC-27).
+ */
 export async function setAlbumCover(userId: string, trip: TripFacts, photoId: string | null): Promise<void> {
   await fail(async () => {
     const db = deviceDb()
     const full = photoId ? (await db.photoFiles.get(photoId))?.blob : undefined
     if (photoId && !full) throw new DeviceStorageError(DEVICE_SAVE_FAILED)
     await ensureAlbum(userId, trip)
-    await db.transaction('rw', ['albums', 'deviceCovers'], async () => {
-      await db.albums.update([userId, trip.id] as never, { coverPhotoId: photoId })
-      if (full) await db.deviceCovers.put({ userId, tripId: trip.id, blob: full, updatedAt: new Date().toISOString() })
+    const stamp = new Date().toISOString()
+    await db.transaction('rw', ['albums', 'deviceCovers', 'photoOutbox'], async () => {
+      const before = (await db.albums.get([userId, trip.id] as never))?.coverPhotoId ?? null
+      await db.albums.update([userId, trip.id] as never, { coverPhotoId: photoId, coverUpdatedAt: stamp, coverPending: false })
+      if (full) await db.deviceCovers.put({ userId, tripId: trip.id, blob: full, updatedAt: stamp })
       else await db.deviceCovers.delete([userId, trip.id] as never)
+      // One patch: setting a cover clears the old flag on the server, removing sends false for the photo that was the cover.
+      const target = photoId ?? before
+      if (target) await queuePatch(db, { id: target, userId, tripId: trip.id }, { isCover: photoId !== null })
     })
+    kickSync()
   })
 }
 

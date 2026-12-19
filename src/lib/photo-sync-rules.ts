@@ -107,3 +107,72 @@ export function backupLabel(p: { sync?: 'local' | 'ready'; syncError?: 'quota' |
 export function quotaSummary(added: number, notAdded: number): string {
   return `Your cloud space is full. Added ${added}, ${notAdded} not added.`
 }
+
+// ---------------------------------------------------------------------------
+// Album cover (spec 0022, AC-21 to AC-27)
+// ---------------------------------------------------------------------------
+
+/** What a pulled record says about the cover. */
+export interface CoverView {
+  id: string
+  isCover: boolean
+  updatedAt: string
+  cursor: number
+}
+
+/** The part of a device album the cover rules read. */
+export interface CoverOwn {
+  pointer: string | null
+  /** When the pointer last changed; absent for a cover that was never sent. */
+  changedAt: string | null | undefined
+}
+
+export type CoverAction =
+  | { kind: 'none' }
+  | { kind: 'set'; photoId: string; updatedAt: string }
+  | { kind: 'clear'; photoId: string; updatedAt: string }
+
+/** The cover when a race left several flagged: newest `updatedAt`, a tie goes to the higher cursor (AC-22). */
+export function pickCover<T extends CoverView>(views: readonly T[]): T | null {
+  let best: T | null = null
+  for (const v of views) {
+    if (!v.isCover) continue
+    if (!best || v.updatedAt > best.updatedAt || (v.updatedAt === best.updatedAt && v.cursor > best.cursor)) best = v
+  }
+  return best
+}
+
+/** True when a synced change is newer than what this phone holds; with nothing held, any change is (AC-24). */
+export function isNewerThan(updatedAt: string, held: string | null | undefined): boolean {
+  return !held || updatedAt > held
+}
+
+/** True when a cover change made here is still waiting to be sent for this trip (AC-27). */
+export function coverChangeWaiting(rows: readonly { kind: string; tripId: string; payload: Record<string, unknown> | null }[], tripId: string): boolean {
+  return rows.some((r) => r.kind === 'patch' && r.tripId === tripId && r.payload !== null && 'isCover' in r.payload)
+}
+
+/**
+ * What a pull does to one album's cover (AC-23, AC-25, AC-27). `views` are the
+ * ready records of that trip in the pull. A cover change waiting to be sent is
+ * never undone. A record that stopped being the cover clears it only when this
+ * phone's cover was already sent once (`changedAt` known), so a cover chosen
+ * before cover sync is not cleared by an unrelated edit from another phone.
+ */
+export function decideCover(own: CoverOwn, views: readonly CoverView[], waiting: boolean): CoverAction {
+  if (waiting) return { kind: 'none' }
+  const best = pickCover(views)
+  if (best && isNewerThan(best.updatedAt, own.changedAt) && (best.id !== own.pointer || own.changedAt !== best.updatedAt)) {
+    return { kind: 'set', photoId: best.id, updatedAt: best.updatedAt }
+  }
+  if (!best && own.pointer && own.changedAt) {
+    const cleared = views.find((v) => v.id === own.pointer && !v.isCover)
+    if (cleared && isNewerThan(cleared.updatedAt, own.changedAt)) return { kind: 'clear', photoId: cleared.id, updatedAt: cleared.updatedAt }
+  }
+  return { kind: 'none' }
+}
+
+/** Albums whose cover was chosen before cover sync and still has to be sent once (AC-26). */
+export function coversToSend<T extends { coverPhotoId: string | null; coverUpdatedAt?: string }>(albums: readonly T[]): T[] {
+  return albums.filter((a) => a.coverPhotoId && !a.coverUpdatedAt)
+}

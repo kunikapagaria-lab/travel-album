@@ -1,7 +1,17 @@
 import { api, ApiRequestError } from '@/lib/api'
 import { type Album, type AlbumPhoto, deviceDb, type OutboxRow, type PhotoSyncRow } from '@/lib/device-store'
-import { KICK_EVENT, kickSync, outboxRows, queueUpload } from '@/lib/photo-outbox'
-import { backoffMs, nextWake, pickRunnable, UPLOAD_LANES, type Usage } from '@/lib/photo-sync-rules'
+import { KICK_EVENT, kickSync, outboxRows, queuePatch, queueUpload } from '@/lib/photo-outbox'
+import {
+  backoffMs,
+  coverChangeWaiting,
+  coversToSend,
+  decideCover,
+  isNewerThan,
+  nextWake,
+  pickRunnable,
+  UPLOAD_LANES,
+  type Usage,
+} from '@/lib/photo-sync-rules'
 import { queryClient } from '@/lib/query'
 import { tripsQuery } from '@/lib/trips'
 import type { AlbumPhotoView, CreatePhotoResult } from '../../shared/schema/index'
@@ -59,8 +69,12 @@ const fieldsOf = (v: AlbumPhotoView) => ({
   sortKey: v.sortKey,
 })
 
-/** Removes a photo from this phone because it was deleted elsewhere (AC-6), clearing the album cover if it was that one. */
-async function removeLocal(userId: string, photoId: string): Promise<void> {
+/**
+ * Removes a photo from this phone because it was deleted elsewhere (AC-6),
+ * clearing the album cover if it was that one. The trip cover copied from it
+ * goes only when the delete is newer than that copy (AC-24, AC-25).
+ */
+async function removeLocal(userId: string, photoId: string, deletedAt: string): Promise<void> {
   const d = db()
   await d.transaction('rw', ['photos', 'photoFiles', 'albums', 'deviceCovers', 'photoOutbox'], async () => {
     const photo = await d.photos.get(photoId)
@@ -70,8 +84,9 @@ async function removeLocal(userId: string, photoId: string): Promise<void> {
     await d.photoOutbox.where('[userId+photoId]').equals([userId, photoId]).delete()
     const album = await d.albums.get([userId, photo.tripId] as never)
     if (album?.coverPhotoId === photoId) {
-      await d.albums.update([userId, photo.tripId] as never, { coverPhotoId: null })
-      await d.deviceCovers.delete([userId, photo.tripId] as never)
+      await d.albums.update([userId, photo.tripId] as never, { coverPhotoId: null, coverUpdatedAt: deletedAt, coverPending: false })
+      const own = await d.deviceCovers.get([userId, photo.tripId] as never)
+      if (own && isNewerThan(deletedAt, own.updatedAt)) await d.deviceCovers.delete([userId, photo.tripId] as never)
     }
   })
 }
@@ -128,7 +143,7 @@ async function downloadThumbs(userId: string, views: readonly AlbumPhotoView[]):
 async function applyView(userId: string, v: AlbumPhotoView, thumb: Blob | null): Promise<boolean> {
   const d = db()
   if (v.state === 'deleted') {
-    await removeLocal(userId, v.id)
+    await removeLocal(userId, v.id, v.updatedAt)
     return true
   }
   if (v.state !== 'ready') return true
@@ -137,7 +152,7 @@ async function applyView(userId: string, v: AlbumPhotoView, thumb: Blob | null):
     if (local.userId !== userId) return true
     const queued = await d.photoOutbox.where('[userId+photoId]').equals([userId, v.id]).toArray()
     // A change made here and not yet sent wins over what the server last saw: it is newer (AC-5).
-    const holdFields = queued.some((r) => r.kind === 'patch')
+    const holdFields = queued.some((r) => r.kind === 'patch' && Object.keys(r.payload ?? {}).some((k) => k !== 'isCover'))
     if (local.sync === 'ready' && (local.rev ?? 0) >= v.cursor) return true
     await d.transaction('rw', ['photos', 'photoOutbox'], async () => {
       await d.photos.update(v.id, {
@@ -178,6 +193,92 @@ async function applyView(userId: string, v: AlbumPhotoView, thumb: Blob | null):
   }
   await d.photos.put(row)
   return true
+}
+
+// ---------------------------------------------------------------------------
+// Album cover (spec 0022, AC-21 to AC-27)
+// ---------------------------------------------------------------------------
+
+/**
+ * Applies the covers the pull brought (AC-23, AC-25). The album cover pointer
+ * follows the newest change; a cover change still waiting in the outbox is
+ * never undone (AC-27). The trip's own cover is replaced only when the synced
+ * change is newer than it (AC-24), and its image is fetched separately.
+ */
+async function applyCovers(userId: string, views: readonly AlbumPhotoView[]): Promise<void> {
+  const d = db()
+  const byTrip = new Map<string, AlbumPhotoView[]>()
+  for (const v of views) if (v.state === 'ready') byTrip.set(v.tripId, [...(byTrip.get(v.tripId) ?? []), v])
+  if (byTrip.size === 0) return
+  const rows = await outboxRows(userId)
+  for (const [tripId, list] of byTrip) {
+    const album = await d.albums.get([userId, tripId] as never)
+    if (!album) continue
+    const action = decideCover(
+      { pointer: album.coverPhotoId, changedAt: album.coverUpdatedAt },
+      list.map((v) => ({ id: v.id, isCover: v.isCover, updatedAt: v.updatedAt, cursor: v.cursor })),
+      coverChangeWaiting(rows, tripId),
+    )
+    if (action.kind === 'none') continue
+    await d.transaction('rw', ['albums', 'deviceCovers', 'photos'], async () => {
+      const own = await d.deviceCovers.get([userId, tripId] as never)
+      if (action.kind === 'set') {
+        // The photo must be on this phone, or the pointer would point at nothing.
+        if (!(await d.photos.get(action.photoId))) return
+        const moved = action.photoId !== album.coverPhotoId
+        await d.albums.update([userId, tripId] as never, {
+          coverPhotoId: action.photoId,
+          coverUpdatedAt: action.updatedAt,
+          ...(moved ? { coverPending: isNewerThan(action.updatedAt, own?.updatedAt) } : {}),
+        })
+      } else {
+        await d.albums.update([userId, tripId] as never, { coverPhotoId: null, coverUpdatedAt: action.updatedAt, coverPending: false })
+        if (own && isNewerThan(action.updatedAt, own.updatedAt)) await d.deviceCovers.delete([userId, tripId] as never)
+      }
+    })
+  }
+}
+
+/** Downloads the one full image of each synced cover and copies it into the trip's own cover. A failure waits for the next refresh (AC-23). */
+async function syncCoverImages(userId: string): Promise<void> {
+  const d = db()
+  const pending = await d.albums.where('userId').equals(userId).filter((a) => a.coverPending === true && !!a.coverPhotoId).toArray()
+  for (const album of pending) {
+    const photoId = album.coverPhotoId!
+    const blob = await ensureFull(photoId)
+    if (!blob) continue
+    await d.transaction('rw', ['albums', 'deviceCovers'], async () => {
+      const now = await d.albums.get([userId, album.tripId] as never)
+      // The cover moved on while the image was downloading: leave it to the next round.
+      if (!now || now.coverPhotoId !== photoId || !now.coverPending) return
+      const own = await d.deviceCovers.get([userId, album.tripId] as never)
+      const at = now.coverUpdatedAt ?? new Date().toISOString()
+      if (isNewerThan(at, own?.updatedAt)) await d.deviceCovers.put({ userId, tripId: album.tripId, blob, updatedAt: at })
+      await d.albums.update([userId, album.tripId] as never, { coverPending: false })
+    })
+  }
+}
+
+/**
+ * Covers chosen on this phone before cover sync go up once, after the first
+ * successful refresh, so a cover another phone already sent is not overwritten
+ * (AC-26). There is no button.
+ */
+async function sendExistingCovers(userId: string): Promise<void> {
+  const d = db()
+  if ((await d.photoSync.get(userId))?.coversSent) return
+  const albums = coversToSend(await d.albums.where('userId').equals(userId).toArray())
+  for (const album of albums) {
+    const photo = await d.photos.get(album.coverPhotoId!)
+    if (!photo || photo.userId !== userId) continue
+    await d.transaction('rw', ['albums', 'deviceCovers', 'photoOutbox'], async () => {
+      const own = await d.deviceCovers.get([userId, album.tripId] as never)
+      await d.albums.update([userId, album.tripId] as never, { coverUpdatedAt: own?.updatedAt ?? new Date().toISOString() })
+      await queuePatch(d, photo, { isCover: true })
+    })
+  }
+  await saveSync(userId, { coversSent: true })
+  if (albums.length) kickSync()
 }
 
 /** Lets uploads that waited for space try again once room has opened up (AC-15). */
@@ -236,6 +337,7 @@ async function doPull(userId: string): Promise<void> {
     }
     for (const [tripId, days] of tripDays) await ensureAlbumRow(userId, tripId, days)
     const applied = stoppedAt === -1 ? body.photos : body.photos.slice(0, stoppedAt)
+    await applyCovers(userId, applied)
     if (applied.length) cursor = Math.max(cursor, applied[applied.length - 1]!.cursor)
     await saveSync(userId, { cursor: stoppedAt === -1 ? Math.max(cursor, body.cursor) : cursor, usage: body.usage })
     // A record that could not be applied is tried again next time; keep going only when everything landed.
@@ -243,6 +345,8 @@ async function doPull(userId: string): Promise<void> {
     since = body.cursor
   }
   await unblockQuota(userId)
+  await syncCoverImages(userId).catch(() => undefined)
+  await sendExistingCovers(userId).catch(() => undefined)
   window.dispatchEvent(new Event('photosync:pulled'))
 }
 
@@ -308,7 +412,11 @@ async function adoptExisting(userId: string, local: AlbumPhoto, v: AlbumPhotoVie
     await d.photoFiles.delete(local.id)
     await d.photoOutbox.where('[userId+photoId]').equals([userId, local.id]).delete()
     const album = await d.albums.get([userId, local.tripId] as never)
-    if (album?.coverPhotoId === local.id) await d.albums.update([userId, local.tripId] as never, { coverPhotoId: v.id })
+    if (album?.coverPhotoId === local.id) {
+      await d.albums.update([userId, local.tripId] as never, { coverPhotoId: v.id })
+      // The cover patch went with the discarded upload: send it for the record that was kept (AC-27).
+      await queuePatch(d, { id: v.id, userId, tripId: local.tripId }, { isCover: true })
+    }
   })
 }
 
@@ -378,14 +486,31 @@ async function uploadOne(userId: string, row: OutboxRow): Promise<void> {
   })
 }
 
-async function patchOne(row: OutboxRow): Promise<void> {
+async function patchOne(userId: string, row: OutboxRow): Promise<void> {
+  let view: AlbumPhotoView | null = null
   try {
-    await api.photos[':id'].$patch({ param: { id: row.photoId }, json: row.payload as never })
+    const res = await api.photos[':id'].$patch({ param: { id: row.photoId }, json: row.payload as never })
+    view = (await res.json()) as AlbumPhotoView
   } catch (e) {
     // The photo is gone on the server: nothing left to change.
     if (statusOf(e) !== 404) throw e
   }
   await db().photoOutbox.delete(row.id)
+  if (view && row.payload && 'isCover' in row.payload) await stampCover(userId, row, view)
+}
+
+/**
+ * Once a cover change is sent, this phone's cover time becomes the server's
+ * time for it, so later refreshes compare like with like (AC-24). A newer cover
+ * change still waiting here keeps its own time.
+ */
+async function stampCover(userId: string, row: OutboxRow, view: AlbumPhotoView): Promise<void> {
+  const d = db()
+  if (coverChangeWaiting(await outboxRows(userId), row.tripId)) return
+  const album = await d.albums.get([userId, row.tripId] as never)
+  if (!album) return
+  const stillSo = view.isCover ? album.coverPhotoId === row.photoId : album.coverPhotoId === null
+  if (stillSo) await d.albums.update([userId, row.tripId] as never, { coverUpdatedAt: view.updatedAt })
 }
 
 async function deleteOne(row: OutboxRow): Promise<void> {
@@ -414,7 +539,7 @@ export function startPhotoSync(userId: string): PhotoSyncHandle {
   const execute = async (row: OutboxRow) => {
     try {
       if (row.kind === 'upload') await uploadOne(userId, row)
-      else if (row.kind === 'patch') await patchOne(row)
+      else if (row.kind === 'patch') await patchOne(userId, row)
       else await deleteOne(row)
       pullSoon(userId)
     } catch (e) {

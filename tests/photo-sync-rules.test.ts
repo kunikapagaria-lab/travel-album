@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   backoffMs,
+  coverChangeWaiting,
+  coversToSend,
+  decideCover,
+  isNewerThan,
+  pickCover,
   backupLabel,
   gbText,
   isFull,
@@ -106,5 +111,85 @@ describe('wording', () => {
   })
   it('summarises a batch stopped by the limit (AC-13)', () => {
     expect(quotaSummary(3, 4)).toBe('Your cloud space is full. Added 3, 4 not added.')
+  })
+})
+
+const cv = (id: string, isCover: boolean, updatedAt: string, cursor = 1) => ({ id, isCover, updatedAt, cursor })
+const T1 = '2026-12-20T10:00:00.000Z'
+const T2 = '2026-12-20T10:00:05.000Z'
+const T3 = '2026-12-20T10:00:09.000Z'
+
+describe('pickCover (AC-22)', () => {
+  it('returns null when nothing is flagged', () => {
+    expect(pickCover([cv('a', false, T1)])).toBeNull()
+  })
+  it('takes the newest flagged record, a tie goes to the higher cursor', () => {
+    expect(pickCover([cv('a', true, T1, 5), cv('b', true, T2, 4)])?.id).toBe('b')
+    expect(pickCover([cv('a', true, T1, 5), cv('b', true, T1, 6)])?.id).toBe('b')
+    expect(pickCover([cv('a', true, T1, 7), cv('b', true, T1, 6)])?.id).toBe('a')
+  })
+})
+
+describe('isNewerThan (AC-24)', () => {
+  it('is true with nothing held, and only for a later time otherwise', () => {
+    expect(isNewerThan(T1, undefined)).toBe(true)
+    expect(isNewerThan(T2, T1)).toBe(true)
+    expect(isNewerThan(T1, T1)).toBe(false)
+    expect(isNewerThan(T1, T2)).toBe(false)
+  })
+})
+
+describe('coverChangeWaiting (AC-27)', () => {
+  const rows = [
+    { kind: 'patch', tripId: 't', payload: { caption: 'x' } },
+    { kind: 'upload', tripId: 't', payload: null },
+  ]
+  it('ignores other edits and other trips', () => {
+    expect(coverChangeWaiting(rows, 't')).toBe(false)
+    expect(coverChangeWaiting([...rows, { kind: 'patch', tripId: 'other', payload: { isCover: true } }], 't')).toBe(false)
+  })
+  it('sees a cover patch, set or remove', () => {
+    expect(coverChangeWaiting([...rows, { kind: 'patch', tripId: 't', payload: { isCover: false } }], 't')).toBe(true)
+  })
+})
+
+describe('decideCover', () => {
+  it('AC-23 sets a newer synced cover', () => {
+    expect(decideCover({ pointer: null, changedAt: undefined }, [cv('a', true, T2)], false)).toEqual({ kind: 'set', photoId: 'a', updatedAt: T2 })
+    expect(decideCover({ pointer: 'a', changedAt: T1 }, [cv('b', true, T2), cv('a', false, T3)], false)).toEqual({ kind: 'set', photoId: 'b', updatedAt: T2 })
+  })
+  it('AC-24 ignores an older synced cover', () => {
+    expect(decideCover({ pointer: 'a', changedAt: T3 }, [cv('b', true, T2)], false)).toEqual({ kind: 'none' })
+  })
+  it('AC-23 the same cover seen again changes nothing', () => {
+    expect(decideCover({ pointer: 'a', changedAt: T2 }, [cv('a', true, T2)], false)).toEqual({ kind: 'none' })
+  })
+  it('AC-22 picks the newest of two flagged records', () => {
+    expect(decideCover({ pointer: null, changedAt: undefined }, [cv('a', true, T1), cv('b', true, T2)], false)).toEqual({ kind: 'set', photoId: 'b', updatedAt: T2 })
+  })
+  it('AC-25 clears the cover when its record stops being the cover, if newer', () => {
+    expect(decideCover({ pointer: 'a', changedAt: T1 }, [cv('a', false, T2)], false)).toEqual({ kind: 'clear', photoId: 'a', updatedAt: T2 })
+    expect(decideCover({ pointer: 'a', changedAt: T3 }, [cv('a', false, T2)], false)).toEqual({ kind: 'none' })
+  })
+  it('AC-25 a record that is not the cover photo clears nothing', () => {
+    expect(decideCover({ pointer: 'a', changedAt: T1 }, [cv('c', false, T2)], false)).toEqual({ kind: 'none' })
+  })
+  it('AC-26 a cover chosen before cover sync is not cleared by an unrelated edit', () => {
+    expect(decideCover({ pointer: 'a', changedAt: undefined }, [cv('a', false, T2)], false)).toEqual({ kind: 'none' })
+  })
+  it('AC-27 a cover change waiting to be sent is never undone', () => {
+    expect(decideCover({ pointer: 'a', changedAt: T1 }, [cv('b', true, T3)], true)).toEqual({ kind: 'none' })
+    expect(decideCover({ pointer: 'a', changedAt: T1 }, [cv('a', false, T3)], true)).toEqual({ kind: 'none' })
+  })
+})
+
+describe('coversToSend (AC-26)', () => {
+  it('lists albums with a cover that was never sent', () => {
+    const list = [
+      { coverPhotoId: 'a', coverUpdatedAt: undefined },
+      { coverPhotoId: 'b', coverUpdatedAt: T1 },
+      { coverPhotoId: null, coverUpdatedAt: undefined },
+    ]
+    expect(coversToSend(list)).toEqual([list[0]])
   })
 })

@@ -37,7 +37,10 @@ export async function queueUpload(db: DeviceDb, photo: Pick<AlbumPhoto, 'id' | '
   await db.photoOutbox.add({ id, kind: 'upload', payload: null, ...base(photo.userId, photo.id, photo.tripId) })
 }
 
-export type PhotoFields = Partial<Pick<AlbumPhoto, 'caption' | 'favorite' | 'itemId' | 'bookingId' | 'day' | 'sortKey'>>
+export type PhotoFields = Partial<Pick<AlbumPhoto, 'caption' | 'favorite' | 'itemId' | 'bookingId' | 'day' | 'sortKey'>> & {
+  /** Set or remove the album cover (spec 0022, AC-21). */
+  isCover?: boolean
+}
 
 /** Queues the fields to send for one photo (AC-5). */
 export async function queuePatch(db: DeviceDb, photo: Pick<AlbumPhoto, 'id' | 'userId' | 'tripId'>, fields: PhotoFields): Promise<void> {

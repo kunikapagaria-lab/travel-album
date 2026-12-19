@@ -52,6 +52,8 @@ export const INDEXES: Record<string, IndexDescription[]> = {
       partialFilterExpression: { live: true },
     },
     { key: { userId: 1, state: 1, updatedAt: 1 }, name: 'userId_state_updatedAt' },
+    // Finds an album's cover without a scan when a new one is set (AC-22).
+    { key: { userId: 1, tripId: 1 }, name: 'userId_tripId_cover', partialFilterExpression: { isCover: true } },
   ],
 
   // Place photo search cache (spec 0008): entries go after 30 days.

@@ -33,6 +33,8 @@ export const albumPhotoDoc = z.object({
   fileModified: z.number().int().min(0),
   fullBytes: z.number().int().min(0),
   thumbBytes: z.number().int().min(0),
+  /** True for the one photo that is the album cover. Rows saved before cover sync have no value and count as false (spec 0022, AC-21). */
+  isCover: z.boolean().optional(),
   state: albumPhotoState,
   /** True while the photo counts for the duplicate rule; removed by delete. */
   live: z.literal(true).optional(),
@@ -67,6 +69,8 @@ export interface AlbumPhotoView {
   fileModified: number
   fullBytes: number
   thumbBytes: number
+  /** True for the photo that is this account's album cover for the trip (AC-21). */
+  isCover: boolean
   state: AlbumPhotoState
   updatedAt: string
   cursor: number
@@ -128,6 +132,7 @@ export const patchPhotoInput = z
     caption: text(CAPS.caption),
     favorite: z.boolean(),
     sortKey: z.number().finite(),
+    isCover: z.boolean(),
   })
   .partial()
   .refine((p) => Object.keys(p).length > 0, 'Nothing to change')

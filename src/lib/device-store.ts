@@ -124,6 +124,8 @@ export interface PhotoSyncRow {
   userId: string
   cursor: number
   usage: { bytes: number; cap: number; warnAt: number } | null
+  /** Covers chosen before cover sync have been sent once (AC-26). */
+  coversSent?: boolean
 }
 
 export type OutboxKind = 'upload' | 'patch' | 'delete'
@@ -162,6 +164,10 @@ export interface Album {
   updatedAt: string
   /** When the last part of an export was handed to the browser (spec 0017); absent or null means never. */
   lastExportedAt?: string | null
+  /** Spec 0022: when this phone's cover pointer last changed. Server time once known, else this phone's clock. Absent for a cover chosen before cover sync and not sent yet. */
+  coverUpdatedAt?: string
+  /** Spec 0022: a synced cover whose full image still has to be copied into the trip's own cover (AC-23). */
+  coverPending?: boolean
 }
 
 export class DeviceDb extends Dexie {

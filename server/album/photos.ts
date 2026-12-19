@@ -48,6 +48,7 @@ export const toPhotoView = (d: AlbumPhotoDoc): AlbumPhotoView => ({
   fileModified: d.fileModified,
   fullBytes: d.fullBytes,
   thumbBytes: d.thumbBytes,
+  isCover: d.isCover === true,
   state: d.state,
   updatedAt: d.updatedAt,
   cursor: d.cursor,
@@ -263,7 +264,12 @@ export async function listChanges(userId: string, since: number): Promise<PhotoC
   }
 }
 
-/** Day, link, caption, favorite and order (AC-5). The last write to arrive wins, stamped with server time. */
+/**
+ * Day, link, caption, favorite, order and cover (AC-5, AC-21). The last write to
+ * arrive wins, stamped with server time. Marking a cover first marks this photo,
+ * then clears the flag on the album's other photos, each with its own cursor so
+ * other devices see every row that changed (AC-22).
+ */
 export async function patchPhoto(userId: string, id: string, patch: PatchPhotoInput): Promise<AlbumPhotoView> {
   const exists = await albumPhotos.findOne({ _id: id, userId, state: { $ne: 'deleted' } }, { projection: { _id: 1 } })
   if (!exists) throw gone()
@@ -274,7 +280,27 @@ export async function patchPhoto(userId: string, id: string, patch: PatchPhotoIn
     { returnDocument: 'after' },
   )
   if (!updated) throw gone()
+  if (patch.isCover === true) await clearOtherCovers(userId, updated.tripId, id, updated.cursor)
   return toPhotoView(updated)
+}
+
+/**
+ * Clears the cover flag on the other photos of the same account and trip, one
+ * cursor each (AC-22). Only photos changed before this one are cleared: when two
+ * devices pick at the same moment, each clears the older one, so the newest
+ * choice always survives and the album never ends with no cover.
+ */
+async function clearOtherCovers(userId: string, tripId: string, keepId: string, keepCursor: number): Promise<void> {
+  const others = await albumPhotos
+    .find({ userId, tripId, isCover: true, _id: { $ne: keepId }, cursor: { $lt: keepCursor } }, { projection: { _id: 1 } })
+    .toArray()
+  for (const other of others) {
+    const cursor = await nextCursor(userId)
+    await albumPhotos.updateOne(
+      { _id: other._id, userId, isCover: true, cursor: { $lt: keepCursor } },
+      { $set: { isCover: false, updatedAt: now(), cursor } },
+    )
+  }
 }
 
 /**
@@ -296,6 +322,7 @@ export async function deletePhoto(userId: string, id: string): Promise<void> {
         bookingId: null,
         caption: '',
         favorite: false,
+        isCover: false,
         fileName: '',
         fileSize: 0,
         fileModified: 0,
