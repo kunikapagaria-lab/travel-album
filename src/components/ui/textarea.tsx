@@ -8,7 +8,7 @@ function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
       data-slot="textarea"
       className={cn(
         'flex field-sizing-content min-h-28 w-full rounded-md border border-input bg-card px-4 py-3 text-body text-foreground',
-        'transition-colors duration-(--duration-fast) placeholder:text-muted-foreground',
+        'transition-colors duration-(--duration-fast) placeholder:text-muted-foreground/60',
         'focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50',
         'aria-invalid:border-destructive aria-invalid:focus-visible:outline-destructive',
         className,

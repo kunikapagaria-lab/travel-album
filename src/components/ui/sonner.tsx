@@ -1,4 +1,6 @@
 import { CircleAlert, CircleCheck, Info, Loader2, TriangleAlert } from 'lucide-react'
+import { useRouterState } from '@tanstack/react-router'
+import * as React from 'react'
 import { toast, Toaster as Sonner } from 'sonner'
 import { useTheme } from '@/lib/theme'
 
@@ -6,9 +8,15 @@ import { useTheme } from '@/lib/theme'
  * The one toaster, mounted in the root route. Bottom center, just above the
  * pill bar (AppShell sets --toast-offset), at most 420px wide, swipe to dismiss,
  * one optional action (e.g. Undo). Call `toast('Copied')` from anywhere.
+ * Toasts clear when the screen changes.
  */
 function Toaster() {
   const { resolved } = useTheme()
+  // A toast belongs to the screen it came from: changing screens clears it, so none carries over or covers the next page.
+  const path = useRouterState({ select: (st) => st.location.pathname })
+  React.useEffect(() => {
+    toast.dismiss()
+  }, [path])
   return (
     <Sonner
       theme={resolved}
@@ -25,6 +33,8 @@ function Toaster() {
         loading: <Loader2 className="size-5 animate-spin" aria-hidden />,
       }}
       toastOptions={{
+        // Short, so it sits over the buttons above the bar as briefly as possible. Undo toasts set their own time.
+        duration: 3000,
         classNames: {
           toast:
             'rounded-full! border! border-border! bg-popover! text-popover-foreground! shadow-float! px-5! py-3! min-h-14! gap-3! font-sans!',

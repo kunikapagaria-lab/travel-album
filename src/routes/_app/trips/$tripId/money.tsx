@@ -9,7 +9,9 @@ import { ExpenseList, ExpenseSheet, type PersonName } from '@/components/money-p
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/components/ui/sonner'
+import { bookingsQuery } from '@/lib/bookings'
 import { useOnline } from '@/lib/hooks'
+import { itemsQuery } from '@/lib/items'
 import {
   expenseUndoInput,
   formatMoney,
@@ -53,6 +55,9 @@ function MoneyPage() {
   const { tripId } = Route.useParams()
   const { user } = Route.useRouteContext()
   const trip = useTripView(tripId)
+  // Shown on the Budget tab beside spent, never added in (spec 0015, AC-11 as amended).
+  const bookings = useQuery(bookingsQuery(tripId))
+  const items = useQuery(itemsQuery(tripId))
   const queryClient = useQueryClient()
   const online = useOnline()
   const money = useQuery(moneyQuery(tripId))
@@ -211,6 +216,8 @@ function MoneyPage() {
           <BudgetTab
             trip={trip}
             expenses={expenses}
+            bookings={bookings.data ?? []}
+            items={items.data ?? []}
             isOwner={isOwner}
             online={online}
             onSet={() => setBudgetOpen(true)}

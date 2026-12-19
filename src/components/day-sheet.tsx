@@ -92,7 +92,7 @@ export function DaySheet({ open, onOpenChange, dayLabel, initial, onSave }: DayS
             name="title"
             autoComplete="off"
             maxLength={CAPS.name}
-            placeholder="Old Goa and the beaches"
+            placeholder="e.g. Old Goa and the beaches"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
   [
-    'press inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-sans font-semibold whitespace-nowrap select-none',
+    'press relative inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-sans font-semibold whitespace-nowrap select-none',
     'disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50',
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   ],
@@ -37,9 +37,21 @@ type ButtonProps = React.ComponentProps<'button'> &
     asChild?: boolean
     /** Shows a spinner, sets aria-busy and blocks presses. */
     loading?: boolean
+    /** While loading, show this beside the spinner (e.g. "Reading… 40%") instead of hiding the label. */
+    busyLabel?: React.ReactNode
   }
 
-function Button({ className, variant, size, asChild = false, loading = false, children, disabled, ...props }: ButtonProps) {
+function Button({
+  className,
+  variant,
+  size,
+  asChild = false,
+  loading = false,
+  busyLabel,
+  children,
+  disabled,
+  ...props
+}: ButtonProps) {
   const Comp = asChild ? Slot.Root : 'button'
   return (
     <Comp
@@ -50,10 +62,18 @@ function Button({ className, variant, size, asChild = false, loading = false, ch
       aria-busy={loading || undefined}
       {...props}
     >
-      {loading && !asChild ? (
+      {loading && !asChild && busyLabel !== undefined ? (
         <>
           <Loader2 className="animate-spin" aria-hidden />
-          {size === 'icon' ? null : children}
+          {busyLabel}
+        </>
+      ) : loading && !asChild ? (
+        // The label keeps its place (hidden) so the button never changes size, and the spinner sits on top in the middle.
+        <>
+          <span className="invisible inline-flex items-center gap-2">{children}</span>
+          <span className="absolute inset-0 grid place-items-center">
+            <Loader2 className="animate-spin" aria-hidden />
+          </span>
         </>
       ) : (
         children

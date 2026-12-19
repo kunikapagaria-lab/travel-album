@@ -315,7 +315,7 @@ export function BookingSheet(props: BookingSheetProps) {
             name="title"
             autoComplete="off"
             maxLength={CAPS.name}
-            placeholder={suggestedTitle ?? config.titlePlaceholder}
+            placeholder={suggestedTitle ?? `e.g. ${config.titlePlaceholder}`}
             value={values.title}
             onChange={(e) => set('title', e.target.value)}
           />
@@ -328,7 +328,7 @@ export function BookingSheet(props: BookingSheetProps) {
               autoComplete="off"
               autoCapitalize="characters"
               maxLength={CAPS.short}
-              placeholder="X7K2PQ"
+              placeholder="e.g. X7K2PQ"
               value={values.reference}
               onChange={(e) => set('reference', e.target.value)}
             />
@@ -338,7 +338,7 @@ export function BookingSheet(props: BookingSheetProps) {
               name="provider"
               autoComplete="off"
               maxLength={CAPS.short}
-              placeholder="MakeMyTrip"
+              placeholder="e.g. MakeMyTrip"
               value={values.provider}
               onChange={(e) => set('provider', e.target.value)}
             />
@@ -464,7 +464,7 @@ export function BookingSheet(props: BookingSheetProps) {
                   autoComplete="off"
                   inputMode={f.kind === 'count' ? 'numeric' : undefined}
                   maxLength={CAPS.short}
-                  placeholder={f.placeholder}
+                  placeholder={f.placeholder ? `e.g. ${f.placeholder}` : undefined}
                   value={values.details[f.key] ?? ''}
                   onChange={(e) => setDetail(f.key, e.target.value)}
                 />
@@ -475,7 +475,7 @@ export function BookingSheet(props: BookingSheetProps) {
                 name="price"
                 inputMode="decimal"
                 autoComplete="off"
-                placeholder="4500"
+                placeholder="e.g. 4500"
                 value={values.price}
                 onChange={(e) => set('price', e.target.value)}
               />
@@ -489,7 +489,7 @@ export function BookingSheet(props: BookingSheetProps) {
                 name="travelMinutes"
                 inputMode="numeric"
                 autoComplete="off"
-                placeholder="45"
+                placeholder="e.g. 45"
                 value={values.travelMinutes}
                 onChange={(e) => set('travelMinutes', e.target.value)}
               />

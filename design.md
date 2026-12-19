@@ -183,14 +183,12 @@ Boxes (`bg-card` with `rounded-lg` or `rounded-xl`) share one look: a 1px border
 
 There is no accent colour. `--primary` is plain ink and filled primary surfaces are clear glass; the page glows are grey.
 
-## Theme switching
+## Theme
 
-- Preference `'system' | 'light' | 'dark'`, stored per device in `localStorage['theme']` (missing or unreadable means system). It never leaves the device.
-- `index.html` applies it before first paint, so there is no flash. `src/lib/theme.ts` keeps it in sync, follows the device live while the preference is `system`, and updates `theme-color`.
-- `useTheme()` returns `{ preference, resolved, setThemePreference, toggle }`.
-- `ThemeToggle` (in every `PageHeader`) flips light and dark. "Use device theme" lives in the `AccountMenu` (shown only when a theme was picked by hand) and on `/dev/ui`.
-- The opening screen (`/`), `/trips/new`, `/sign-in` and `/sign-up` are always dark: they call `useForceDarkChrome()` so the browser chrome matches, and the sign in pages wrap themselves in the `dark` class so the form below the cover uses the dark tokens too.
-- iOS draws white status bar text over the app (`black-translucent`). In the light theme `AppShell` paints a near black strip under the status bar so the clock stays readable. Pass `statusStrip={false}` when a cover sits at the top.
+- **Dark only** (since 2026-12-20). Every screen was already drawn dark, and a light choice only turned some menus, sheets and pages light on top of dark screens, with white text on light backgrounds. `index.html` puts the `dark` class on `<html>` before first paint, and `src/lib/theme.ts` clears any old saved choice.
+- There is no theme toggle and no "Use device theme". `useTheme()` and `useForceDarkChrome()` still exist for old callers and always answer dark.
+- The light token values in `src/index.css` stay for now but are unused.
+- iOS draws white status bar text over the app (`black-translucent`), which reads on the dark background.
 
 ## Icons
 
@@ -275,7 +273,7 @@ All are on `/dev/ui` with their variants and states. Base controls are shadcn co
 | `Hero` | Full bleed `Cover`, top bar, wordmark, `text-display-xl` headline, an uppercase line (14px, white, wraps), actions; `size="full"` (welcome, text block about two thirds down) or `header` (44vh, trip header); `tint` adds an even dark wash for a moodier, photo like look; `as="h2"` when it is not the page title | Welcome, sign in, trip header, shared itinerary header |
 | `AuthLayout` (`src/components/auth-layout.tsx`) | Tinted dusk `Hero` across the top (30dvh) with the wordmark linking to `/welcome`, a serif title and a line; the form below on the dark page, at most 448px wide. Always dark. Also exports `OrDivider` and `FormMessage` (`error` with `role="alert"`, or `note`) | `/sign-in`, `/sign-up` |
 | `AppShell` | Gutters, safe areas, section gaps, the light theme status strip; pass `nav` for the pill bar (adds bottom clearance and lifts toasts above it) | Wrapping every screen |
-| `PillNav` | Floating, bottom center, never wider than its items; items are router links `{ label, icon, to, params, ... }`; active item is a teal pill with its label (`aria-current="page"`), others icon only with a tooltip; the highlight slides; hides while the phone keyboard is open | Inside a trip: Today, Plan, Tickets, More |
+| `PillNav` | Floating, bottom center, never wider than its items; items are router links `{ label, icon, to, params, ... }`; every item shows its icon with a 12px label under it (since 2026-12-20, so no icon is unlabeled); the active one is bolder on a sliding highlight (`aria-current="page"`); no fade in, since the bar is redrawn on every tab; hides while the phone keyboard is open | Inside a trip: Today, Plan, Tickets, More |
 
 ### Overlays and feedback
 

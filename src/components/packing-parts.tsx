@@ -458,7 +458,7 @@ export function PasteSheet({
           <Textarea
             name="list"
             rows={8}
-            placeholder={'Passport\nCharger\nSunscreen'}
+            placeholder={'e.g.\nPassport\nCharger\nSunscreen'}
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
           />

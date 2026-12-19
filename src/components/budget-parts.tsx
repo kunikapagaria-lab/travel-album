@@ -2,6 +2,7 @@ import Big from 'big.js'
 import { TriangleAlert, Trash2, Wallet } from 'lucide-react'
 import * as React from 'react'
 import { FormMessage } from '@/components/auth-layout'
+import { bookedByCategory, bookedTotal, plannedTotal } from '@/lib/booked-rules'
 import { IconCircle } from '@/components/icon-circle'
 import { SPEND_ICONS, type PersonName } from '@/components/money-parts'
 import { ResponsiveSheet } from '@/components/responsive-sheet'
@@ -23,9 +24,10 @@ import {
   totalSpent,
 } from '../../shared/spend'
 import { positiveMoney, type BudgetInput, type ExpenseView, type SettlementView } from '../../shared/schema/money-api'
+import type { BookingType } from '../../shared/schema/booking'
 import type { Budget, SpendCategory } from '../../shared/schema/trip'
 import type { TripView } from '../../shared/schema/trip-api'
-import { formatShortDay } from '../../shared/time'
+import { formatShortDay, istDayOf } from '../../shared/time'
 
 /**
  * The Budget and Settle up tabs (spec 0015). They fetch nothing: the route
@@ -34,10 +36,18 @@ import { formatShortDay } from '../../shared/time'
 
 /* ---------------------------------------------------------------- Budget tab */
 
-type BarProps = { label: string; icon?: React.ReactNode; spent: string; budget: string | undefined; currency: string }
+type BarProps = {
+  label: string
+  icon?: React.ReactNode
+  spent: string
+  budget: string | undefined
+  currency: string
+  /** Booking prices in this category, shown for information only (never added to spent). */
+  booked?: string
+}
 
 /** One line of planned against spent. Over budget says so in words and an icon, never by colour alone (AC-9). */
-function BudgetLine({ label, icon, spent, budget, currency }: BarProps) {
+function BudgetLine({ label, icon, spent, budget, currency, booked }: BarProps) {
   const has = budget !== undefined
   const status = has ? budgetLeft(budget, spent) : null
   const pct = has && new Big(budget).gt(0) ? Math.min(100, new Big(spent).div(budget).times(100).toNumber()) : 0
@@ -66,6 +76,7 @@ function BudgetLine({ label, icon, spent, budget, currency }: BarProps) {
       ) : (
         <p className="text-body-sm text-muted-foreground">No budget set</p>
       )}
+      {booked && <p className="text-body-sm text-muted-foreground">Booked {formatMoney(booked, currency)}</p>}
     </li>
   )
 }
@@ -73,15 +84,21 @@ function BudgetLine({ label, icon, spent, budget, currency }: BarProps) {
 type BudgetTabProps = {
   trip: TripView
   expenses: readonly ExpenseView[]
+  /** For the "booked and planned" lines: shown, never counted into spent (spec 0015, AC-11 as amended). */
+  bookings: readonly { type: BookingType; price: string | null }[]
+  items: readonly { estimatedCost: string | null }[]
   isOwner: boolean
   online: boolean
   onSet: () => void
 }
 
 /** Planned against spent, for the trip and for each category (AC-9, AC-11). Planned is only what the owner typed. */
-export function BudgetTab({ trip, expenses, isOwner, online, onSet }: BudgetTabProps) {
+export function BudgetTab({ trip, expenses, bookings, items, isOwner, online, onSet }: BudgetTabProps) {
   const spent = spentByCategory(expenses)
   const total = totalSpent(expenses)
+  const booked = bookedByCategory(bookings)
+  const bookedAll = bookedTotal(bookings)
+  const planned = plannedTotal(items)
   const budget = trip.budget
   const none = !budget || (budget.total === undefined && Object.keys(budget.byCategory).length === 0)
   return (
@@ -106,6 +123,17 @@ export function BudgetTab({ trip, expenses, isOwner, online, onSet }: BudgetTabP
         <ul className="divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
           <BudgetLine label="Total" spent={total} budget={budget?.total} currency={trip.currency} />
         </ul>
+        {(bookedAll || planned) && (
+          <p className="px-1 text-body-sm text-muted-foreground">
+            {[
+              bookedAll && `Booked ${formatMoney(bookedAll, trip.currency)}`,
+              planned && `Planned in the itinerary ${formatMoney(planned, trip.currency)}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            . Spent counts only logged expenses, so nothing is counted twice.
+          </p>
+        )}
         {isOwner && !online && (
           <p className="px-1 text-body-sm text-muted-foreground">Setting the budget needs a connection.</p>
         )}
@@ -121,6 +149,7 @@ export function BudgetTab({ trip, expenses, isOwner, online, onSet }: BudgetTabP
               spent={spent[c]}
               budget={budget?.byCategory[c]}
               currency={trip.currency}
+              booked={booked[c]}
             />
           ))}
         </ul>
@@ -325,7 +354,7 @@ export function SettleTab({ trip, expenses, settlements, nameOf, meId, onMarkPai
                   <span className="truncate text-body">
                     {you(s.fromUserId)} paid {you(s.toUserId)}
                   </span>
-                  <span className="text-body-sm text-muted-foreground">{formatShortDay(s.settledAt.slice(0, 10))}</span>
+                  <span className="text-body-sm text-muted-foreground">{formatShortDay(istDayOf(s.settledAt))}</span>
                 </span>
                 <span className="shrink-0 text-body font-semibold tabular-nums">{money(s.amount)}</span>
                 {canDeleteSettlement(s, meId, trip.myRole) && (

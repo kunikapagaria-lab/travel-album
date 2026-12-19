@@ -21,6 +21,21 @@ type ResponsiveSheetProps = {
 }
 
 /**
+ * Opening a sheet puts focus on its first field, not on the first focusable
+ * thing, which can be a small info icon whose tooltip then covers the form.
+ * With no field, Radix's own choice stands.
+ */
+function focusFirstField(e: Event) {
+  const root = e.currentTarget as HTMLElement | null
+  const field = root?.querySelector<HTMLElement>(
+    'input:not([type=hidden]):not([type=file]):not([disabled]), textarea:not([disabled]), [role=combobox]:not([disabled])',
+  )
+  if (!field) return
+  e.preventDefault()
+  field.focus({ preventScroll: true })
+}
+
+/**
  * A pop up with a title, a scrolling body and buttons: a centred glass panel on
  * every screen size. Focus is trapped inside and returns to the opener on close;
  * Escape closes it.
@@ -31,7 +46,7 @@ export function ResponsiveSheet({ open, onOpenChange, title, description, childr
   const noDescription = description ? {} : { 'aria-describedby': undefined }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent {...noDescription} onCloseAutoFocus={restoreFocus}>
+      <DialogContent {...noDescription} onOpenAutoFocus={focusFirstField} onCloseAutoFocus={restoreFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}

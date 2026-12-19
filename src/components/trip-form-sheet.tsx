@@ -201,7 +201,7 @@ export function TripFormSheet(props: TripFormSheetProps) {
             name="name"
             autoComplete="off"
             maxLength={CAPS.name}
-            placeholder="Kerala with friends"
+            placeholder="e.g. Kerala with friends"
             value={values.name}
             onChange={(e) => set('name', e.target.value)}
           />

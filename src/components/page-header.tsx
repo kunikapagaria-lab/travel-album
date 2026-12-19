@@ -1,6 +1,5 @@
 import { ChevronLeft } from 'lucide-react'
 import * as React from 'react'
-import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -58,7 +57,6 @@ export function PageHeader({
         )}
         <div className="flex-1" />
         {actions}
-        {!bare && <ThemeToggle variant={onCover ? 'cream' : 'default'} />}
       </div>
       {switcher}
       <div className="flex flex-col gap-2">

@@ -1,3 +1,4 @@
+import { todayIst } from '../../shared/time'
 import { api, ApiRequestError } from '@/lib/api'
 import { type Album, type AlbumPhoto, deviceDb, type OutboxRow, type PhotoSyncRow } from '@/lib/device-store'
 import { KICK_EVENT, kickSync, outboxRows, queuePatch, queueUpload } from '@/lib/photo-outbox'
@@ -110,8 +111,8 @@ async function ensureAlbumRow(userId: string, tripId: string, days: readonly str
     tripId,
     coverPhotoId: null,
     tripName: trip?.name ?? 'Trip album',
-    startDay: trip?.startDay ?? sorted[0] ?? new Date().toISOString().slice(0, 10),
-    endDay: trip?.endDay ?? sorted[sorted.length - 1] ?? new Date().toISOString().slice(0, 10),
+    startDay: trip?.startDay ?? sorted[0] ?? todayIst(),
+    endDay: trip?.endDay ?? sorted[sorted.length - 1] ?? todayIst(),
     updatedAt: new Date().toISOString(),
     lastExportedAt: null,
   }

@@ -52,7 +52,7 @@ export function PlacesInput({
           value={draft}
           maxLength={maxLength}
           disabled={full}
-          placeholder={full ? `That's ${max} places, the most a trip holds` : 'Kochi, Munnar…'}
+          placeholder={full ? `That's ${max} places, the most a trip holds` : 'Add a place, e.g. Kochi'}
           enterKeyHint="enter"
           onChange={(e) => {
             const text = e.target.value

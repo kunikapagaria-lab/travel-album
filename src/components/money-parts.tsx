@@ -369,7 +369,7 @@ export function ExpenseSheet({
             inputMode="decimal"
             autoComplete="off"
             autoFocus={!expense}
-            placeholder="0.00"
+            placeholder="Amount"
             disabled={readOnly}
             value={form.amount}
             onChange={(e) => set('amount', e.target.value)}
@@ -466,7 +466,7 @@ export function ExpenseSheet({
                           aria-label={`Amount for ${p.name}`}
                           inputMode="decimal"
                           autoComplete="off"
-                          placeholder="0.00"
+                          placeholder="Amount"
                           className="w-28"
                           value={form.exact[p.id] ?? ''}
                           onChange={(e) => setForm((f) => ({ ...f, exact: { ...f.exact, [p.id]: e.target.value } }))}

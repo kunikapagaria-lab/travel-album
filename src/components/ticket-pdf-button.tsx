@@ -68,9 +68,15 @@ export function TicketPdfButton({
 
   return (
     <div className="flex flex-col gap-2">
-      <Button type="button" variant="outline" loading={busy} onClick={() => input.current?.click()}>
+      <Button
+        type="button"
+        variant="outline"
+        loading={busy}
+        busyLabel={progress !== null ? `Reading… ${Math.round(progress * 100)}%` : 'Reading…'}
+        onClick={() => input.current?.click()}
+      >
         <FileText aria-hidden />
-        {busy && progress !== null ? `Reading… ${Math.round(progress * 100)}%` : 'Fill from a ticket'}
+        Fill from a ticket
       </Button>
       <input
         ref={input}

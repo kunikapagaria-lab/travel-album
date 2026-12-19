@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -12,22 +12,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script>
-      // Apply the theme before first paint, so there is never a flash of the wrong one.
-      // The saved choice (localStorage "theme": light or dark) wins; otherwise follow the device.
-      // src/lib/theme.ts takes over once the app loads (same key, same colors).
-      ;(function () {
-        var root = document.documentElement
-        var pref = 'system'
-        try {
-          var saved = localStorage.getItem('theme')
-          if (saved === 'light' || saved === 'dark') pref = saved
-        } catch (e) {}
-        var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-        root.classList.toggle('dark', dark)
-        root.style.colorScheme = dark ? 'dark' : 'light'
-        var meta = document.querySelector('meta[name="theme-color"]')
-        if (meta) meta.setAttribute('content', dark ? '#16181c' : '#fbfaf7')
-      })()
+      // The app is dark only (src/lib/theme.ts). Set it before first paint, so there is never a light flash.
+      document.documentElement.classList.add('dark')
+      document.documentElement.style.colorScheme = 'dark'
     </script>
   </head>
   <body>

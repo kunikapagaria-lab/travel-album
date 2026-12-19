@@ -1,7 +1,6 @@
 import { Link, type LinkOptions, useRouterState } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import * as React from 'react'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useKeyboardOpen } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
 
@@ -70,7 +69,8 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
       aria-label={label}
       className={cn(
         'fixed bottom-[calc(var(--pill-nav-gap)+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 lg:hidden',
-        'screen-fade transition-opacity duration-(--duration-base)',
+        // No fade in: the bar is redrawn on every tab, and fading it in each time made it look late.
+        'transition-opacity duration-(--duration-base)',
         keyboardOpen && 'pointer-events-none invisible opacity-0',
         className,
       )}
@@ -91,27 +91,26 @@ export function PillNav({ items, label = 'Trip', className }: PillNavProps) {
         <ul className="relative flex items-center gap-0.5 sm:gap-1">
           {items.map(({ label: itemLabel, icon: Icon, ...link }) => (
             <li key={itemLabel}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Link
-                    {...(link as LinkOptions)}
-                    resetScroll={false}
-                    className="group flex h-11 min-w-11 items-center justify-center gap-2 rounded-full text-foreground transition-colors duration-(--duration-fast) hover:bg-muted/70 aria-[current=page]:pr-4 aria-[current=page]:pl-3 aria-[current=page]:text-foreground aria-[current=page]:hover:bg-transparent"
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <Icon
-                          className={isActive ? 'size-5' : 'size-6'}
-                          strokeWidth={isActive ? 1.75 : 1.5}
-                          aria-hidden
-                        />
-                        <span className={isActive ? 'text-body font-semibold' : 'sr-only'}>{itemLabel}</span>
-                      </>
-                    )}
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent side="top">{itemLabel}</TooltipContent>
-              </Tooltip>
+              {/* Every item shows its name under the icon, so no icon is left unlabeled. */}
+              <Link
+                {...(link as LinkOptions)}
+                resetScroll={false}
+                className="group flex h-12 min-w-14 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-muted-foreground transition-colors duration-(--duration-fast) hover:bg-muted/70 hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:hover:bg-transparent"
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon className="size-5" strokeWidth={isActive ? 1.75 : 1.5} aria-hidden />
+                    <span
+                      className={cn(
+                        'text-label leading-none tracking-normal normal-case',
+                        isActive ? 'font-semibold' : 'font-medium',
+                      )}
+                    >
+                      {itemLabel}
+                    </span>
+                  </>
+                )}
+              </Link>
             </li>
           ))}
         </ul>

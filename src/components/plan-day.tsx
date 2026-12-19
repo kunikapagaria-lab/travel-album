@@ -285,7 +285,10 @@ function SortableItem(props: RowProps) {
 /** One item: tap the title to edit, tap the place for Maps, the menu for more (AC-7). */
 function ItemRow({ item, timeLabel, handle, categories, currency, online, onOpenItem, onDeleteItem, done }: RowProps) {
   const category = categoryOf(categories, item.categoryId)
-  const meta = [category?.name, item.estimatedCost ? `about ${formatCost(item.estimatedCost, currency)}` : null]
+  const meta = [
+    category?.name,
+    item.estimatedCost && Number(item.estimatedCost) > 0 ? `about ${formatCost(item.estimatedCost, currency)}` : null,
+  ]
     .filter(Boolean)
     .join(' · ')
   const href = item.place ? mapsHref(item.place) : null

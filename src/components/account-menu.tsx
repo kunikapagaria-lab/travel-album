@@ -8,12 +8,9 @@ import {
   ImageMinus,
   ImagePlus,
   LogOut,
-  MonitorSmartphone,
-  Moon,
   Settings,
   Share2,
   SlidersHorizontal,
-  Sun,
   Trash2,
   UserRound,
 } from 'lucide-react'
@@ -48,14 +45,13 @@ import { useInstallPath, useIsInstalled } from '@/lib/install'
 import { clearEverything, waitingChangesCount } from '@/lib/offline-cache'
 import { forgetUser, sessionQuery } from '@/lib/session'
 import { tripQuery } from '@/lib/trips'
-import { setThemePreference, useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
 const OFFLINE_SIGN_OUT = 'Connect to the internet to sign out.'
 
 /**
  * The avatar button and its menu (spec 0004, AC-10): who is signed in, Settings and
- * sign out. Settings holds "Use device theme" (when a theme was picked by hand), your
+ * sign out. Settings holds your
  * opening screen background (spec 0008, AC-5: kept on this device only), Reminders,
  * and "Install app" whenever not running as the installed app (spec 0011, AC-2).
  * From 1024px the sidebar holds the one copy; the header copy hides when the
@@ -72,7 +68,6 @@ export const AccountMenu = React.memo(function AccountMenu({
   glassTrigger?: boolean
 }) {
   const { data } = useQuery(sessionQuery)
-  const { preference, resolved, toggle: toggleTheme } = useTheme()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   // Inside a trip the menu also reaches that trip's settings and its reminder mute.
@@ -85,6 +80,12 @@ export const AccountMenu = React.memo(function AccountMenu({
   const [remindersOpen, setRemindersOpen] = React.useState(false)
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [removeAllOpen, setRemoveAllOpen] = React.useState(false)
+  // After an item that leaves the screen, don't hand focus back to the button: its ring would linger on the next screen.
+  const leaving = React.useRef(false)
+  const go = (to: () => Promise<unknown>) => {
+    leaving.current = true
+    void to()
+  }
   const user = data?.user
   const background = useOpeningBackgroundUrl()
   // Always offered outside the installed app: with no browser dialog, it shows the menu steps.
@@ -166,6 +167,10 @@ export const AccountMenu = React.memo(function AccountMenu({
           )}
         </DropdownMenuTrigger>
         <DropdownMenuContent
+          onCloseAutoFocus={(e) => {
+            if (leaving.current) e.preventDefault()
+            leaving.current = false
+          }}
           align={placement === 'sidebar' ? 'start' : 'end'}
           side={placement === 'sidebar' ? 'top' : 'bottom'}
           className={cn(
@@ -176,18 +181,21 @@ export const AccountMenu = React.memo(function AccountMenu({
           )}
         >
           <DropdownMenuLabel className="flex flex-col gap-0.5 normal-case">
-            <span className="text-body font-semibold tracking-normal text-foreground">{user.name}</span>
+            {/* No colour of its own: it takes the panel's, so it reads on the glass panel too. */}
+            <span className="text-body font-semibold tracking-normal">{user.name}</span>
             <span className="text-body-sm tracking-normal break-all text-muted-foreground">{user.email}</span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           {tripId && (
-            <DropdownMenuItem onSelect={() => void navigate({ to: '/trips/$tripId/settings', params: { tripId } })}>
+            <DropdownMenuItem
+              onSelect={() => go(() => navigate({ to: '/trips/$tripId/settings', params: { tripId } }))}
+            >
               <SlidersHorizontal aria-hidden />
               Trip settings
             </DropdownMenuItem>
           )}
           {tripId && isOwner && (
-            <DropdownMenuItem onSelect={() => void navigate({ to: '/trips/$tripId/share', params: { tripId } })}>
+            <DropdownMenuItem onSelect={() => go(() => navigate({ to: '/trips/$tripId/share', params: { tripId } }))}>
               <Share2 aria-hidden />
               Share itinerary
             </DropdownMenuItem>
@@ -210,18 +218,6 @@ export const AccountMenu = React.memo(function AccountMenu({
           </DialogHeader>
           <DialogBody className="pt-2 pb-6">
             <ul className="flex flex-col">
-              <SettingRow
-                icon={resolved === 'light' ? Moon : Sun}
-                label={resolved === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-                onClick={toggleTheme}
-              />
-              {preference !== 'system' && (
-                <SettingRow
-                  icon={MonitorSmartphone}
-                  label="Use device theme"
-                  onClick={() => setThemePreference('system')}
-                />
-              )}
               <SettingRow
                 icon={ImagePlus}
                 label="Opening background"

@@ -354,7 +354,7 @@ export function TodoPasteSheet({ open, onOpenChange, list, room, onAdd }: PasteS
           <Textarea
             name="list"
             rows={8}
-            placeholder={'Buy travel insurance\nWeb check in\nExchange money'}
+            placeholder={'e.g.\nBuy travel insurance\nWeb check in\nExchange money'}
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
           />

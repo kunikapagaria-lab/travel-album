@@ -178,7 +178,7 @@ export function ItemSheet(props: ItemSheetProps) {
             name="title"
             autoComplete="off"
             maxLength={CAPS.name}
-            placeholder="Sunset at Chapora Fort"
+            placeholder="e.g. Sunset at Chapora Fort"
             value={values.title}
             onChange={(e) => set('title', e.target.value)}
           />
@@ -280,7 +280,7 @@ export function ItemSheet(props: ItemSheetProps) {
               name="placeName"
               autoComplete="off"
               maxLength={CAPS.name}
-              placeholder="Chapora Fort"
+              placeholder="e.g. Chapora Fort"
               value={values.placeName}
               onChange={(e) => set('placeName', e.target.value)}
             />
@@ -329,7 +329,7 @@ export function ItemSheet(props: ItemSheetProps) {
             name="travelMinutes"
             inputMode="numeric"
             autoComplete="off"
-            placeholder="45"
+            placeholder="e.g. 45"
             value={values.travelMinutes}
             onChange={(e) => set('travelMinutes', e.target.value)}
           />
@@ -359,7 +359,7 @@ export function ItemSheet(props: ItemSheetProps) {
               name="cost"
               inputMode="decimal"
               autoComplete="off"
-              placeholder="1500"
+              placeholder="e.g. 1500"
               value={values.cost}
               onChange={(e) => set('cost', e.target.value)}
             />

@@ -21,7 +21,7 @@ import { shareQuery, usePublishShare, useSaveShare, useUnpublishShare } from '@/
 import { BOOKING_WORDS } from '@/lib/share-rules'
 import { errorText, OFFLINE_SAVE, tripQuery } from '@/lib/trips'
 import type { PutShareInput } from '../../../../../shared/schema/shared-itinerary'
-import { formatDayLabel } from '../../../../../shared/time'
+import { formatDayLabel, istDayOf } from '../../../../../shared/time'
 import * as React from 'react'
 
 export const Route = createFileRoute('/_app/trips/$tripId/share')({
@@ -162,7 +162,7 @@ function SharePage() {
               )}
               <p className="text-body-sm text-muted-foreground">
                 Anyone with this link can see the page. Published{' '}
-                {s.publishedAt ? formatDayLabel(s.publishedAt.slice(0, 10)) : ''}.
+                {s.publishedAt ? formatDayLabel(istDayOf(s.publishedAt)) : ''}.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => void copy()}>

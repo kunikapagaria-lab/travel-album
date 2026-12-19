@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { gridOrder, matchesTrip } from '@/lib/trip-home'
 import { tripsQuery } from '@/lib/trips'
 import { cn } from '@/lib/utils'
+import type { TripCard } from '../../shared/schema/trip-api'
 import { formatDayRange } from '../../shared/time'
 
 /**
@@ -112,9 +113,12 @@ export function TripSearchButton({
 export function InlineTripSearch({
   query,
   onChange,
+  results,
 }: {
   query: string | null
   onChange: (query: string | null) => void
+  /** The trips that match, listed under the bar while something is typed. */
+  results?: readonly TripCard[]
 }) {
   const toggle = React.useRef<HTMLButtonElement>(null)
   const input = React.useRef<HTMLInputElement>(null)
@@ -158,6 +162,22 @@ export function InlineTripSearch({
           <X strokeWidth={1.5} aria-hidden />
         </button>
       </div>
+      {open && !!query?.trim() && results && (
+        <ul className="deck-search-results" aria-label="Matching trips">
+          {results.slice(0, 6).map((t) => (
+            <li key={t.id}>
+              <Link to="/trips/$tripId" params={{ tripId: t.id }}>
+                <span className="deck-search-name">{t.name}</span>
+                <span className="deck-search-meta">
+                  {[formatDayRange(t.startDay, t.endDay), ...t.destinations.map((d) => d.split(',')[0])].join(' · ')}
+                </span>
+              </Link>
+            </li>
+          ))}
+          {results.length > 6 && <li className="deck-search-more">{results.length - 6} more in the cards below</li>}
+          {results.length === 0 && <li className="deck-search-more">No trip matches</li>}
+        </ul>
+      )}
     </search>
   )
 }

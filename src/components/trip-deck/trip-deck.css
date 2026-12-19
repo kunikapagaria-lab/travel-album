@@ -54,10 +54,60 @@ html:has(.deck-page) body {
 /* ── Search ───────────────────────────────────────────────────────────── */
 /* The room between the avatar and the right edge. The bar sits at its right and grows leftwards. */
 .deck-search-slot {
+  position: relative;
   display: flex;
   flex: 1;
   justify-content: flex-end;
   min-width: 0;
+}
+/* The matching trips, in a glass list under the bar (review fix: searching now lists what it found). */
+.deck-search-results {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  padding: 0.375rem;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 1.25rem;
+  background: rgb(20 17 14 / 0.88);
+  backdrop-filter: blur(16px);
+  color: #fff;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  animation: screen-fade var(--screen-in) var(--screen-ease) both;
+}
+.deck-search-results a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.875rem;
+}
+.deck-search-results a:hover,
+.deck-search-results a:focus-visible {
+  background: rgb(255 255 255 / 0.12);
+  outline: none;
+}
+.deck-search-name {
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-search-meta,
+.deck-search-more {
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-search-more {
+  padding: 0.5rem 0.75rem;
 }
 .deck-search {
   display: flex;

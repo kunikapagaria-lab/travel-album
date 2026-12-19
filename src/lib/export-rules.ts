@@ -1,4 +1,4 @@
-import { formatDayLabel } from '../../shared/time.js'
+import { formatDayLabel, istDayOf } from '../../shared/time.js'
 import { dayHeading, formatBytes, groupSections, type RulePhoto } from './album-rules.js'
 
 /**
@@ -300,7 +300,7 @@ function dateRange(c: PartContent) {
 export function buildCaptionsTxt(c: PartContent): string {
   const lines = [c.tripName, dateRange(c)]
   if (c.of > 1) lines.push(`Part ${c.part} of ${c.of}`)
-  lines.push(`Exported ${c.exportedAt.slice(0, 10)}`)
+  lines.push(`Exported ${istDayOf(c.exportedAt)}`)
   for (const g of c.groups) {
     lines.push('', g.heading)
     for (const o of g.photos) {

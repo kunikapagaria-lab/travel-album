@@ -32,7 +32,7 @@ import {
 } from '@/lib/album-rules'
 import { DEVICE_SAVE_FAILED, useUserId } from '@/lib/device-db'
 import type { PhotoSpace } from '@/lib/photo-space'
-import { FULL_TEXT, usageWarning, WARNING_HINT, waitingText } from '@/lib/photo-sync-rules'
+import { FULL_TEXT, STUCK_TEXT, usageWarning, WARNING_HINT, waitingText } from '@/lib/photo-sync-rules'
 import { cn } from '@/lib/utils'
 
 /**
@@ -741,6 +741,7 @@ export function SyncFooter({ space }: { space: PhotoSpace }) {
           {waitingText(space.waiting)}
         </p>
       )}
+      {space.stuck > 0 && navigator.onLine && <p className="text-foreground">{STUCK_TEXT}</p>}
     </div>
   )
 }

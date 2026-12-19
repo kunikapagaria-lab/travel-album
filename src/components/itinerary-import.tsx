@@ -39,6 +39,8 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
   const [rows, setRows] = React.useState<Row[] | null>(null)
   const [skipped, setSkipped] = React.useState(0)
   const [adding, setAdding] = React.useState(false)
+  // The button first explains what it reads, then the sheet opens the file picker (a bare picker looked like nothing happened).
+  const [intro, setIntro] = React.useState(false)
 
   const read = async (file: File) => {
     setError(null)
@@ -58,6 +60,7 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
       }
       setSkipped(found.skipped)
       setTitles(found.dayTitles)
+      setIntro(false)
       setRows(
         found.items.map((it) => {
           const have = existing.some((e) => sameItem(it, e))
@@ -110,14 +113,15 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
         <Button
           type="button"
           variant="ghost"
-          loading={busy}
-          onClick={() => input.current?.click()}
+          onClick={() => {
+            setError(null)
+            setIntro(true)
+          }}
           className="text-muted-foreground"
         >
           <FileText aria-hidden />
-          {busy && progress !== null ? `Reading… ${Math.round(progress * 100)}%` : 'Import itinerary'}
+          Import itinerary
         </Button>
-        {error && <FormMessage>{error}</FormMessage>}
         <input
           ref={input}
           type="file"
@@ -132,6 +136,34 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
           }}
         />
       </div>
+
+      <ResponsiveSheet
+        open={intro}
+        onOpenChange={(o) => !busy && setIntro(o)}
+        title="Import an itinerary"
+        description="Turn a travel agent's PDF, or a photo or screenshot of a day by day plan, into plan items."
+        footer={
+          <>
+            <Button variant="ghost" disabled={busy} onClick={() => setIntro(false)}>
+              Cancel
+            </Button>
+            <Button
+              loading={busy}
+              busyLabel={progress !== null ? `Reading… ${Math.round(progress * 100)}%` : 'Reading…'}
+              onClick={() => input.current?.click()}
+            >
+              <FileText aria-hidden />
+              Choose a file
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3 text-body-sm text-muted-foreground">
+          <p>It works best when each day has a heading like "Day 1" or a date within this trip's dates.</p>
+          <p>The file is read on this device and is not uploaded. You'll see what was found and choose what to add.</p>
+          {error && <FormMessage>{error}</FormMessage>}
+        </div>
+      </ResponsiveSheet>
 
       <ResponsiveSheet
         open={rows !== null}

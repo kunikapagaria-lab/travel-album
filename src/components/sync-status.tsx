@@ -19,7 +19,8 @@ export function SyncStatus() {
   const online = useOnline()
   const waiting = useWaitingCount()
   const failed = useFailedChanges()
-  const syncing = useSettledFlag(useSyncing(), 300)
+  // Only a slow sync shows: a normal save or refresh finishes well before this, so the pill rarely covers a title.
+  const syncing = useSettledFlag(useSyncing(), 2000)
   const [listOpen, setListOpen] = React.useState(false)
   const roots = failed.filter((f) => f.groupId === null)
 

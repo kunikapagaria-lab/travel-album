@@ -94,6 +94,12 @@ export const FULL_TEXT = 'Your cloud space is full. Delete photos to add more.'
 
 export const waitingText = (n: number) => (n === 1 ? '1 waiting to upload' : `${n} waiting to upload`)
 
+/** After this many failures in a row an upload counts as stuck, and the album says so instead of only "waiting". */
+export const STUCK_TRIES = 3
+
+/** Shown under the grid while uploads keep failing with a signal (for example storage refusing them). */
+export const STUCK_TEXT = "Uploads keep failing. They'll retry on their own, and your photos stay safe on this device."
+
 export const DELETE_BODY = "It will be removed from all your devices and can't be brought back."
 
 /** What the viewer says about one photo (AC-3, AC-15). */

@@ -1,3 +1,4 @@
+import { STUCK_TRIES } from '@/lib/photo-sync-rules'
 import { deviceDb, type AlbumPhoto, type DeviceDb, type OutboxRow } from '@/lib/device-store'
 
 /**
@@ -73,6 +74,14 @@ export async function queueDelete(db: DeviceDb, photo: Pick<AlbumPhoto, 'id' | '
 /** Everything waiting for one account, oldest first. */
 export const outboxRows = (userId: string): Promise<OutboxRow[]> =>
   deviceDb().photoOutbox.where('userId').equals(userId).sortBy('seq')
+
+/** Uploads that failed STUCK_TRIES times or more in a row (not just waiting for a signal). */
+export const stuckUploads = (userId: string) =>
+  deviceDb()
+    .photoOutbox.where('userId')
+    .equals(userId)
+    .filter((r) => r.kind === 'upload' && r.tries >= STUCK_TRIES)
+    .count()
 
 export const waitingUploads = (userId: string) =>
   deviceDb()

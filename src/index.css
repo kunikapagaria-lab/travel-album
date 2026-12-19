@@ -57,7 +57,7 @@
   /* The laptop sidebar takes this much from the left; 0 on a phone (spec 0018). */
   --sidebar-w: 0px;
   --page-pad: max(var(--gutter), calc((100vw - var(--sidebar-w) - var(--page-max)) / 2));
-  --pill-nav-height: 56px;
+  --pill-nav-height: 62px;
   --pill-nav-gap: 16px;
   --pill-nav-clearance: calc(var(--pill-nav-height) + var(--pill-nav-gap) + 12px + env(safe-area-inset-bottom));
   --toast-offset: calc(16px + env(safe-area-inset-bottom));

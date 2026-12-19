@@ -1,6 +1,6 @@
 import { useDeviceLive, waitingBytes } from '@/lib/album'
 import { deviceDb } from '@/lib/device-store'
-import { waitingUploads } from '@/lib/photo-outbox'
+import { stuckUploads, waitingUploads } from '@/lib/photo-outbox'
 import { isFull, spaceLeft, type Usage } from '@/lib/photo-sync-rules'
 
 /**
@@ -12,20 +12,26 @@ import { isFull, spaceLeft, type Usage } from '@/lib/photo-sync-rules'
 export interface PhotoSpace {
   usage: Usage | null
   waiting: number
+  /** Uploads failing again and again while online (spec 0022 review fix). */
+  stuck: number
   left: number | null
   full: boolean
 }
 
-const NONE: PhotoSpace = { usage: null, waiting: 0, left: null, full: false }
+const NONE: PhotoSpace = { usage: null, waiting: 0, stuck: 0, left: null, full: false }
 
 export function usePhotoSpace(userId: string | null): PhotoSpace {
   return useDeviceLive<PhotoSpace>(
     userId
       ? async () => {
           const usage = (await deviceDb().photoSync.get(userId))?.usage ?? null
-          const [waiting, bytes] = await Promise.all([waitingUploads(userId), waitingBytes(userId)])
+          const [waiting, stuck, bytes] = await Promise.all([
+            waitingUploads(userId),
+            stuckUploads(userId),
+            waitingBytes(userId),
+          ])
           const left = spaceLeft(usage, bytes)
-          return { usage, waiting, left, full: isFull(left) }
+          return { usage, waiting, stuck, left, full: isFull(left) }
         }
       : null,
     [userId],

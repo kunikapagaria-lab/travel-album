@@ -76,7 +76,9 @@ function TripsCarouselPage() {
           <header className="flex min-h-14 items-center justify-between gap-3 px-page pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-4">
             <h1 className="sr-only">Trips</h1>
             <AccountMenu glass glassTrigger />
-            {count > 0 && <InlineTripSearch query={query} onChange={setQuery} />}
+            {count > 0 && (
+              <InlineTripSearch query={query} onChange={setQuery} results={searching ? shown : undefined} />
+            )}
           </header>
         }
         nav={<TripsDock />}

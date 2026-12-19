@@ -228,7 +228,7 @@ export function ContactSheet(props: ContactSheetProps) {
               type="tel"
               inputMode="tel"
               autoComplete="off"
-              placeholder="98765 43210"
+              placeholder="e.g. 98765 43210"
               value={values.phone}
               onChange={(e) => set('phone', e.target.value)}
               onBlur={() => {
