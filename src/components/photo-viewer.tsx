@@ -4,6 +4,8 @@ import * as React from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { type AlbumPhoto, canShareFiles, getFull, useBlobUrl } from '@/lib/album'
+import { backupLabel } from '@/lib/photo-sync-rules'
+import { ensureFull } from '@/lib/photo-sync'
 import { cn } from '@/lib/utils'
 
 /**
@@ -37,16 +39,17 @@ type ViewerProps = {
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function Slide({ photo, near, alt }: { photo: AlbumPhoto; near: boolean; alt: string }) {
+/** Only the photo you are looking at downloads its full image when this phone has none (spec 0022, AC-7); its neighbours use what is here. */
+function Slide({ photo, near, current, alt }: { photo: AlbumPhoto; near: boolean; current: boolean; alt: string }) {
   const [blob, setBlob] = React.useState<Blob | null>(null)
   React.useEffect(() => {
     if (!near) return setBlob(null)
     let live = true
-    void getFull(photo.id).then((b) => live && setBlob(b))
+    void (current ? ensureFull(photo.id) : getFull(photo.id)).then((b) => live && setBlob(b))
     return () => {
       live = false
     }
-  }, [near, photo.id])
+  }, [near, current, photo.id])
   const full = useBlobUrl(blob)
   const thumb = useBlobUrl(photo.thumb, near)
   const src = full ?? thumb
@@ -163,7 +166,7 @@ export function PhotoViewer({ photos, currentId, metaOf, onChangeId, onClose, on
             style={{ touchAction: 'pan-x pinch-zoom' }}
           >
             {photos.map((p, i) => (
-              <Slide key={p.id} photo={p} near={Math.abs(i - index) <= 1} alt={p.caption || `Photo from ${metaOf(p).dayText}`} />
+              <Slide key={p.id} photo={p} near={Math.abs(i - index) <= 1} current={i === index} alt={p.caption || `Photo from ${metaOf(p).dayText}`} />
             ))}
           </div>
 
@@ -173,6 +176,7 @@ export function PhotoViewer({ photos, currentId, metaOf, onChangeId, onClose, on
               {meta.dayText}
               {meta.linkText && ` · ${meta.linkText}`}
               {meta.isCover && ' · Album cover'}
+              {` · ${backupLabel(photo)}`}
             </p>
             <div className="flex items-center justify-center gap-2">
               <Button

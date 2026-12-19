@@ -9,10 +9,11 @@ async function fetchOrThrow(input: RequestInfo | URL, init?: RequestInit): Promi
   const res = await fetch(input, { credentials: 'same-origin', ...init })
   if (res.ok) return res
 
-  const parsed = apiErrorBody.safeParse(await res.json().catch(() => null))
+  const raw = await res.json().catch(() => null)
+  const parsed = apiErrorBody.safeParse(raw)
   if (parsed.success) {
     const { code, message, fields } = parsed.data.error
-    throw new ApiRequestError(res.status, code, message, fields)
+    throw new ApiRequestError(res.status, code, message, fields, raw)
   }
   throw new ApiRequestError(res.status, 'internal_error', `Request failed (${res.status})`)
 }

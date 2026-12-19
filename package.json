@@ -27,6 +27,7 @@
     "check:today": "tsx scripts/check-today.ts",
     "check:sync": "tsx scripts/check-sync.ts",
     "check:reminders": "tsx scripts/check-reminders.ts",
+    "check:photos": "tsx scripts/check-photos.ts",
     "db:backfill-rev": "tsx scripts/backfill-rev.ts"
   },
   "dependencies": {

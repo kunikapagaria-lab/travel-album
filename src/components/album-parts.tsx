@@ -32,6 +32,8 @@ import {
   summaryText,
 } from '@/lib/album-rules'
 import { DEVICE_SAVE_FAILED, useUserId } from '@/lib/device-db'
+import type { PhotoSpace } from '@/lib/photo-space'
+import { FULL_TEXT, usageWarning, WARNING_HINT, waitingText } from '@/lib/photo-sync-rules'
 import { cn } from '@/lib/utils'
 
 /**
@@ -636,5 +638,32 @@ export function AttachedPhotos({
       {add.input}
       <AddStatus progress={add.progress} onStop={add.stop} result={add.result} onDismiss={add.dismiss} />
     </>
+  )
+}
+
+/** The line under the grid: the plain "N waiting to upload", the 80% warning, or the full notice (spec 0022, AC-3, AC-12, AC-13). */
+export function SyncFooter({ space }: { space: PhotoSpace }) {
+  const warning = usageWarning(space.usage)
+  if (!warning && !space.waiting && !space.full) return null
+  return (
+    <div className="flex flex-col gap-1 px-1 text-body-sm text-muted-foreground">
+      {space.full ? (
+        <p role="alert" className="font-medium text-foreground">
+          {FULL_TEXT}
+        </p>
+      ) : (
+        warning && (
+          <>
+            <p className="font-medium text-foreground">{warning}</p>
+            <p>{WARNING_HINT}</p>
+          </>
+        )
+      )}
+      {space.waiting > 0 && (
+        <p role="status" aria-live="polite">
+          {waitingText(space.waiting)}
+        </p>
+      )}
+    </div>
   )
 }

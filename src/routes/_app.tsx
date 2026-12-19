@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { Sidebar } from '@/components/sidebar'
 import { SyncStatus } from '@/components/sync-status'
 import { useMediaQuery } from '@/lib/hooks'
+import { startPhotoSync } from '@/lib/photo-sync'
 import { sessionQuery } from '@/lib/session'
 
 /**
@@ -29,6 +30,14 @@ function AppLayout() {
   const signedOut = data !== undefined && !data.user
   // The sidebar is only for wide screens. On a phone it is not built at all, which saves rebuilding it on every screen change.
   const wide = useMediaQuery('(min-width: 1024px)')
+
+  // Back up album photos and fetch the ones from your other devices, while signed in (spec 0022).
+  const userId = data?.user?.id
+  useEffect(() => {
+    if (!userId) return
+    const sync = startPhotoSync(userId)
+    return () => sync.stop()
+  }, [userId])
 
   // The server said the session is gone (expired, or signed out elsewhere).
   useEffect(() => {

@@ -242,7 +242,7 @@ export const AccountMenu = React.memo(function AccountMenu({
         open={removeAllOpen}
         onOpenChange={setRemoveAllOpen}
         title="Remove all your photos from this device?"
-        body="Every photo and album you keep here is removed, including albums of trips that are gone. This can't be brought back."
+        body="Every photo and album you keep here is removed from this device, including albums of trips that are gone. Photos already backed up stay in your account. Photos still waiting to upload are lost."
         confirmLabel="Remove everything"
         destructive
         onConfirm={() => {

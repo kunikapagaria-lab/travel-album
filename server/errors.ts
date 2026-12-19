@@ -9,6 +9,8 @@ const statusFor: Record<ApiErrorCode, ContentfulStatusCode> = {
   forbidden: 403,
   not_found: 404,
   conflict: 409,
+  photo_quota: 409,
+  duplicate: 409,
   internal_error: 500,
 }
 

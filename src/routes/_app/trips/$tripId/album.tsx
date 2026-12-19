@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { Download, Plus } from 'lucide-react'
 import * as React from 'react'
-import { AddStatus, AttachSheet, CaptionSheet, MoveSheet, PhotoGrid, useAddPhotos } from '@/components/album-parts'
+import { AddStatus, AttachSheet, CaptionSheet, MoveSheet, PhotoGrid, SyncFooter, useAddPhotos } from '@/components/album-parts'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ExportSheet } from '@/components/export-parts'
 import { PhotoViewer, type ViewerMeta } from '@/components/photo-viewer'
@@ -30,6 +30,9 @@ import {
   viewOrder,
 } from '@/lib/album-rules'
 import { DEVICE_SAVE_FAILED } from '@/lib/device-db'
+import { usePhotoSpace } from '@/lib/photo-space'
+import { DELETE_BODY, FULL_TEXT } from '@/lib/photo-sync-rules'
+import { requestAlbumRefresh } from '@/lib/photo-sync'
 import { bookingsQuery } from '@/lib/bookings'
 import { itemsQuery } from '@/lib/items'
 import { formatDayLabel } from '../../../../../shared/time'
@@ -48,10 +51,11 @@ const NO_SELECTION: ReadonlySet<string> = new Set()
 const say = (e: unknown) => toast(e instanceof DeviceStorageError ? e.message : DEVICE_SAVE_FAILED)
 
 /**
- * Album (spec 0016): your photos of this trip, kept only on this device. Days
- * are sections with a photo grid; tapping a photo opens the viewer at
- * `?photo=` so Back closes it. Nothing here talks to the server, so it works
- * with no signal (AC-27).
+ * Album (spec 0016): your photos of this trip. They are saved on this device
+ * first and backed up to your account in the background (spec 0022), so the
+ * screen reads only the phone's own database and works with no signal
+ * (spec 0016, AC-27). Tapping a photo opens the viewer at `?photo=` so Back
+ * closes it.
  */
 function AlbumTab() {
   const { tripId } = Route.useParams()
@@ -71,6 +75,12 @@ function AlbumTab() {
   const bookings = useQuery(bookingsQuery(tripId))
 
   const add = useAddPhotos(user.id, photosState.failed ? null : facts)
+  const space = usePhotoSpace(user.id)
+
+  // Opening the album asks for a refresh from your other devices (spec 0022, AC-8).
+  React.useEffect(() => {
+    requestAlbumRefresh()
+  }, [])
 
   const [moveIds, setMoveIds] = React.useState<string[] | null>(null)
   const [attachId, setAttachId] = React.useState<string | null>(null)
@@ -196,6 +206,8 @@ function AlbumTab() {
         />
       )}
 
+      <SyncFooter space={space} />
+
       {!empty && (
         <Button variant="ghost" size="md" disabled={add.busy || photosState.failed} onClick={() => setExportOpen(true)} className="self-center text-muted-foreground">
           <Download aria-hidden />
@@ -206,7 +218,7 @@ function AlbumTab() {
       {empty && (
         <div role="status" className="mx-auto mt-16 flex max-w-xs flex-col items-center gap-1 text-center">
           <p className="text-body font-medium">No photos yet</p>
-          <p className="text-body-sm text-muted-foreground text-pretty">Tap + to add your photos of this trip. They stay on this device.</p>
+          <p className="text-body-sm text-muted-foreground text-pretty">Tap + to add your photos of this trip. They are saved on this device and backed up to your account.</p>
         </div>
       )}
 
@@ -215,7 +227,8 @@ function AlbumTab() {
         size="icon"
         variant="ghost"
         aria-label="Add photos"
-        disabled={add.busy || photosState.failed}
+        disabled={add.busy || photosState.failed || space.full}
+        title={space.full ? FULL_TEXT : undefined}
         onClick={() => add.open({ day: null })}
         className={cn(
           'fixed right-gutter bottom-[calc(var(--pill-nav-height)+var(--pill-nav-gap)*2+env(safe-area-inset-bottom))] z-30 size-14 border border-on-cover/25 bg-scrim/75 text-on-cover shadow-float hover:bg-scrim/90',
@@ -292,7 +305,7 @@ function AlbumTab() {
         open={deleteIds !== null}
         onOpenChange={(o) => !o && setDeleteIds(null)}
         title={deleteIds && deleteIds.length > 1 ? `Delete ${deleteIds.length} photos?` : 'Delete this photo?'}
-        body="It is only on this device and can't be brought back."
+        body={DELETE_BODY}
         confirmLabel="Delete"
         destructive
         onConfirm={() => deleteIds && removeIds(deleteIds)}

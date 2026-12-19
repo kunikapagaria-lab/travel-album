@@ -21,12 +21,16 @@ import {
 } from '@/lib/album-rules'
 import { askPersist, DEVICE_SAVE_FAILED, DeviceStorageError, encodeJpeg } from '@/lib/device-db'
 import { type Album, type AlbumPhoto, deviceDb, isQuotaError } from '@/lib/device-store'
+import { kickSync, queueDelete, queuePatch, queueUpload, type PhotoFields } from '@/lib/photo-outbox'
+import { spaceLeft } from '@/lib/photo-sync-rules'
 
 /**
  * The trip album on this device (spec 0016). Everything here reads and writes
  * the browser's own database through Dexie and nothing else: this module
- * imports no API client, so no photo, caption or count can reach the server
- * (AC-22). Every row carries the account it belongs to (AC-23).
+ * imports no API client. A change is saved here first and queued in the outbox
+ * in the same step, and the sync engine (`photo-sync.ts`) sends it later, so
+ * adding and editing never wait for the network (spec 0022, AC-2). Every row
+ * carries the account it belongs to (spec 0016, AC-23).
  */
 
 export type { Album, AlbumPhoto } from '@/lib/device-store'
@@ -143,6 +147,8 @@ export async function addPhotos(opts: AddOptions): Promise<BatchResult> {
   let next = 0
   let done = 0
   let stop = false
+  // Room in the cloud space for photos still to be added (AC-13). Unknown usage never blocks.
+  let left = spaceLeft((await db.photoSync.get(userId))?.usage ?? null, await waitingBytes(userId))
 
   const one = async (file: File, index: number) => {
     const facts = { fileName: file.name, fileSize: file.size, fileModified: file.lastModified }
@@ -164,6 +170,13 @@ export async function addPhotos(opts: AddOptions): Promise<BatchResult> {
       result.unreadable.push({ name: file.name, reason: e instanceof UnreadableError ? e.message : "Couldn't be read" })
       return
     }
+    const need = shrunk.full.size + shrunk.thumb.size
+    if (left !== null && need > left) {
+      result.stoppedQuota = true
+      stop = true
+      return
+    }
+    if (left !== null) left -= need
     const id = uuidv7()
     const row: AlbumPhoto = {
       id,
@@ -181,15 +194,19 @@ export async function addPhotos(opts: AddOptions): Promise<BatchResult> {
       favorite: false,
       sortKey: newSortKey(takenAt, startedAt, index),
       ...facts,
+      sync: 'local',
+      syncError: null,
     }
     try {
-      await db.transaction('rw', ['photos', 'photoFiles'], async () => {
+      await db.transaction('rw', ['photos', 'photoFiles', 'photoOutbox'], async () => {
         await db.photos.add(row)
         await db.photoFiles.add({ photoId: id, blob: shrunk.full, size: shrunk.full.size })
+        await queueUpload(db, row)
       })
       result.added++
       askPersist()
     } catch (e) {
+      if (left !== null) left += need
       if (isQuotaError(e)) {
         result.stoppedFull = true
         stop = true
@@ -213,8 +230,11 @@ export async function addPhotos(opts: AddOptions): Promise<BatchResult> {
     }
   }
   await Promise.all(Array.from({ length: Math.min(WORKERS, files.length) }, worker))
-  result.notAdded = files.length - done
+  result.notAdded = result.stoppedQuota
+    ? files.length - result.added - result.duplicates - result.unreadable.length
+    : files.length - done
   if (result.added > 0) await ensureAlbum(userId, trip).catch(() => undefined)
+  kickSync()
   return result
 }
 
@@ -223,15 +243,32 @@ const fail = <T>(run: () => Promise<T>): Promise<T> =>
     throw e instanceof DeviceStorageError ? e : new DeviceStorageError(DEVICE_SAVE_FAILED)
   })
 
-export const updatePhoto = (id: string, patch: Partial<Pick<AlbumPhoto, 'caption' | 'favorite' | 'itemId' | 'bookingId' | 'day' | 'sortKey'>>) =>
+export const updatePhoto = (id: string, patch: PhotoFields) =>
   fail(async () => {
     const next = { ...patch }
     if (typeof next.caption === 'string') next.caption = cleanCaption(next.caption)
-    await deviceDb().photos.update(id, next)
+    const db = deviceDb()
+    await db.transaction('rw', ['photos', 'photoOutbox'], async () => {
+      const photo = await db.photos.get(id)
+      if (!photo) return
+      await db.photos.update(id, next)
+      await queuePatch(db, photo, next)
+    })
+    kickSync()
   })
 
 export const setFavorites = (ids: readonly string[], favorite: boolean) =>
-  fail(() => deviceDb().photos.where('id').anyOf([...ids]).modify({ favorite }))
+  fail(async () => {
+    const db = deviceDb()
+    await db.transaction('rw', ['photos', 'photoOutbox'], async () => {
+      for (const photo of await db.photos.bulkGet([...ids])) {
+        if (!photo) continue
+        await db.photos.update(photo.id, { favorite })
+        await queuePatch(db, photo, { favorite })
+      }
+    })
+    kickSync()
+  })
 
 /** Moves photos to a day (null = "Not on a trip day") at the end of it, detaching links the day does not cover (AC-16). */
 export async function movePhotos(
@@ -243,7 +280,7 @@ export async function movePhotos(
 ): Promise<void> {
   await fail(async () => {
     const db = deviceDb()
-    await db.transaction('rw', ['photos'], async () => {
+    await db.transaction('rw', ['photos', 'photoOutbox'], async () => {
       const all = await db.photos.where('[userId+tripId]').equals([userId, tripId]).toArray()
       const moving = new Set(ids)
       let last = all.filter((p) => !moving.has(p.id) && p.day === day).map((p) => p.sortKey)
@@ -252,8 +289,10 @@ export async function movePhotos(
         last = [...last, key]
         const link = linkAfterMove({ itemId: p.itemId, bookingId: p.bookingId }, options, day)
         await db.photos.update(p.id, { day, sortKey: key, ...link })
+        await queuePatch(db, p, { day, sortKey: key, ...link })
       }
     })
+    kickSync()
   })
 }
 
@@ -268,24 +307,39 @@ export async function reorderPhoto(userId: string, tripId: string, id: string, d
     const after = others[toIndex]?.sortKey ?? null
     const { key, renumber } = keyBetween(before, after)
     const db = deviceDb()
-    if (!renumber) return void (await db.photos.update(id, { sortKey: key }))
+    // Only photos whose order key changed are sent (AC-5).
+    const moved = dayPhotos.find((p) => p.id === id)!
+    if (!renumber) {
+      await db.transaction('rw', ['photos', 'photoOutbox'], async () => {
+        await db.photos.update(id, { sortKey: key })
+        await queuePatch(db, moved, { sortKey: key })
+      })
+      return kickSync()
+    }
     const order = [...others]
-    order.splice(toIndex, 0, dayPhotos.find((p) => p.id === id)!)
+    order.splice(toIndex, 0, moved)
     const keys = renumbered(order.map((p, i) => ({ ...p, sortKey: i })))
-    await db.transaction('rw', ['photos'], async () => {
-      for (const [pid, k] of keys) await db.photos.update(pid, { sortKey: k })
+    await db.transaction('rw', ['photos', 'photoOutbox'], async () => {
+      for (const [pid, k] of keys) {
+        const photo = dayPhotos.find((p) => p.id === pid)
+        if (photo && photo.sortKey === k) continue
+        await db.photos.update(pid, { sortKey: k })
+        if (photo) await queuePatch(db, photo, { sortKey: k })
+      }
     })
+    kickSync()
     void userId
     void tripId
   })
 }
 
-/** Deletes photos with their full images, and clears the cover when it was one of them (AC-18). */
+/** Deletes photos with their full images, and clears the cover when it was one of them (AC-18). The delete is queued, so it reaches every device (spec 0022, AC-6). */
 export async function deletePhotos(userId: string, tripId: string, ids: readonly string[]): Promise<void> {
   await fail(async () => {
     const db = deviceDb()
-    await db.transaction('rw', ['photos', 'photoFiles', 'albums', 'deviceCovers'], async () => {
+    await db.transaction('rw', ['photos', 'photoFiles', 'albums', 'deviceCovers', 'photoOutbox'], async () => {
       const album = await db.albums.get([userId, tripId] as never)
+      for (const id of ids) await queueDelete(db, { id, userId, tripId })
       await db.photos.bulkDelete([...ids])
       await db.photoFiles.bulkDelete([...ids])
       if (album?.coverPhotoId && ids.includes(album.coverPhotoId)) {
@@ -293,6 +347,7 @@ export async function deletePhotos(userId: string, tripId: string, ids: readonly
         await db.deviceCovers.delete([userId, tripId] as never)
       }
     })
+    kickSync()
   })
 }
 
@@ -323,9 +378,10 @@ export async function setAlbumCover(userId: string, trip: TripFacts, photoId: st
 export async function deleteAlbum(userId: string, tripId: string): Promise<void> {
   await fail(async () => {
     const db = deviceDb()
-    await db.transaction('rw', ['photos', 'photoFiles', 'albums', 'deviceCovers'], async () => {
+    await db.transaction('rw', ['photos', 'photoFiles', 'albums', 'deviceCovers', 'photoOutbox'], async () => {
       const album = await db.albums.get([userId, tripId] as never)
       const ids = await db.photos.where('[userId+tripId]').equals([userId, tripId]).primaryKeys()
+      await db.photoOutbox.bulkDelete(ids.map((id) => `upload:${id}`))
       await db.photoFiles.bulkDelete(ids)
       await db.photos.bulkDelete(ids)
       await db.albums.delete([userId, tripId] as never)
@@ -338,7 +394,8 @@ export async function deleteAlbum(userId: string, tripId: string): Promise<void>
 export async function removeAllForUser(userId: string): Promise<void> {
   await fail(async () => {
     const db = deviceDb()
-    await db.transaction('rw', ['photos', 'photoFiles', 'albums', 'deviceCovers'], async () => {
+    await db.transaction('rw', ['photos', 'photoFiles', 'albums', 'deviceCovers', 'photoOutbox'], async () => {
+      await db.photoOutbox.where('userId').equals(userId).delete()
       const albums = await db.albums.where('userId').equals(userId).toArray()
       const ids = await db.photos.where('[userId+tripId]').between([userId, ''], [userId, '￿']).primaryKeys()
       await db.photoFiles.bulkDelete(ids)
@@ -347,6 +404,18 @@ export async function removeAllForUser(userId: string): Promise<void> {
       for (const a of albums) if (a.coverPhotoId) await db.deviceCovers.delete([userId, a.tripId] as never)
     })
   })
+}
+
+/** Bytes of photos saved here that the server has not counted yet: full images plus previews. */
+export async function waitingBytes(userId: string): Promise<number> {
+  const db = deviceDb()
+  const waiting = await db.photos
+    .where('[userId+tripId]')
+    .between([userId, ''], [userId, '\uffff'])
+    .filter((p) => p.sync !== 'ready' && p.syncError !== 'rejected')
+    .toArray()
+  const files = await db.photoFiles.bulkGet(waiting.map((p) => p.id))
+  return waiting.reduce((sum, p, i) => sum + p.thumb.size + (files[i]?.size ?? 0), 0)
 }
 
 /** Reads from the database and follows every change; `ready` is false until the first answer, `failed` when storage is unavailable. */

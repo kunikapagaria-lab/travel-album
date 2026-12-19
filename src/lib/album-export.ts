@@ -1,11 +1,14 @@
 import { deviceDb, type AlbumPhoto } from '@/lib/device-store'
+import { ensureFull } from '@/lib/photo-sync'
 import { type ExportAlbumFacts, type ExportPlan } from '@/lib/export-build'
 import { planParts } from '@/lib/export-rules'
 
 /**
  * Saves a trip album as ZIP files (spec 0017): the parts that need the
- * browser. Reads the device database and hands finished files to the browser;
- * this module imports no API client (AC-20). Building a part is in `export-build.ts`.
+ * browser. Reads the device database and hands finished files to the browser.
+ * A photo whose full image is not on this phone yet is downloaded first, one at
+ * a time as the part builds, and one that cannot be fetched is left out like an
+ * unreadable one (spec 0022, AC-20). Building a part is in `export-build.ts`.
  */
 
 export { buildPart, EXPORT_FAILED, EXPORT_NO_ROOM, ExportError } from '@/lib/export-build'
@@ -21,18 +24,14 @@ export async function planExport(userId: string, tripId: string, album: ExportAl
   for (let i = 0; i < photos.length; i += SIZE_CHUNK) {
     const ids = photos.slice(i, i + SIZE_CHUNK).map((p) => p.id)
     const rows = await db.photoFiles.bulkGet(ids)
-    rows.forEach((row, at) => bytes.set(ids[at]!, row?.size ?? 0))
+    rows.forEach((row, at) => bytes.set(ids[at]!, row?.size ?? photos[i + at]?.fullBytes ?? 0))
   }
   return { userId, tripId, album, photos, parts: planParts(photos, bytes, album.startDay, album.endDay) }
 }
 
-/** One stored full image, or null when it is missing or cannot be read (AC-17). */
+/** One full image: from this phone, else downloaded and kept. Null when it is missing or cannot be fetched (AC-17). */
 export async function readImage(photoId: string): Promise<Blob | null> {
-  try {
-    return (await deviceDb().photoFiles.get(photoId))?.blob ?? null
-  } catch {
-    return null
-  }
+  return ensureFull(photoId)
 }
 
 /** Hands a finished file to the browser as a download, and releases the temporary link a minute later (AC-13). */

@@ -77,7 +77,7 @@ export function AlbumsWheel({ albums, userId, goneIds }: { albums: readonly Albu
         open={deleting}
         onOpenChange={setDeleting}
         title="Delete this album?"
-        body={`Every photo of ${chosen.tripName} is removed from this device and can't be brought back.`}
+        body={`Every photo of ${chosen.tripName} is removed from this device. Photos already backed up stay in your account. Photos still waiting to upload are lost.`}
         confirmLabel="Delete album"
         destructive
         onConfirm={() => {

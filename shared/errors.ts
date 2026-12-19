@@ -7,6 +7,10 @@ export const apiErrorCode = z.enum([
   'forbidden',
   'not_found',
   'conflict',
+  /** Album photo sync (spec 0022): the account's 3 GB is used up. Answers 409. */
+  'photo_quota',
+  /** Album photo sync (spec 0022): the same photo is already held. Answers 409 with the record. */
+  'duplicate',
   'internal_error',
 ])
 export type ApiErrorCode = z.infer<typeof apiErrorCode>

@@ -206,13 +206,15 @@ export async function clearEverything() {
   queryClient.getMutationCache().clear()
   queryClient.clear()
   const db = deviceDb()
-  await db.transaction('rw', [db.queryCache, db.pendingChanges, db.offlineFiles, db.fileStatus, db.failedChanges], async () => {
+  await db.transaction('rw', [db.queryCache, db.pendingChanges, db.offlineFiles, db.fileStatus, db.failedChanges, db.photoSync], async () => {
     await Promise.all([
       db.queryCache.clear(),
       db.pendingChanges.clear(),
       db.offlineFiles.clear(),
       db.fileStatus.clear(),
       db.failedChanges.clear(),
+      // Album photo sync (spec 0022, AC-19): where the refresh stopped and the space last seen. Photos stay, keyed by account.
+      db.photoSync.clear(),
     ])
   })
 }

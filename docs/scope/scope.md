@@ -275,12 +275,12 @@ Your album photos back up to your account and show on every device you sign in o
 **Done when:** a photo added on one phone appears on a second phone, delete and edits follow, and adding is blocked once the space is full.
 - [x] Design it (spec): `/architect album photo sync`
 - [ ] Build it: `/develop album photo sync`
-  - [ ] Limit constants, collections, indexes and the upload, confirm and link routes with the atomic space check (AC-1, AC-9, AC-11, AC-13, AC-14, AC-16, AC-17)
-  - [ ] List by cursor, edit and delete routes, stale upload clean up (AC-5, AC-6, AC-8)
-  - [ ] Phone database upgrade, upload worker and first usable album sync (AC-2, AC-3, AC-7, AC-15, AC-18, AC-19)
-  - [ ] Edits and deletes sync, usage footer, warning and blocked Add (AC-5, AC-6, AC-12, AC-13)
-  - [ ] Existing photos upload on their own, export fetches missing images, update spec 0016 (AC-4, AC-20)
-Spec [0022](../specs/0022-album-photo-sync/index.md)
+  - [x] Limit constants, collections, indexes and the upload, confirm and link routes with the atomic space check (AC-1, AC-9, AC-11, AC-13, AC-14, AC-16, AC-17)
+  - [x] List by cursor, edit and delete routes, stale upload clean up (AC-5, AC-6, AC-8)
+  - [x] Phone database upgrade, upload worker and first usable album sync (AC-2, AC-3, AC-7, AC-15, AC-18, AC-19)
+  - [ ] Edits and deletes sync, usage footer, warning and blocked Add (AC-5, AC-6, AC-12, AC-13). Built, except cover changes: the spec's data model has no cover field
+  - [ ] Existing photos upload on their own, export fetches missing images, update spec 0016 (AC-4, AC-20). Upload and export are built; spec 0016 still needs `/architect`
+Spec [0022](../specs/0022-album-photo-sync/index.md) · code in `server/album/photos.ts`, `server/routes/photos.ts`, `shared/schema/album-photo.ts`, `src/lib/photo-sync.ts`, `src/lib/photo-sync-rules.ts`, `src/lib/photo-outbox.ts`, `src/lib/photo-space.ts`, `src/lib/album.ts`, `src/lib/device-store.ts`, `scripts/check-photos.ts`, `tests/photo-sync-rules.test.ts`
 
 ### 18. Completed trip summary
 When a trip ends, a summary page shows the album cover, trip highlights, total spent by category, and the final settle up.

@@ -1,12 +1,14 @@
 import { ObjectId, type Collection, type Filter } from 'mongodb'
 import {
   COLLECTIONS,
+  type AlbumPhotoDoc,
   type AttachmentDoc,
   type BookingDoc,
   type ContactDoc,
   type ExpenseDoc,
   type ItemDoc,
   type NotificationDoc,
+  type PhotoUsageDoc,
   type PackingItemDoc,
   type ReminderSettingsDoc,
   type SettlementDoc,
@@ -30,6 +32,9 @@ export interface DocsByCollection {
   settlements: SettlementDoc
   /** Not trip scoped: one document per person, `_id` is the user id (spec 0012). */
   reminderSettings: ReminderSettingsDoc
+  /** Not trip scoped, owner only (spec 0022). Never reached from a trip view. */
+  albumPhotos: AlbumPhotoDoc
+  photoUsage: PhotoUsageDoc
 }
 
 /**
@@ -58,6 +63,9 @@ export const settlements = collection('settlements')
 /** Read records and settings are private to their owner: routes always filter by the session user (spec 0012). */
 export const notificationReads = collection('notifications')
 export const reminderSettings = collection('reminderSettings')
+/** Album photo sync (spec 0022): every query filters by the session user. */
+export const albumPhotos = collection('albumPhotos')
+export const photoUsage = collection('photoUsage')
 
 /**
  * Better Auth's user collection (read only here). The MongoDB adapter stores _id

@@ -6,6 +6,7 @@ import { configRoutes } from './routes/config.js'
 import { healthRoutes } from './routes/health.js'
 import { inviteRoutes } from './routes/invites.js'
 import { notificationRoutes } from './routes/notifications.js'
+import { photoRoutes } from './routes/photos.js'
 import { placePhotoRoutes } from './routes/place-photos.js'
 import { reminderSettingsRoutes } from './routes/reminder-settings.js'
 import { syncRoutes } from './routes/sync.js'
@@ -32,6 +33,7 @@ const app = new Hono<AppEnv>()
   .route('/sync', syncRoutes)
   .route('/invites', inviteRoutes)
   .route('/place-photos', placePhotoRoutes)
+  .route('/photos', photoRoutes)
   .route('/reminder-settings', reminderSettingsRoutes)
   .route('/notifications', notificationRoutes)
 

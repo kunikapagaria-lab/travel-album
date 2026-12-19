@@ -37,6 +37,18 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   ],
   reminderSettings: [{ key: { mutedTripIds: 1 }, name: 'mutedTripIds' }],
 
+  // Album photo sync (spec 0022): changes since a cursor, and one live photo per file per trip.
+  albumPhotos: [
+    { key: { userId: 1, cursor: 1 }, name: 'userId_cursor' },
+    {
+      key: { userId: 1, tripId: 1, fileName: 1, fileSize: 1, fileModified: 1 },
+      name: 'userId_tripId_file_unique',
+      unique: true,
+      partialFilterExpression: { live: true },
+    },
+    { key: { userId: 1, state: 1, updatedAt: 1 }, name: 'userId_state_updatedAt' },
+  ],
+
   // Place photo search cache (spec 0008): entries go after 30 days.
   placePhotos: [{ key: { fetchedAt: 1 }, name: 'fetchedAt_ttl', expireAfterSeconds: 30 * 24 * 60 * 60 }],
 

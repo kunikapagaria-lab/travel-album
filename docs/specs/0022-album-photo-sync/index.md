@@ -1,7 +1,7 @@
 # 0022. Album photo sync
 
 **Date**: 2026-12-19
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -134,16 +134,16 @@ Device (Dexie, version 3): `AlbumPhoto` gains `sync: 'local' | 'ready'`, `update
 
 Approach: Skateboard. The first slice is one photo going up and showing on a second device with the limit in place; edits, deletes and migration follow.
 
-1. Add the limit constants, the `albumPhotos` and `photoUsage` collections, indexes and the `pnpm db:indexes` entries, satisfies **AC-11, AC-16**
-2. Server: `/usage`, `POST /` (atomic reserve, duplicate answer, signed PUT links), `/:id/confirm`, `/:id/url`, with route checks and an in memory storage test, satisfies **AC-1, AC-9, AC-11, AC-13, AC-14, AC-16, AC-17**
-3. Server: `GET /` with cursor and tombstones, `PATCH`, `DELETE` (frees space, removes files, idempotent), and the stale `pending` clean up, satisfies **AC-5, AC-6, AC-8, AC-14**
-4. Device: Dexie version 3 (`sync` state, `photoSync`, `photoOutbox`), satisfies **AC-2, AC-19**
-5. Device: upload worker (queue, two at a time, retries, resume, newest trip first), then wire "adding a photo" to enqueue, satisfies **AC-2, AC-3, AC-15, AC-18**
-6. Device: refresh puller (app open, album open, online event), previews kept, full image on open, satisfies **AC-7, AC-8, AC-10**
+1. [x] Add the limit constants, the `albumPhotos` and `photoUsage` collections, indexes and the `pnpm db:indexes` entries, satisfies **AC-11, AC-16**
+2. [x] Server: `/usage`, `POST /` (atomic reserve, duplicate answer, signed PUT links), `/:id/confirm`, `/:id/url`, with route checks and an in memory storage test, satisfies **AC-1, AC-9, AC-11, AC-13, AC-14, AC-16, AC-17**
+3. [x] Server: `GET /` with cursor and tombstones, `PATCH`, `DELETE` (frees space, removes files, idempotent), and the stale `pending` clean up, satisfies **AC-5, AC-6, AC-8, AC-14**
+4. [x] Device: Dexie version 3 (`sync` state, `photoSync`, `photoOutbox`), satisfies **AC-2, AC-19**
+5. [x] Device: upload worker (queue, two at a time, retries, resume, newest trip first), then wire "adding a photo" to enqueue, satisfies **AC-2, AC-3, AC-15, AC-18**
+6. [x] Device: refresh puller (app open, album open, online event), previews kept, full image on open, satisfies **AC-7, AC-8, AC-10**
 7. Device: patch and delete outbox for caption, favorite, day, link, order, cover and delete, with the new confirm text, satisfies **AC-5, AC-6**
-8. Album UI: usage footer, 80% warning, blocked Add button and batch stop, per photo state, satisfies **AC-3, AC-12, AC-13**
-9. Existing photos: first run enqueue of every `local` photo with progress, satisfies **AC-4**
-10. Export reads missing full images first, satisfies **AC-20**
+8. [x] Album UI: usage footer, 80% warning, blocked Add button and batch stop, per photo state, satisfies **AC-3, AC-12, AC-13**
+9. [x] Existing photos: first run enqueue of every `local` photo with progress, satisfies **AC-4**
+10. [x] Export reads missing full images first, satisfies **AC-20**
 11. Update spec 0016 (AC-22 and its "never uploaded" wording) and the scope, check against the real database with `check:photos`, satisfies **AC-16, AC-17**
 
 ## Consequences

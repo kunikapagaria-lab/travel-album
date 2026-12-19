@@ -5,12 +5,15 @@ export class ApiRequestError extends Error {
   readonly status: number
   readonly code: ApiErrorCode
   readonly fields?: Record<string, string>
+  /** The whole error body, for answers that carry more than the error (a duplicate photo returns its record). */
+  readonly body?: unknown
 
-  constructor(status: number, code: ApiErrorCode, message: string, fields?: Record<string, string>) {
+  constructor(status: number, code: ApiErrorCode, message: string, fields?: Record<string, string>, body?: unknown) {
     super(message)
     this.name = 'ApiRequestError'
     this.status = status
     this.code = code
     this.fields = fields
+    this.body = body
   }
 }

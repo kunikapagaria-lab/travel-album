@@ -9,6 +9,7 @@ import type { DehydratedState } from '@tanstack/react-query'
  * the saved data cache, the queue of changes waiting to send, ticket files
  * saved for offline, their status, and changes the server refused. Version 3
  * adds the trip album (spec 0016): photos, their full images, and albums.
+ * Version 4 adds album photo sync (spec 0022): a sync state, the refresh cursor and the outbox.
  *
  * This module imports nothing from the app, so any module can use it without
  * import cycles.
@@ -104,6 +105,44 @@ export interface AlbumPhoto {
   fileName: string
   fileSize: number
   fileModified: number
+  /** Spec 0022. Absent on photos from before sync, which count as `local`. */
+  sync?: PhotoSyncState
+  /** Why a photo is not backed up: the cloud space is full, or the server refused it. Null or absent when nothing is wrong. */
+  syncError?: 'quota' | 'rejected' | null
+  /** The server's cursor for the last change this row matches. */
+  rev?: number
+  updatedAt?: string
+  /** Size of the full image in the cloud, known for photos that came from another device. */
+  fullBytes?: number
+}
+
+/** `local`: saved here, not confirmed in the cloud. `ready`: backed up. */
+export type PhotoSyncState = 'local' | 'ready'
+
+/** Per account sync state (spec 0022): where the last refresh stopped, and the last known space used. */
+export interface PhotoSyncRow {
+  userId: string
+  cursor: number
+  usage: { bytes: number; cap: number; warnAt: number } | null
+}
+
+export type OutboxKind = 'upload' | 'patch' | 'delete'
+
+/** One change waiting to reach the server (spec 0022). Rows of one photo run in `seq` order. */
+export interface OutboxRow {
+  id: string
+  seq: number
+  userId: string
+  photoId: string
+  tripId: string
+  kind: OutboxKind
+  /** For `patch`: the fields to send. */
+  payload: Record<string, unknown> | null
+  tries: number
+  /** Epoch ms: not before this time. */
+  nextTry: number
+  /** The cloud space was full; wait until space is freed. */
+  blocked: boolean
 }
 
 export interface PhotoFile {
@@ -129,6 +168,8 @@ export class DeviceDb extends Dexie {
   photos!: EntityTable<AlbumPhoto, 'id'>
   photoFiles!: EntityTable<PhotoFile, 'photoId'>
   albums!: EntityTable<Album>
+  photoSync!: EntityTable<PhotoSyncRow, 'userId'>
+  photoOutbox!: EntityTable<OutboxRow, 'id'>
   deviceCovers!: EntityTable<DeviceCover>
   deviceSettings!: EntityTable<DeviceSetting>
   queryCache!: EntityTable<QueryCacheRow, 'id'>
@@ -150,11 +191,16 @@ export class DeviceDb extends Dexie {
       fileStatus: 'attachmentId, tripId',
       failedChanges: 'id, tripId, groupId',
     })
-    // Spec 0016: the trip album. Never sent to the server.
+    // Spec 0016: the trip album.
     this.version(3).stores({
       photos: 'id, [userId+tripId], [userId+tripId+day], [userId+tripId+fileName+fileSize]',
       photoFiles: 'photoId',
       albums: '[userId+tripId], userId',
+    })
+    // Spec 0022: album photo sync. Adds a state index and two tables; existing rows are untouched.
+    this.version(4).stores({
+      photoSync: 'userId',
+      photoOutbox: 'id, [userId+photoId], userId, seq',
     })
   }
 }

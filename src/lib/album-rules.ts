@@ -236,9 +236,12 @@ export interface BatchResult {
   notAdded: number
   stoppedFull: boolean
   stoppedByUser: boolean
+  /** The batch stopped because the account's cloud space is full (spec 0022, AC-13). */
+  stoppedQuota?: boolean
 }
 
 export function summaryText(r: BatchResult): string {
+  if (r.stoppedQuota) return `Your cloud space is full. Added ${r.added}, ${r.notAdded} not added.`
   if (r.stoppedFull) return `Storage is full. Added ${r.added}, ${r.notAdded} not added.`
   const parts = [`Added ${r.added}`]
   if (r.duplicates) parts.push(`skipped ${r.duplicates} ${r.duplicates === 1 ? 'duplicate' : 'duplicates'}`)
@@ -249,4 +252,4 @@ export function summaryText(r: BatchResult): string {
 
 /** True when the summary needs to stay on screen rather than pass as a toast. */
 export const needsDetails = (r: BatchResult) =>
-  r.duplicates > 0 || r.unreadable.length > 0 || r.stoppedFull || (r.stoppedByUser && r.notAdded > 0)
+  r.duplicates > 0 || r.unreadable.length > 0 || r.stoppedFull || r.stoppedQuota === true || (r.stoppedByUser && r.notAdded > 0)

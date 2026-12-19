@@ -16,4 +16,11 @@ export const LIMITS = {
   settlements: 500,
   categories: 30,
   destinations: 20,
+  /** Album photo sync (spec 0022): per account, full images plus previews as stored. */
+  photoCapBytes: 3 * 1024 * 1024 * 1024,
+  /** At this much used, the album warns (80% of the cap). */
+  photoWarnBytes: Math.floor(3 * 1024 * 1024 * 1024 * 0.8),
+  /** Largest single file the server will sign for (full image, preview). */
+  photoFullBytes: 25 * 1024 * 1024,
+  photoThumbBytes: 2 * 1024 * 1024,
 } as const

@@ -9,6 +9,7 @@ import { settlementDoc, settlementPrivacy } from './settlement.js'
 import { todoDoc, todoPrivacy } from './todos.js'
 import { tripDoc, tripPrivacy } from './trip.js'
 
+export * from './album-photo.js'
 export * from './attachment.js'
 export * from './booking.js'
 export * from './booking-api.js'
@@ -46,7 +47,7 @@ export * from './trip-api.js'
  * - sharedItineraries (R7): tripId, slug?, publishedAt?, publishedBy?, hiddenItemIds, hiddenBookingIds, showCosts, snapshot?. Trip scoped.
  * - notifications (R3, built in spec 0012 as read records): ownerId, tripId, type, data, dedupeKey, createdAt, readAt. Trip scoped, personal.
  * - reminderSettings (R3, spec 0012): one document per person, _id = userId. Not trip scoped; cleaned up by the trip cascade.
- * On the device (R6, Dexie): photos and albums, never uploaded.
+ * Album photos (spec 0022): albumPhotos and photoUsage, owner only and never trip scoped, so they are not listed here and a trip delete never reaches them. On the device (R6, Dexie): the working copy of photos and albums.
  */
 export const COLLECTIONS = {
   trips: { schema: tripDoc, privacy: tripPrivacy, tripScoped: false, personal: false },
