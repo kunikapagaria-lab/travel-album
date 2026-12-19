@@ -23,12 +23,15 @@ attachDatabasePool(mongoClient)
 
 export const db: Db = mongoClient.db(env.MONGODB_DB)
 
-/** Pings the database. Used by the health route. */
-export async function pingDb(): Promise<boolean> {
+/** Pings the database. Used by the health route. On failure it says what kind of error, and logs the whole error for the host's logs. */
+export async function pingDb(): Promise<{ up: true } | { up: false; reason: string }> {
   try {
     await db.command({ ping: 1 })
-    return true
-  } catch {
-    return false
+    return { up: true }
+  } catch (e) {
+    console.error('Database ping failed:', e)
+    const err = e as { name?: string; code?: string | number; codeName?: string }
+    const reason = [err.name ?? 'Error', err.codeName ?? err.code].filter((x) => x !== undefined).join(' ')
+    return { up: false, reason }
   }
 }
