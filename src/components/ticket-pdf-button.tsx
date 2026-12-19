@@ -7,7 +7,7 @@ import type { PickedFile } from '@/lib/booking-files'
 import type { BookingFormValues } from '@/lib/bookings'
 import { checkPickedFile } from '@/lib/file-rules'
 import { formFromTicket } from '@/lib/ticket-form'
-import { parseTicket } from '@/lib/ticket-parse'
+import { parseTicketSegments } from '@/lib/ticket-parse'
 import type { BookingType } from '../../shared/schema/booking'
 
 /**
@@ -18,11 +18,14 @@ export function TicketPdfButton({
   newForm,
   year,
   onFilled,
+  onFilledMany,
 }: {
   newForm: (type: BookingType) => BookingFormValues
   /** For dates printed without a year. */
   year: number
   onFilled: (values: BookingFormValues, file: PickedFile, note: string) => void
+  /** The PDF holds several tickets (a return flight, say): all of them, to tick before adding. */
+  onFilledMany?: (list: BookingFormValues[], file: PickedFile) => void
 }) {
   const input = React.useRef<HTMLInputElement>(null)
   const [busy, setBusy] = React.useState(false)
@@ -39,8 +42,11 @@ export function TicketPdfButton({
       if (text.trim().length < 20) {
         return setError('This PDF has no readable text (it looks like a scan). Reading photos and scans comes next.')
       }
-      const { values, note } = formFromTicket(parseTicket(text, year), newForm)
-      onFilled(values, { id: uuidv7(), file }, note)
+      const found = parseTicketSegments(text, year)
+      const picked = { id: uuidv7(), file }
+      if (found.length > 1 && onFilledMany) return onFilledMany(found.map((f) => formFromTicket(f, newForm).values), picked)
+      const { values, note } = formFromTicket(found[0]!, newForm)
+      onFilled(values, picked, note)
     } catch {
       setError("Couldn't open this PDF. It may be password protected or damaged.")
     } finally {

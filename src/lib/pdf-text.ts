@@ -1,3 +1,4 @@
+import type { TextItem } from 'pdfjs-dist/types/src/display/api'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 
 /** Pages read from a ticket; the details are always near the front. */
@@ -18,8 +19,12 @@ export async function pdfText(file: File, maxPages = MAX_PAGES): Promise<string>
       const content = await (await doc.getPage(n)).getTextContent()
       // Words on the same height make one line, read left to right.
       const rows = new Map<number, { x: number; text: string }[]>()
-      for (const item of content.items) {
-        if (!('str' in item) || !item.str.trim()) continue
+      const words = content.items.filter((item): item is TextItem => 'str' in item && item.str.trim() !== '')
+      // Slanted text is a watermark ("Trip# 123 ..." across the page). Dropped, unless the whole page is slanted.
+      const slanted = (item: TextItem) => Math.abs(item.transform[1]) > 0.01 && Math.abs(item.transform[2]) > 0.01
+      const marks = words.filter(slanted).length
+      for (const item of words) {
+        if (marks * 2 < words.length && slanted(item)) continue
         const y = Math.round(item.transform[5] / 3)
         const row = rows.get(y) ?? []
         row.push({ x: item.transform[4], text: item.str })

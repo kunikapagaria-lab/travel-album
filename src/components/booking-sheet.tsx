@@ -50,6 +50,8 @@ type BookingSheetProps = {
   onSave: (values: BookingFormValues, files: PickedFile[]) => Promise<void>
   /** After "Someone deleted this booking": create a new booking from these values, without the old files (AC-14). */
   onSaveAsNew: (values: BookingFormValues, files: PickedFile[]) => Promise<void>
+  /** A PDF with several tickets: create one booking for each, each with the PDF attached. */
+  onAddMany?: (list: BookingFormValues[], file: PickedFile) => Promise<void>
 }
 
 /**
@@ -69,6 +71,8 @@ export function BookingSheet(props: BookingSheetProps) {
   const [picked, setPicked] = React.useState<PickedFile[]>([])
   // What reading a PDF ticket filled in, shown above the form.
   const [ticketNote, setTicketNote] = React.useState<string | null>(null)
+  // A PDF with several tickets: each to tick, and the PDF itself.
+  const [many, setMany] = React.useState<{ rows: { values: BookingFormValues; on: boolean; error: string | null }[]; file: PickedFile } | null>(null)
 
   // Start fresh every time the sheet opens.
   const [wasOpen, setWasOpen] = React.useState(open)
@@ -78,6 +82,7 @@ export function BookingSheet(props: BookingSheetProps) {
       setValues(initial)
       setPicked([])
       setTicketNote(null)
+      setMany(null)
       setErrors({})
       setFormError(null)
       setSaving(false)
@@ -134,6 +139,54 @@ export function BookingSheet(props: BookingSheetProps) {
     await run(() => props.onSave(filled, picked))
   }
 
+  if (!values && many) {
+    const chosen = many.rows.filter((r) => r.on)
+    return (
+      <ResponsiveSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title={`${many.rows.length} tickets in this PDF`}
+        description="Untick any you don't want. Each is added as its own booking with the PDF attached."
+        footer={
+          <>
+            <Button variant="ghost" disabled={saving} onClick={() => setMany(null)}>
+              Back
+            </Button>
+            <Button
+              loading={saving}
+              disabled={chosen.length === 0}
+              onClick={() => void run(() => props.onAddMany!(chosen.map((r) => withRouteTitle(r.values)), many.file))}
+            >
+              Add {chosen.length}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col">
+          {many.rows.map((r, i) => (
+            <label key={i} className="flex items-start gap-3 border-b border-border py-2.5">
+              <Checkbox
+                checked={r.on}
+                disabled={r.error !== null}
+                onCheckedChange={(v) => setMany((m) => m && { ...m, rows: m.rows.map((x, j) => (j === i ? { ...x, on: v === true } : x)) })}
+                className="mt-0.5"
+              />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-body-sm">{withRouteTitle(r.values).title || typeConfig(r.values.type).label}</span>
+                <span className="text-xs text-muted-foreground">
+                  {[r.values.startDay, r.values.startTime].filter(Boolean).join(' ')}
+                  {r.values.endTime ? ` to ${r.values.endTime}` : ''}
+                </span>
+                {r.error && <span className="text-xs text-destructive">Can't add: {r.error}</span>}
+              </span>
+            </label>
+          ))}
+          {formError && <FormMessage>{formError}</FormMessage>}
+        </div>
+      </ResponsiveSheet>
+    )
+  }
+
   if (!values) {
     return (
       <ResponsiveSheet open={open} onOpenChange={onOpenChange} title="Add a booking" description="What kind of booking is it?">
@@ -141,6 +194,19 @@ export function BookingSheet(props: BookingSheetProps) {
           <TicketPdfButton
             newForm={newForm}
             year={Number(newForm('other').startDay.slice(0, 4)) || new Date().getFullYear()}
+            onFilledMany={
+              props.onAddMany
+                ? (list, file) =>
+                    setMany({
+                      file,
+                      rows: list.map((v) => {
+                        const bad = checkBookingForm(withRouteTitle(v))
+                        const error = Object.values(bad)[0] ?? null
+                        return { values: v, on: error === null, error }
+                      }),
+                    })
+                : undefined
+            }
             onFilled={(filled, file, note) => {
               setValues(filled)
               setPicked([file])

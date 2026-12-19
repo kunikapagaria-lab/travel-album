@@ -22,6 +22,8 @@ export interface ItineraryItem {
 
 export interface ItineraryResult {
   items: ItineraryItem[]
+  /** A heading's own words ("Pathankot to Dharamshala"), by day, for the day's title. */
+  dayTitles: Record<string, string>
   /** Lines under a day that is not in the trip. */
   skipped: number
 }
@@ -63,8 +65,14 @@ const NOISE = [
   /^(https?:\/\/|www\.)\S+$/i,
   /^[\w.+-]+@[\w-]+\.[\w.]+$/,
   /^(morning|afternoon|evening|night|breakfast|lunch|dinner)\s*:?$/i,
-  /^(inclusions?|exclusions?|notes?|terms.*|itinerary|day[- ]wise itinerary|overview)\s*:?$/i,
+  /^(notes?|itinerary|day[- ]wise itinerary|overview)\s*:?$/i,
+  /^\d{1,2}(st|nd|rd|th)$/i,
+  /^day$/i,
 ]
+
+/** Where the plan ends and the small print begins: nothing after these is read as a plan. */
+const THE_END =
+  /^(inclusions?(\s*\/\s*exclusions?)?|exclusions?|things to keep in mind|terms\s*(and|&)\s*conditions|cancellation policy|payment policy|important information|booking\s*(and|&)\s*refund policy)\s*:?$/i
 
 /** The year a date with no year should take: the trip's own, or the next if the trip crosses New Year. */
 function inTrip(day: string, trip: TripSpan) {
@@ -73,24 +81,24 @@ function inTrip(day: string, trip: TripSpan) {
 
 /** Opens a day if the line is a day heading. Returns the day (or null for a day outside the trip) and what is left on the line. */
 function heading(line: string, trip: TripSpan): { day: string | null; rest: string } | null {
-  const num = /^(?:day|d)\s*[-:.#]?\s*(\d{1,2})\b\s*[:\-–—|.)]*\s*(.*)$/i.exec(line)
+  const num = /^(?:day|d)\s*[-:.#]?\s*(\d{1,2})\b\s*[:\-–—|.)]*\s*(.*)$/i.exec(line) ?? /^(\d{1,2})(?:st|nd|rd|th)\s+day\b\s*[:\-–—|.)]*\s*(.*)$/i.exec(line)
   const years = [+trip.startDay.slice(0, 4), +trip.endDay.slice(0, 4)]
   let dated: { day: string; rest: string } | null = null
-  const shortLine = line.length <= 60
-  if (shortLine || num) {
+  if (line.length <= 60 || num) {
     for (const year of new Set(years)) {
       const found = findDates(line, year).find((f) => inTrip(f.value, trip))
       if (found) {
-        // The date text is cut out so what is left can be the day's title, which we do not need.
         dated = { day: found.value, rest: '' }
         break
       }
     }
   }
   if (num && +num[1]! >= 1) {
-    const n = +num[1]!
-    const day = dated?.day ?? addDays(trip.startDay, n - 1)
-    return { day: inTrip(day, trip) ? day : null, rest: '' }
+    const day = dated?.day ?? addDays(trip.startDay, +num[1]! - 1)
+    // What follows "Day 1" is the day's title, unless it is only a date.
+    const rest = (num[2] ?? '').trim()
+    const title = rest.length >= 4 && findDates(rest, years[0]!).length === 0 ? rest : ''
+    return { day: inTrip(day, trip) ? day : null, rest: title }
   }
   // A line that is only a date (with maybe a weekday) opens that day. A date inside a longer sentence does not.
   if (dated) {
@@ -100,25 +108,42 @@ function heading(line: string, trip: TripSpan): { day: string | null; rest: stri
       .replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/gi, '')
       .replace(/\b20\d{2}\b/g, '')
       .replace(/[\s,.\-–—/|:]+/g, '')
-    if (stripped.length <= 12) return dated
+    if (stripped.length <= 2) return dated
   }
   return null
 }
 
 export function parseItinerary(text: string, trip: TripSpan): ItineraryResult {
-  const items: ItineraryItem[] = []
+  const drafts: { item: ItineraryItem; full: string }[] = []
+  const dayTitles: Record<string, string> = {}
   let skipped = 0
   let current: string | null | undefined // undefined: no day named yet; null: a day outside the trip
-  let last: ItineraryItem | null = null
+  let last: { item: ItineraryItem; full: string } | null = null
+  let lastLine = ''
+  let justOpened = false
+  let ordinalSeen = false
 
   for (const raw of text.split(/\r?\n/)) {
+    const bulleted = /^\s*[•●▪◦·*›>→✓✔☐□▢–—-]\s/.test(raw)
     const line = raw.replace(BULLET, '').replace(/\s+/g, ' ').trim()
-    if (line.length < 3 || NOISE.some((r) => r.test(line))) continue
+    if (line.length < 3 || NOISE.some((r) => r.test(line))) {
+      // "1st" on its own under a heading: the line after it names the day.
+      if (justOpened && /^\d{1,2}(st|nd|rd|th)$/i.test(line)) ordinalSeen = true
+      continue
+    }
+    if (THE_END.test(line)) {
+      current = undefined
+      last = null
+      continue
+    }
 
     const head = heading(line, trip)
     if (head) {
       current = head.day
       last = null
+      justOpened = true
+      ordinalSeen = false
+      if (head.day && head.rest && !dayTitles[head.day]) dayTitles[head.day] = head.rest.slice(0, 80)
       continue
     }
 
@@ -153,20 +178,40 @@ export function parseItinerary(text: string, trip: TripSpan): ItineraryResult {
       continue
     }
 
-    // A line that carries on the one before (lower case start, no time) joins it as a note.
-    if (last && last.day === current && !startTime && /^[a-z(]/.test(title)) {
-      last.notes = last.notes ? `${last.notes} ${title}` : title
+    // Under a heading, a line after a lone "1st" names the day ("Pathankot to Dharamshala"); a repeat of that name is dropped.
+    const opened = justOpened
+    justOpened = false
+    if (opened && !startTime && !bulleted && title.length <= 100 && !/[.!?]$/.test(title)) {
+      if (dayTitles[current]?.toLowerCase() === title.toLowerCase()) continue
+      if (ordinalSeen && !dayTitles[current]) {
+        dayTitles[current] = title
+        lastLine = line
+        continue
+      }
+    }
+
+    // A wrapped line carries on the one before: it ends with no full stop and is long, or this one starts in lower case.
+    const wrapped = last && last.item.day === current && !startTime && !bulleted && !/[.!?:;]$/.test(lastLine) && (lastLine.length >= 50 || /^[a-z(]/.test(title))
+    lastLine = line
+    if (wrapped && last) {
+      last.full = `${last.full} ${title}`
       continue
     }
-    const long = title.length > MAX_TITLE
-    last = {
-      day: current,
-      startTime,
-      endTime,
-      title: long ? `${title.slice(0, MAX_TITLE - 1).trimEnd()}…` : title,
-      notes: long ? title : '',
-    }
-    items.push(last)
+    last = { item: { day: current, startTime, endTime, title, notes: '' }, full: title }
+    drafts.push(last)
   }
-  return { items, skipped }
+
+  // A long item is its first sentence as the title, and the rest as its note.
+  const items = drafts.map(({ item, full }) => {
+    const first = /^(.{8,}?[.!?])\s+(.+)$/.exec(full)
+    const head = (first ? first[1]! : full).replace(/[.]$/, '')
+    const rest = first ? first[2]! : ''
+    const long = head.length > MAX_TITLE
+    return {
+      ...item,
+      title: long ? `${head.slice(0, MAX_TITLE - 1).trimEnd()}…` : head,
+      notes: (long ? full : rest).slice(0, 2000),
+    }
+  })
+  return { items, dayTitles, skipped }
 }

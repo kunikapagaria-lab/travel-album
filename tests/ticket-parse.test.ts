@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findDates, findTimes, parseTicket } from '../src/lib/ticket-parse.js'
+import { findDates, findTimes, parseTicket, parseTicketSegments } from '../src/lib/ticket-parse.js'
 
 describe('reading dates and times (spec 0019)', () => {
   it('reads the common ways of writing a date', () => {
@@ -59,5 +59,68 @@ Guests: 2   Room type: Deluxe Double`,
     expect(f.type).toBe('other')
     expect(f.reference).toBeUndefined()
     expect(f.startDay).toBeUndefined()
+  })
+})
+
+/** Layouts of real tickets (an airline e-ticket receipt with four flights, an IRCTC reservation slip), with made-up details. */
+describe('real ticket layouts', () => {
+  const receipt = `Electronic ticket receipt
+Ms Asha Rao Etihad reference 7ABC2D
+Ticket number 607 1234567890
+Date of issue 04 Aug 2026
+15 Oct 15 Oct 14 Nov 15 Nov
+EY 62 EY 220 EY 223 EY 61
+LHR AUH CCU AUH LHR
+EY 62 • Etihad Airways
+Fare type Value
+London Abu Dhabi
+Seat -
+LHR AUH
+Cabin 7kg
+09:30 07h 05m • Nonstop 19:35 Checked 30kg
+15 Oct 2026 Airbus A380-800 15 Oct 2026
+Heathrow Zayed International Airport
+Terminal 4 Terminal A Status CONFIRMED
+EY 220 • Etihad Airways
+Abu Dhabi Kolkata
+AUH CCU
+20:30 04h 55m • Nonstop 02:55 Checked 30kg
+15 Oct 2026 Airbus A321Neo 16 Oct 2026
+Terminal A Status CONFIRMED
+Total Amount GBP 740.59`
+  it('makes a booking for each flight, sharing the reference and not using the issue date', () => {
+    const f = parseTicketSegments(receipt, 2026)
+    expect(f).toHaveLength(2)
+    expect(f[0]).toMatchObject({
+      reference: '7ABC2D', startDay: '2026-10-15', startTime: '09:30', endTime: '19:35', fromName: 'London Heathrow', toName: 'Abu Dhabi',
+      details: { flightNumber: 'EY 62', airline: 'Etihad', fromTerminal: '4', toTerminal: 'A' },
+    })
+    expect(f[1]).toMatchObject({ startDay: '2026-10-15', startTime: '20:30', endDay: '2026-10-16', endTime: '02:55', fromName: 'Abu Dhabi', toName: 'Kolkata' })
+  })
+
+  const slip = `Electronic Reservation Slip (ERS) -Normal User
+Booked From To
+HOWRAH JN (HWH) HOWRAH JN (HWH) BIKANER JN (BKN)
+Start Date* 16-Nov-2026 Departure* 23:30 16-Nov-2026 Arrival* 06:15 18-Nov-2026
+PNR Train No./Name Class
+6100000001 22307 / HWH BKN EXPRESS THIRD AC (3A)
+Quota Distance Booking Date
+GENERAL (GN) 1882 KM 17-Sept-2026 08:02:15 HRS
+Passenger Details
+1. A PERSON 53 F CNF /B3 /57 /LOWER CNF /B3 /57 /LOWER
+2. B PERSON 30 M CNF /B3 /63 /SIDE LOWER CNF /B3 /63 /SIDE LOWER
+Total Fare (all inclusive) ₹ 12,386.30
+Beware of fraudulent customer care. Mail to: etickets@irctc.co.in
+Supplier GGM (IT), IRCTC`
+  it('reads an IRCTC slip: stations, train, class, berths and fare', () => {
+    const [t] = parseTicketSegments(slip, 2026)
+    expect(t).toMatchObject({
+      type: 'train', reference: '6100000001', provider: 'IRCTC', startDay: '2026-11-16', startTime: '23:30', endDay: '2026-11-18', endTime: '06:15',
+      fromName: 'Howrah Jn', toName: 'Bikaner Jn', seat: '57, 63', price: '12386.30',
+      details: { trainNumber: '22307', trainName: 'HWH BKN EXPRESS', travelClass: '3A', coach: 'B3' },
+    })
+  })
+  it('reads "15 Oct 15 Nov" as days and months, not a two digit year', () => {
+    expect(findDates('15 Oct 15 Oct 14 Nov', 2026).map((d) => d.value)).toEqual(['2026-10-15', '2026-10-15', '2026-11-14'])
   })
 })

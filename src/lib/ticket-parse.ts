@@ -71,7 +71,7 @@ export function findDates(text: string, year: number): Found[] {
   }
   for (const m of text.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g)) add(toDay(+m[1]!, +m[2]!, +m[3]!), m.index)
   // 12 Dec 2026, 12-Dec-26, 12 Dec, 26, Sat 12 Dec
-  for (const m of text.matchAll(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?[\\s\\-/.]*${MONTH}(?:[\\s,'\\-/.]*(20\\d{2}|\\d{2}(?![\\d:])))?`, 'gi'))) {
+  for (const m of text.matchAll(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?[\\s\\-/.]*${MONTH}(?:[\\s,'\\-/.]*(20\\d{2}|\\d{2}(?![\\d:])(?!\\s*${MONTH})))?`, 'gi'))) {
     add(toDay(m[3] ? +m[3] : year, MONTHS.indexOf(m[2]!.toLowerCase()) + 1, +m[1]!), m.index)
   }
   // Dec 12, 2026
@@ -127,24 +127,41 @@ const clean = (s: string | undefined, max = 80) => {
 }
 
 function findReference(t: string): string | undefined {
-  const label = /\b(?:PNR|booking\s*(?:id|ref(?:erence)?|code|no|number)|confirmation\s*(?:no|number|code|id)?|reservation\s*(?:no|number|code|id)|ticket\s*(?:no|number|id)|order\s*id)\b(?:\s*(?:no|number))?[\s.:#-]*/gi
-  for (const m of t.matchAll(label)) {
-    const rest = t.slice(m.index + m[0].length, m.index + m[0].length + 60)
-    for (const word of rest.split(/\s+/).slice(0, 4)) {
-      const w = word.replace(/[^A-Za-z0-9-]/g, '')
-      // A code has a digit, or is a block of capitals like a six letter airline PNR.
-      if (w.length >= 5 && w.length <= 24 && (/\d/.test(w) || /^[A-Z]{6}$/.test(w)) && !/^\d{1,2}[A-Za-z]{3}\d{0,4}$/.test(w)) return w
+  const strong = /\b(?:PNR|booking\s*(?:id|ref(?:erence)?|code|no|number)|confirmation\s*(?:no|number|code|id)?|reservation\s*(?:no|number|code|id)|order\s*id|[A-Za-z]+\s+reference)\b(?:\s*(?:no|number))?[\s.:#-]*/gi
+  const weak = /\bticket\s*(?:no|number|id)\b[\s.:#-]*/gi
+  for (const label of [strong, weak]) {
+    for (const m of t.matchAll(label)) {
+      const rest = t.slice(m.index + m[0].length, m.index + m[0].length + 60)
+      for (const word of rest.split(/\s+/).slice(0, 4)) {
+        const w = word.replace(/[^A-Za-z0-9-]/g, '')
+        // A code has a digit, or is a block of capitals like a six letter airline PNR.
+        if (w.length >= 5 && w.length <= 24 && (/\d/.test(w) || /^[A-Z]{6}$/.test(w)) && !/^\d{1,2}[A-Za-z]{3}\d{0,4}$/.test(w)) return w
+      }
     }
   }
   return undefined
+}
+
+/** "HOWRAH JN" as "Howrah Jn". */
+const niceName = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\s+/g, ' ').trim()
+
+/** Train and bus slips list "NAME (CODE)" for booked from, from and to; the last two are the journey. */
+function stations(t: string): { from?: string; to?: string } {
+  // Only the row under the "Booked From To" heading, not the codes elsewhere on the slip.
+  const head = /\bfrom\s+to\b[^\n]*\n([^\n]+)/i.exec(t)
+  if (!head) return {}
+  const found = [...head[1]!.matchAll(/([A-Z][A-Z0-9 .&'-]{2,40}?)\s*\(([A-Z]{2,5})\)/g)].map((m) => niceName(m[1]!))
+  if (found.length < 2) return {}
+  return { from: found[found.length - 2], to: found[found.length - 1] }
 }
 
 function route(t: string): { from?: string; to?: string } {
   for (const m of t.matchAll(/\b([A-Z]{3})\b\s*(?:-|–|—|→|➔|>|\bto\b)\s*\b([A-Z]{3})\b/g)) {
     if (AIRPORTS[m[1]!] || AIRPORTS[m[2]!]) return { from: AIRPORTS[m[1]!] ?? m[1], to: AIRPORTS[m[2]!] ?? m[2] }
   }
-  const from = clean(/\b(?:from|origin|boarding (?:at|from|point))\s*[:-]\s*([^\n|]{3,60})/i.exec(t)?.[1])
-  const to = clean(/\b(?:to|destination|dropping point)\s*[:-]\s*([^\n|]{3,60})/i.exec(t)?.[1])
+  const noMail = (v: string | undefined) => (v && !v.includes('@') ? v : undefined)
+  const from = noMail(clean(/\b(?:from|origin|boarding (?:at|from|point))\s*[:-]\s*([^\n|]{3,60})/i.exec(t)?.[1]))
+  const to = noMail(clean(/\b(?:to|destination|dropping point)\s*[:-]\s*([^\n|]{3,60})/i.exec(t)?.[1]))
   if (from && to) return { from, to }
   // Two known airport codes anywhere, in reading order.
   const codes = [...t.matchAll(/\b[A-Z]{3}\b/g)].map((m) => m[0]).filter((c) => AIRPORTS[c])
@@ -157,7 +174,7 @@ function route(t: string): { from?: string; to?: string } {
 export function parseTicket(text: string, year: number): TicketFields {
   const t = text.replace(/\r/g, '').replace(/[ \t]+/g, ' ')
   const type = guessType(t)
-  const dates = findDates(t, year)
+  const dates = findDates(t, year).filter((d) => !/(issue|issued|booking date|booked on|invoice|generated|printed)[^\n]{0,25}$/i.test(t.slice(Math.max(0, d.at - 40), d.at)))
   const times = findTimes(t)
   const out: TicketFields = { type, details: {} }
 
@@ -188,16 +205,25 @@ export function parseTicket(text: string, year: number): TicketFields {
     if (cabin) out.details.cabinClass = cabin.replace(/\b\w/g, (c) => c.toUpperCase())
   }
   if (type === 'train') {
-    const m = /\btrain\s*(?:no\.?|number)?(?:\s*\/\s*name)?\s*[:#-]*\s*(\d{4,5})\s*[/\s-]*([A-Z][A-Za-z .]{3,40})?/i.exec(t)
+    // An IRCTC slip: "22307 / HWH BKN EXPRESS THIRD AC (3A)" under the headings.
+    const slip = /\b(\d{5})\s*\/\s*([A-Z][A-Z0-9 .&-]{2,40}?)(?=\s+(?:FIRST|SECOND|THIRD|SLEEPER|CHAIR|EXECUTIVE|VISTADOME|ANUBHUTI|AC)\b|\s*\(|\s*$)/m.exec(t)
+    const label = /\btrain\s*(?:no\.?|number)?(?:\s*\/\s*name)?\s*[:#-]*\s*(\d{4,5})\s*[/\s-]*([A-Z][A-Za-z .]{3,40})?/i.exec(t)
+    const m = slip ?? label
     if (m) {
       out.details.trainNumber = m[1]!
       const name = clean(m[2], 40)
       if (name) out.details.trainName = name
     }
-    const coach = /\bcoach\s*[:-]?\s*([A-Z]{1,2}\d{1,2})\b/i.exec(t)?.[1]
-    if (coach) out.details.coach = coach.toUpperCase()
-    const cls = /\bclass\s*[:-]?\s*(1A|2A|3A|3E|SL|CC|EC|2S)\b/i.exec(t)?.[1]
+    const cls = /\((1A|2A|3A|3E|SL|CC|EC|2S|FC)\)/.exec(t)?.[1] ?? /\bclass\s*[:-]?\s*(1A|2A|3A|3E|SL|CC|EC|2S)\b/i.exec(t)?.[1]
     if (cls) out.details.travelClass = cls.toUpperCase()
+    // Each passenger: "CNF /B3 /57 /LOWER", the same twice (booked, now).
+    const berths: { coach: string; seat: string }[] = []
+    for (const b of t.matchAll(/\b(?:CNF|RAC|WL)\s*\/\s*([A-Z]{1,2}\d{1,2})\s*\/\s*(\d{1,3})\b/g)) {
+      if (!berths.some((x) => x.coach === b[1] && x.seat === b[2])) berths.push({ coach: b[1]!, seat: b[2]! })
+    }
+    const coach = berths[0]?.coach ?? /\bcoach\s*[:-]?\s*([A-Z]{1,2}\d{1,2})\b/i.exec(t)?.[1]?.toUpperCase()
+    if (coach) out.details.coach = coach
+    if (berths.length > 0) out.seat = berths.every((b) => b.coach === coach) ? berths.map((b) => b.seat).join(', ') : berths.map((b) => `${b.coach}/${b.seat}`).join(', ')
   }
   if (type === 'bus') {
     const operator = clean(/\b(?:operator|travels)\s*[:-]\s*([^\n|]{3,50})/i.exec(t)?.[1], 50)
@@ -217,7 +243,7 @@ export function parseTicket(text: string, year: number): TicketFields {
     const room = clean(/\broom type\s*[:-]\s*([^\n|]{3,50})/i.exec(t)?.[1], 50)
     if (room) out.details.roomType = room
   } else if (type !== 'event') {
-    const r = route(t)
+    const r = type === 'train' && stations(t).to ? stations(t) : route(t)
     out.fromName = r.from
     out.toName = r.to
   } else {
@@ -226,9 +252,50 @@ export function parseTicket(text: string, year: number): TicketFields {
   }
 
   const seat = /\b(?:seat|berth)\s*(?:no\.?|number)?\s*[:-]?\s*(\d{1,3}\s?[A-K]\b|[A-Z]?\d{1,3}\b)/i.exec(t)?.[1]
-  if (seat) out.seat = seat.replace(/\s/g, '').toUpperCase()
+  if (seat && !out.seat) out.seat = seat.replace(/\s/g, '').toUpperCase()
   const price = /\b(?:grand total|total (?:amount|fare|price|paid)?|amount paid|total)\b[^\n\d₹]{0,25}(?:₹|INR|Rs\.?)\s*([\d,]+(?:\.\d{1,2})?)/i.exec(t)?.[1]
   if (price) out.price = price.replace(/,/g, '')
 
   return out
+}
+
+/**
+ * A ticket PDF can hold several flights (a return, or a trip with stops). Where the text has one block per
+ * flight, headed like "EY 62 • Etihad Airways", each block becomes its own booking, sharing the reference.
+ * Anything else is one booking, as `parseTicket` reads it.
+ */
+export function parseTicketSegments(text: string, year: number): TicketFields[] {
+  const t = text.replace(/\r/g, '')
+  const head = /^[ \t]*([A-Z0-9]{2})[ \t]?(\d{1,4})[ \t]*[•·|-][ \t]*([A-Za-z][^\n]*)$/gm
+  const starts = [...t.matchAll(head)].filter((m) => AIRLINES[m[1]!])
+  if (starts.length < 2) return [parseTicket(text, year)]
+  const whole = parseTicket(text, year)
+  return starts.map((m, i) => {
+    const block = t.slice(m.index, starts[i + 1]?.index ?? t.length)
+    const out: TicketFields = { type: 'flight', details: { flightNumber: `${m[1]} ${m[2]}`, airline: AIRLINES[m[1]!]! } }
+    out.reference = whole.reference
+    out.provider = whole.provider ?? out.details.airline
+    const dates = findDates(block, year)
+    const times = findTimes(block)
+    out.startDay = dates[0]?.value
+    out.startTime = times[0]?.value
+    const endDay = dates[1]?.value
+    if (endDay && out.startDay && endDay > out.startDay) out.endDay = endDay
+    const endTime = times[1]?.value
+    if (endTime && out.startTime && (out.endDay || endTime > out.startTime)) out.endTime = endTime
+    // The airport codes sit together on one line: "LHR AUH".
+    const codes = /^[ \t]*([A-Z]{3})[ \t]+([A-Z]{3})[ \t]*$/m.exec(block)
+    if (codes) {
+      out.fromName = AIRPORTS[codes[1]!] ?? codes[1]
+      out.toName = AIRPORTS[codes[2]!] ?? codes[2]
+    }
+    const terminals = [...block.matchAll(/\bterminal\s*[:-]?\s*(T?\d[A-Z]?|[A-Z])\b/gi)].map((x) => x[1]!.toUpperCase())
+    if (terminals[0]) out.details.fromTerminal = terminals[0]
+    if (terminals[1]) out.details.toTerminal = terminals[1]
+    const seat = /\bseat\s*[:-]?\s*(\d{1,3}[A-K])\b/i.exec(block)?.[1]
+    if (seat) out.seat = seat.toUpperCase()
+    const cabin = /\b(premium economy|economy|business|first class)\b/i.exec(block)?.[1]
+    if (cabin) out.details.cabinClass = cabin.replace(/\b\w/g, (c) => c.toUpperCase())
+    return out
+  })
 }

@@ -113,6 +113,21 @@ export function useBookingFlows(
     await uploadPicked(id, files)
   }
 
+  /** A PDF with several tickets: one booking each, each with the PDF attached. Stops at the first that fails. */
+  const addMany = async (list: BookingFormValues[], file: PickedFile) => {
+    let added = 0
+    try {
+      for (const values of list) {
+        const id = uuidv7()
+        await create.mutateAsync(createBody(id, values))
+        added++
+        await uploadPicked(id, [{ id: uuidv7(), file: file.file }])
+      }
+    } finally {
+      if (added > 0) toast(`Added ${added} ${added === 1 ? 'booking' : 'bookings'}`)
+    }
+  }
+
   const deleteBooking = (b: BookingView) => {
     setDetailsOpen(false)
     del.mutate(b.id, {
@@ -157,6 +172,7 @@ export function useBookingFlows(
           bookingId={uploadingTo}
           onSave={save}
           onSaveAsNew={saveAsNew}
+          onAddMany={addMany}
         />
       )}
       {confirm && (

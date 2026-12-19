@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from '@/components/ui/sonner'
 import { checkPickedFile } from '@/lib/file-rules'
 import { parseItinerary, type ItineraryItem } from '@/lib/itinerary-parse'
-import { useCreateItem } from '@/lib/items'
+import { useCreateItem, useSetDayDetails } from '@/lib/items'
 import { errorText } from '@/lib/trips'
 import type { ItemView } from '../../shared/schema/item-api'
 import type { TripView } from '../../shared/schema/trip-api'
@@ -30,6 +30,8 @@ const sameItem = (a: { day: string; title: string }, b: { startDay: string | nul
 export function ItineraryImport({ trip, existing }: { trip: TripView; existing: readonly ItemView[] }) {
   const input = React.useRef<HTMLInputElement>(null)
   const create = useCreateItem(trip.id)
+  const setDay = useSetDayDetails(trip.id)
+  const [titles, setTitles] = React.useState<Record<string, string>>({})
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [rows, setRows] = React.useState<Row[] | null>(null)
@@ -54,6 +56,7 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
         )
       }
       setSkipped(found.skipped)
+      setTitles(found.dayTitles)
       setRows(
         found.items.map((it) => {
           const have = existing.some((e) => sameItem(it, e))
@@ -81,6 +84,11 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
           ...(r.endTime ? { endTime: r.endTime } : {}),
           ...(r.notes ? { notes: r.notes } : {}),
         })
+      }
+      // A day with no title yet takes the one the PDF gave it ("Pathankot to Dharamshala").
+      for (const day of new Set(chosen.map((r) => r.day))) {
+        const title = titles[day]
+        if (title && !trip.days[day]?.title) await setDay.mutateAsync({ day, details: { title, note: trip.days[day]?.note ?? '' } })
       }
       toast(`Added ${chosen.length} ${chosen.length === 1 ? 'item' : 'items'} to the plan`)
       setRows(null)
