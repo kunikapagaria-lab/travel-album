@@ -10,7 +10,6 @@ import '@fontsource/instrument-serif/latin-400.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import './index.css'
 import './lib/theme'
-import { startViewportNudge } from './lib/viewport-nudge'
 // Catches the browser's one time install offer before React renders (spec 0011, AC-1).
 import './lib/install'
 import {
@@ -49,7 +48,6 @@ setSessionHooks({
   },
 })
 startSyncLoop()
-startViewportNudge()
 
 const router = createRouter({ routeTree, context: { queryClient }, defaultPreload: 'intent' })
 
