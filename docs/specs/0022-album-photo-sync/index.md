@@ -204,7 +204,7 @@ Approach: Skateboard. The first slice is one photo going up and showing on a sec
 ## Follow-up
 
 - [ ] Show photos to trip companions (per photo or per album sharing).
-- [ ] A trip cover chosen from a gallery photo without going through the album (spec 0008) still stays on that one phone. Sync it only if people ask.
+- [x] "Use my own photo" (spec 0008) now adds the photo to the trip album and makes it the album cover, so it syncs through AC-21 to AC-27 (`setOwnCover` in `src/lib/album.ts`). When cloud space is full it stays on that phone only. Setting or removing a personal cover by hand also queues the cover clear for the old album cover. The opening screen background still stays on the phone.
 - [ ] Remove a person's photos and files when they delete their account.
 - [ ] Raise the cap by changing one constant if the free 10 GB allows it.
 

@@ -46,6 +46,8 @@ export function coverTransitionName(tripId: string): string {
  */
 export function useTripCover(tripId: string, coverPhoto: CoverPhoto | null | undefined): CoverImage | null {
   const deviceUrl = useDeviceCoverUrl(tripId || null)
+  // Not read from the phone yet: show the gradient, never the place photo that your own photo is about to replace.
+  if (deviceUrl === undefined) return null
   if (deviceUrl) return { kind: 'device', url: deviceUrl }
   return placeImage(coverPhoto)
 }

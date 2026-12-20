@@ -5,6 +5,7 @@ import { Sidebar } from '@/components/sidebar'
 import { SyncStatus } from '@/components/sync-status'
 import { useMediaQuery } from '@/lib/hooks'
 import { hidesSidebar } from '@/lib/sidebar-rules'
+import { preloadDevicePhotos } from '@/lib/device-db'
 import { startPhotoSync } from '@/lib/photo-sync'
 import { sessionQuery } from '@/lib/session'
 
@@ -32,8 +33,13 @@ function AppLayout() {
   // The sidebar is only for wide screens. On a phone it is not built at all, which saves rebuilding it on every screen change.
   const wide = useMediaQuery('(min-width: 1024px)')
 
-  // Back up album photos and fetch the ones from your other devices, while signed in (spec 0022).
   const userId = data?.user?.id
+  // Own cover photos are read once, so every cover draws them on the first paint.
+  useEffect(() => {
+    if (userId) void preloadDevicePhotos(userId)
+  }, [userId])
+
+  // Back up album photos and fetch the ones from your other devices, while signed in (spec 0022).
   useEffect(() => {
     if (!userId) return
     const sync = startPhotoSync(userId)

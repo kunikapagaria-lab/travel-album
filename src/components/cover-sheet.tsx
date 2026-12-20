@@ -6,12 +6,11 @@ import { PhotoStack } from '@/components/photo-stack'
 import { ResponsiveSheet } from '@/components/responsive-sheet'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/sonner'
+import { removeOwnCover, setOwnCover } from '@/lib/album'
 import { useTripCover } from '@/lib/cover-image'
 import {
   DEVICE_SAVE_FAILED,
   DeviceStorageError,
-  removeDeviceCover,
-  saveDeviceCover,
   useDeviceCoverUrl,
   useUserId,
 } from '@/lib/device-db'
@@ -73,8 +72,12 @@ function CoverMenu({ trip, onChoose, onDone }: { trip: TripView; onChoose: () =>
     if (!userId) return
     setBusy(true)
     try {
-      await saveDeviceCover(userId, trip.id, file)
-      toast('Your photo is on this device, just for you')
+      const where = await setOwnCover(userId, trip, file)
+      toast(
+        where === 'album'
+          ? 'Your photo is in your album and on all your devices'
+          : 'Your cloud space is full, so your photo stays on this device',
+      )
       onDone()
     } catch (e) {
       toast(e instanceof DeviceStorageError ? e.message : DEVICE_SAVE_FAILED)
@@ -84,8 +87,8 @@ function CoverMenu({ trip, onChoose, onDone }: { trip: TripView; onChoose: () =>
   })
   const removeMine = async () => {
     if (!userId) return
-    await removeDeviceCover(userId, trip.id).catch(() => undefined)
-    toast('Your photo is removed from this device')
+    await removeOwnCover(userId, trip).catch(() => undefined)
+    toast('Your photo is removed from the cover')
     onDone()
   }
 
@@ -119,12 +122,12 @@ function CoverMenu({ trip, onChoose, onDone }: { trip: TripView; onChoose: () =>
           asChild
           icon={mine ? Smartphone : ImagePlus}
           title="Use my own photo"
-          meta="Stays on this device, just for you. Companions keep the place photo."
+          meta="Saved to your album and your other devices, just for you. Companions keep the place photo."
         >
           <button type="button" disabled={busy || !userId} onClick={pickOwn} className="disabled:opacity-50" />
         </ListRow>
         {mine && (
-          <ListRow asChild icon={ImageMinus} title="Remove my photo" meta="Back to the place photo on this device">
+          <ListRow asChild icon={ImageMinus} title="Remove my photo" meta="Back to the place photo. The photo stays in your album">
             <button type="button" onClick={() => void removeMine()} />
           </ListRow>
         )}

@@ -12,7 +12,8 @@ import { coverSrc, coverTransitionName, placeImage } from '@/lib/cover-image'
 import type { DayRange } from '@/lib/date-range'
 import '@/components/trip-deck/trip-deck.css'
 import '@/components/new-trip.css'
-import { DEVICE_SAVE_FAILED, DeviceStorageError, saveDeviceCover, useUserId } from '@/lib/device-db'
+import { setOwnCover } from '@/lib/album'
+import { DEVICE_SAVE_FAILED, DeviceStorageError, useUserId } from '@/lib/device-db'
 import { usePhotoPicker } from '@/lib/photo-picker'
 import { STACK_MESSAGES, usePhotoStack } from '@/lib/place-photos'
 import { countriesQuery, searchIndexQuery, shortPlace } from '@/lib/places'
@@ -59,7 +60,7 @@ function NewTripPage() {
   const [places, setPlaces] = React.useState<string[]>([])
   const [dates, setDates] = React.useState<DayRange>({ start: '', end: '' })
   const [pickedPhoto, setPickedPhoto] = React.useState<string | null>(null)
-  // Your own photo stays on this device; it is saved under the new trip's id once the trip exists.
+  // Your own photo goes into the trip album as its cover; it is saved under the new trip's id once the trip exists.
   const [ownPhoto, setOwnPhoto] = React.useState<{ file: File; url: string } | null>(null)
   const [useOwn, setUseOwn] = React.useState(false)
   // Until you type one, the name follows the first place.
@@ -91,7 +92,7 @@ function NewTripPage() {
     .filter(Boolean)
     .join('  |  ')
   const note = showingOwn
-    ? 'Your own photo stays on this device.'
+    ? 'Your own photo is saved to your album and your devices.'
     : places.length === 0
       ? null
       : status === 'loading'
@@ -137,7 +138,11 @@ function NewTripPage() {
       if (view?.coverPhotoDropped && !showingOwn) toast("Couldn't keep that photo. The colour cover is used for now.")
       if (showingOwn && userId) {
         try {
-          await saveDeviceCover(userId, id, ownPhoto.file)
+          await setOwnCover(
+            userId,
+            { id, name: parsed.data.name, startDay: parsed.data.startDay, endDay: parsed.data.endDay },
+            ownPhoto.file,
+          )
         } catch (err) {
           toast(err instanceof DeviceStorageError ? err.message : DEVICE_SAVE_FAILED)
         }

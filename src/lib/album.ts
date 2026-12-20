@@ -19,7 +19,14 @@ import {
   renumbered,
   THUMB_SIDE,
 } from '@/lib/album-rules'
-import { askPersist, DEVICE_SAVE_FAILED, DeviceStorageError, encodeJpeg } from '@/lib/device-db'
+import {
+  askPersist,
+  DEVICE_SAVE_FAILED,
+  DeviceStorageError,
+  encodeJpeg,
+  removeDeviceCover,
+  saveDeviceCover,
+} from '@/lib/device-db'
 import { type Album, type AlbumPhoto, deviceDb, isQuotaError } from '@/lib/device-store'
 import { kickSync, queueDelete, queuePatch, queueUpload, type PhotoFields } from '@/lib/photo-outbox'
 import { spaceLeft } from '@/lib/photo-sync-rules'
@@ -408,6 +415,42 @@ export async function setAlbumCover(userId: string, trip: TripFacts, photoId: st
     })
     kickSync()
   })
+}
+
+/**
+ * "Use my own photo" for a trip cover: the photo joins the trip album and becomes
+ * its cover, so it backs up and reaches your other devices like any album cover
+ * (spec 0022, AC-21). Returns 'device' when it could not join the album (cloud
+ * space full, or the file cannot be read for the album): it then stays on this phone only.
+ */
+export async function setOwnCover(userId: string, trip: TripFacts, file: File): Promise<'album' | 'device'> {
+  await addPhotos({ files: [file], userId, trip, context: { day: null } })
+  const db = deviceDb()
+  // Added just now, or already in the album (a duplicate): either way the same file is the cover.
+  const photo = await db.photos
+    .where('[userId+tripId+fileName+fileSize]')
+    .equals([userId, trip.id, file.name, file.size])
+    .filter((p) => p.fileModified === file.lastModified)
+    .first()
+  if (!photo) {
+    await saveDeviceCover(userId, trip.id, file)
+    return 'device'
+  }
+  await setAlbumCover(userId, trip, photo.id)
+  return 'album'
+}
+
+/**
+ * "Remove my photo": clears the album cover (the photo stays in the album) and
+ * the trip cover copied from it, on every device. A cover that only lives on this
+ * phone is just deleted.
+ */
+export async function removeOwnCover(userId: string, trip: TripFacts): Promise<void> {
+  const album = await deviceDb()
+    .albums.get([userId, trip.id] as never)
+    .catch(() => undefined)
+  if (album?.coverPhotoId) await setAlbumCover(userId, trip, null)
+  else await removeDeviceCover(userId, trip.id)
 }
 
 /** Removes one album and all its photos from this device (AC-25). */
