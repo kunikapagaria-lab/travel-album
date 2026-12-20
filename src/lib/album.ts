@@ -99,6 +99,8 @@ export async function ensureAlbum(userId: string, trip: TripFacts): Promise<void
   const key = [userId, trip.id] as never
   const existing = await db.albums.get(key)
   await db.albums.put({
+    // Keep every saved field (the cover sync stamp and pending flag of spec 0022 too); only the trip facts change.
+    ...existing,
     userId,
     tripId: trip.id,
     coverPhotoId: existing?.coverPhotoId ?? null,
@@ -388,7 +390,6 @@ export async function setAlbumCover(userId: string, trip: TripFacts, photoId: st
   await fail(async () => {
     const db = deviceDb()
     const full = photoId ? (await db.photoFiles.get(photoId))?.blob : undefined
-    if (photoId && !full) throw new DeviceStorageError(DEVICE_SAVE_FAILED)
     await ensureAlbum(userId, trip)
     const stamp = new Date().toISOString()
     await db.transaction('rw', ['albums', 'deviceCovers', 'photoOutbox'], async () => {
@@ -396,10 +397,11 @@ export async function setAlbumCover(userId: string, trip: TripFacts, photoId: st
       await db.albums.update([userId, trip.id] as never, {
         coverPhotoId: photoId,
         coverUpdatedAt: stamp,
-        coverPending: false,
+        // Only the preview is on this phone: the trip keeps its old cover until the next pull fetches the full image (AC-23, AC-27).
+        coverPending: !!photoId && !full,
       })
       if (full) await db.deviceCovers.put({ userId, tripId: trip.id, blob: full, updatedAt: stamp })
-      else await db.deviceCovers.delete([userId, trip.id] as never)
+      else if (!photoId) await db.deviceCovers.delete([userId, trip.id] as never)
       // One patch: setting a cover clears the old flag on the server, removing sends false for the photo that was the cover.
       const target = photoId ?? before
       if (target) await queuePatch(db, { id: target, userId, tripId: trip.id }, { isCover: photoId !== null })
