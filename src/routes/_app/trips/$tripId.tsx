@@ -3,7 +3,7 @@ import { createFileRoute, Link, Navigate, Outlet, useLocation, useNavigate, useR
 import { ArrowLeft, Lock, MapPinOff } from 'lucide-react'
 import * as React from 'react'
 import { AccountMenu } from '@/components/account-menu'
-import { DeleteTripButton } from '@/components/delete-trip-button'
+import { ItineraryImportButton } from '@/components/itinerary-import'
 import { AppShell } from '@/components/app-shell'
 import { EmptyState, ErrorState } from '@/components/empty-state'
 import { PillNav } from '@/components/pill-nav'
@@ -191,7 +191,7 @@ const TripHeader = React.memo(function TripHeader({
           <ArrowLeft aria-hidden className="size-5" />
         </Link>
         <div className="flex-1" />
-        {t.myRole === 'owner' && <DeleteTripButton trip={t} />}
+        <ItineraryImportButton trip={t} />
         <AccountMenu glass />
       </div>
     </header>

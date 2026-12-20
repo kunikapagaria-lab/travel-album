@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import * as React from 'react'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { DeleteTripDialog } from '@/components/delete-trip-dialog'
 import { useInstallAction } from '@/components/install-card'
 import { ReminderSettingsSheet } from '@/components/reminder-settings-sheet'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -44,7 +45,8 @@ import { usePhotoPicker } from '@/lib/photo-picker'
 import { useInstallPath, useIsInstalled } from '@/lib/install'
 import { clearEverything, waitingChangesCount } from '@/lib/offline-cache'
 import { forgetUser, sessionQuery } from '@/lib/session'
-import { tripQuery } from '@/lib/trips'
+import { useOnline } from '@/lib/hooks'
+import { forgetTrip, tripQuery, useDeleteTrip } from '@/lib/trips'
 import { cn } from '@/lib/utils'
 
 const OFFLINE_SIGN_OUT = 'Connect to the internet to sign out.'
@@ -77,6 +79,9 @@ export const AccountMenu = React.memo(function AccountMenu({
   const trip = useQuery({ ...tripQuery(tripId ?? ''), enabled: !!tripId })
   const isOwner = trip.data?.myRole === 'owner'
   const [confirmOpen, setConfirmOpen] = React.useState(false)
+  const [deleteOpen, setDeleteOpen] = React.useState(false)
+  const online = useOnline()
+  const delTrip = useDeleteTrip(tripId ?? '')
   const [remindersOpen, setRemindersOpen] = React.useState(false)
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [removeAllOpen, setRemoveAllOpen] = React.useState(false)
@@ -204,6 +209,18 @@ export const AccountMenu = React.memo(function AccountMenu({
             <Settings aria-hidden />
             Settings
           </DropdownMenuItem>
+          {tripId && isOwner && (
+            // Red text on every surface, so it reads on the glass panel too. Needs a connection, like before.
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={!online}
+              onSelect={() => setDeleteOpen(true)}
+              className="text-destructive focus:text-destructive data-highlighted:text-destructive"
+            >
+              <Trash2 aria-hidden />
+              Delete trip
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={askSignOut}>
             <LogOut aria-hidden />
             Sign out
@@ -279,6 +296,20 @@ export const AccountMenu = React.memo(function AccountMenu({
       </Dialog>
       {picker}
       {installGuide}
+      {tripId && trip.data && (
+        <DeleteTripDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          tripName={trip.data.name}
+          onDelete={async () => {
+            await delTrip.mutateAsync()
+            setDeleteOpen(false)
+            await navigate({ to: '/trips', replace: true })
+            forgetTrip(queryClient, tripId)
+            toast('Trip deleted')
+          }}
+        />
+      )}
       <ReminderSettingsSheet open={remindersOpen} onOpenChange={setRemindersOpen} />
       <ConfirmDialog
         open={removeAllOpen}

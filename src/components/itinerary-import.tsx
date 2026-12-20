@@ -1,7 +1,9 @@
+import { useQuery } from '@tanstack/react-query'
 import { FileText } from 'lucide-react'
 import * as React from 'react'
 import { v7 as uuidv7 } from 'uuid'
 import { FormMessage } from '@/components/auth-layout'
+import { ON_COVER_CONTROL } from '@/components/hero'
 import { ResponsiveSheet } from '@/components/responsive-sheet'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -9,7 +11,7 @@ import { toast } from '@/components/ui/sonner'
 import { checkPickedFile } from '@/lib/file-rules'
 import { readDocument } from '@/lib/read-document'
 import { parseItinerary, type ItineraryItem } from '@/lib/itinerary-parse'
-import { useCreateItem, useSetDayDetails } from '@/lib/items'
+import { itemsQuery, useCreateItem, useSetDayDetails } from '@/lib/items'
 import { errorText } from '@/lib/trips'
 import type { ItemView } from '../../shared/schema/item-api'
 import type { TripView } from '../../shared/schema/trip-api'
@@ -24,11 +26,16 @@ const sameItem = (a: { day: string; title: string }, b: { startDay: string | nul
   a.day === b.startDay && a.title.trim().toLowerCase() === b.title.trim().toLowerCase()
 
 /**
- * "Import itinerary" (spec 0020): pick the trip's itinerary (a PDF, photo or screenshot), it is read on
+ * "Import itinerary" (spec 0020), an icon in the trip header beside your profile: pick the trip's itinerary (a PDF, photo or screenshot), it is read on
  * this device, and the items it finds are listed by day to tick before they
  * are added to the plan. Items already in the plan start unticked.
  */
-export function ItineraryImport({ trip, existing }: { trip: TripView; existing: readonly ItemView[] }) {
+export function ItineraryImportButton({ trip }: { trip: TripView }) {
+  const items = useQuery(itemsQuery(trip.id))
+  return <ItineraryImport trip={trip} existing={items.data ?? []} />
+}
+
+function ItineraryImport({ trip, existing }: { trip: TripView; existing: readonly ItemView[] }) {
   const input = React.useRef<HTMLInputElement>(null)
   const create = useCreateItem(trip.id)
   const setDay = useSetDayDetails(trip.id)
@@ -109,18 +116,20 @@ export function ItineraryImport({ trip, existing }: { trip: TripView; existing: 
 
   return (
     <>
-      <div className="flex flex-col items-end gap-1">
+      <div className="contents">
         <Button
           type="button"
+          size="icon"
           variant="ghost"
+          aria-label="Import itinerary"
+          title="Import itinerary"
+          className={ON_COVER_CONTROL}
           onClick={() => {
             setError(null)
             setIntro(true)
           }}
-          className="text-muted-foreground"
         >
-          <FileText aria-hidden />
-          Import itinerary
+          <FileText strokeWidth={1.5} aria-hidden />
         </Button>
         <input
           ref={input}
