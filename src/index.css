@@ -290,6 +290,24 @@
     overscroll-behavior: none;
   }
   /* Whatever shows past the end of the page is the deepest colour of the gradient, never a lighter gray. */
+  /* The invisible dialog of src/lib/viewport-nudge.ts: no shade, no box, never seen. */
+  dialog[data-viewport-nudge] {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    opacity: 0;
+    pointer-events: none;
+  }
+  dialog[data-viewport-nudge]::backdrop {
+    background: transparent;
+  }
   html.dark {
     background-color: var(--background-end);
   }
