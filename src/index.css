@@ -289,6 +289,10 @@
     /* No stretch or bounce at the top and bottom of a page, and no pull to refresh. */
     overscroll-behavior: none;
   }
+  /* Whatever shows past the end of the page is the deepest colour of the gradient, never a lighter gray. */
+  html.dark {
+    background-color: var(--background-end);
+  }
   body {
     @apply text-body antialiased;
     /* The gradient layer below paints above body's own background. */
@@ -301,7 +305,8 @@
   body::before {
     content: '';
     position: fixed;
-    inset: 0;
+    /* Reaches past the bottom edge: some phones report the screen shorter than it is, which left a gray strip there. */
+    inset: 0 0 -120px 0;
     z-index: -1;
     pointer-events: none;
     /* A soft mesh of teal, dusk blue and warm glow: it is what the glass surfaces blur. */
