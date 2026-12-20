@@ -8,12 +8,7 @@ import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/sonner'
 import { removeOwnCover, setOwnCover } from '@/lib/album'
 import { useTripCover } from '@/lib/cover-image'
-import {
-  DEVICE_SAVE_FAILED,
-  DeviceStorageError,
-  useDeviceCoverUrl,
-  useUserId,
-} from '@/lib/device-db'
+import { DEVICE_SAVE_FAILED, DeviceStorageError, useDeviceCoverUrl, useUserId } from '@/lib/device-db'
 import { useOnline } from '@/lib/hooks'
 import { usePhotoStack } from '@/lib/place-photos'
 import { usePhotoPicker } from '@/lib/photo-picker'
@@ -127,7 +122,12 @@ function CoverMenu({ trip, onChoose, onDone }: { trip: TripView; onChoose: () =>
           <button type="button" disabled={busy || !userId} onClick={pickOwn} className="disabled:opacity-50" />
         </ListRow>
         {mine && (
-          <ListRow asChild icon={ImageMinus} title="Remove my photo" meta="Back to the place photo. The photo stays in your album">
+          <ListRow
+            asChild
+            icon={ImageMinus}
+            title="Remove my photo"
+            meta="Back to the place photo. The photo stays in your album"
+          >
             <button type="button" onClick={() => void removeMine()} />
           </ListRow>
         )}
