@@ -1,11 +1,10 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useRouter } from '@tanstack/react-router'
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { AccountMenu } from '@/components/account-menu'
-import { ON_COVER_CONTROL } from '@/components/hero'
-import { Button } from '@/components/ui/button'
+import { ImportIcon } from '@/components/itinerary-import'
 import { TripBackdrop, TripHero } from '@/components/trip-deck/trip-hero'
 import { preloadTripPhotos } from '@/lib/album'
 import { bookingsQuery } from '@/lib/bookings'
@@ -64,7 +63,6 @@ export function TripImmersive({
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const owner = useQuery(tripQuery(card.id)).data?.myRole === 'owner'
   const dialog = React.useRef<HTMLDialogElement>(null)
   const hero = React.useRef<HTMLDivElement>(null)
   const frame = React.useRef<HTMLDivElement>(null)
@@ -235,11 +233,7 @@ export function TripImmersive({
           <ArrowLeft aria-hidden className="size-5" />
         </button>
         <div className="flex-1" />
-        {owner && (
-          <Button type="button" size="icon" variant="ghost" aria-hidden tabIndex={-1} className={ON_COVER_CONTROL}>
-            <Trash2 strokeWidth={1.5} aria-hidden />
-          </Button>
-        )}
+        <ImportIcon aria-hidden tabIndex={-1} />
         <AccountMenu glass />
       </div>
     </dialog>,

@@ -93,7 +93,8 @@ export default defineConfig({
     pdfFonts(),
     VitePWA({
       strategies: 'generateSW',
-      registerType: 'prompt',
+      // A new version installs and takes over by itself; src/components/app-updater.tsx checks for it and reloads once.
+      registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'Trip Album',
@@ -117,6 +118,9 @@ export default defineConfig({
       workbox: {
         // The service worker caches the app shell only. TanStack Query is the only data cache.
         // Never serve index.html for /api paths, or Google sign in breaks once installed.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,webmanifest,woff2}', 'scenery/*.webp', 'places/countries.json', 'places/search.json'],

@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { NotFound } from '@/components/empty-state'
 import { ReminderEffects } from '@/components/reminder-bell'
-import { UpdatePrompt } from '@/components/update-prompt'
+import { AppUpdater } from '@/components/app-updater'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
@@ -20,7 +20,7 @@ function RootLayout() {
     <TooltipProvider>
       <Outlet />
       <ReminderEffects />
-      <UpdatePrompt />
+      <AppUpdater />
       <Toaster />
     </TooltipProvider>
   )

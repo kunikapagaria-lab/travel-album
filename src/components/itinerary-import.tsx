@@ -30,6 +30,25 @@ const sameItem = (a: { day: string; title: string }, b: { startDay: string | nul
  * this device, and the items it finds are listed by day to tick before they
  * are added to the plan. Items already in the plan start unticked.
  */
+/** The header icon itself. The trips carousel draws the same one (inert) while a trip opens, so the two can never differ. */
+export function ImportIcon(
+  props: Omit<React.ComponentProps<typeof Button>, 'size' | 'variant' | 'className' | 'children'>,
+) {
+  return (
+    <Button
+      type="button"
+      size="icon"
+      variant="ghost"
+      aria-label="Import itinerary"
+      title="Import itinerary"
+      className={ON_COVER_CONTROL}
+      {...props}
+    >
+      <FileText strokeWidth={1.5} aria-hidden />
+    </Button>
+  )
+}
+
 export function ItineraryImportButton({ trip }: { trip: TripView }) {
   const items = useQuery(itemsQuery(trip.id))
   return <ItineraryImport trip={trip} existing={items.data ?? []} />
@@ -117,20 +136,12 @@ function ItineraryImport({ trip, existing }: { trip: TripView; existing: readonl
   return (
     <>
       <div className="contents">
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          aria-label="Import itinerary"
-          title="Import itinerary"
-          className={ON_COVER_CONTROL}
+        <ImportIcon
           onClick={() => {
             setError(null)
             setIntro(true)
           }}
-        >
-          <FileText strokeWidth={1.5} aria-hidden />
-        </Button>
+        />
         <input
           ref={input}
           type="file"
