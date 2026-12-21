@@ -17,12 +17,11 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Ellipsis, GripVertical, MapPin, Pencil, Plus, Trash2, UserPlus } from 'lucide-react'
+import { GripVertical, MapPin, Pencil, Plus, Trash2, UserPlus } from 'lucide-react'
 import * as React from 'react'
 import { ContactChip } from '@/components/contact-row'
 import { TimelineRow } from '@/components/timeline-row'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { typeConfig } from '@/lib/bookings'
 import { bookingIcon } from '@/lib/icons'
 import { categoryOf, formatCost, timedRows, type BookingPlanRow } from '@/lib/plan'
@@ -55,7 +54,7 @@ type PlanSectionProps = {
   online: boolean
   emptyText: string
   onAdd: () => void
-  /** Opens the day title and note sheet; absent for Not scheduled. */
+  /** Opens the day title and note sheet, from the edit mode; absent for Not scheduled. */
   onEditDay?: () => void
   onOpenItem: (item: ItemView) => void
   onDeleteItem: (item: ItemView) => void
@@ -95,6 +94,8 @@ export function PlanSection(props: PlanSectionProps) {
   } = props
   const { continuingBookings = [], timedBookings = [], untimedBookings = [], onOpenBooking } = props
   const headingId = `${id}-heading`
+  // Edit mode (the pencil in the header): each item shows edit, drag and delete, and the day title can be changed.
+  const [editing, setEditing] = React.useState(false)
   const empty =
     continuing.length +
       timed.length +
@@ -146,6 +147,17 @@ export function PlanSection(props: PlanSectionProps) {
             {isToday && <span className="text-label text-primary">Today</span>}
           </h2>
           {title && <p className="truncate text-body-sm font-medium">{title}</p>}
+          {editing && onEditDay && (
+            <button
+              type="button"
+              onClick={onEditDay}
+              disabled={!online}
+              className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-sm text-body-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+            >
+              <Pencil className="size-3.5" strokeWidth={1.5} aria-hidden />
+              {title ? 'Edit title and note' : 'Add a title and note'}
+            </button>
+          )}
         </div>
         {props.onAddContact && (
           <Button
@@ -158,13 +170,17 @@ export function PlanSection(props: PlanSectionProps) {
             <UserPlus strokeWidth={1.5} aria-hidden />
           </Button>
         )}
-        {onEditDay && (
+        {editing ? (
+          <Button variant="ghost" aria-label={`Close edit mode for ${heading}`} onClick={() => setEditing(false)}>
+            Done
+          </Button>
+        ) : (
           <Button
             variant="ghost"
             size="icon"
-            aria-label={`Edit the title and note for ${heading}`}
-            onClick={onEditDay}
-            disabled={!online}
+            aria-label={`Edit ${heading}`}
+            onClick={() => setEditing(true)}
+            disabled={empty && !onEditDay}
           >
             <Pencil strokeWidth={1.5} aria-hidden />
           </Button>
@@ -206,6 +222,7 @@ export function PlanSection(props: PlanSectionProps) {
                 <li key={`${item.id}-${part.n}`} className="group/timeline">
                   <ItemRow
                     {...props}
+                    editing={editing}
                     item={item}
                     timeLabel={
                       <>
@@ -220,7 +237,7 @@ export function PlanSection(props: PlanSectionProps) {
               {timedMerged.map((r) =>
                 r.kind === 'item' ? (
                   <li key={r.item.id} className="group/timeline">
-                    <ItemRow {...props} item={r.item} />
+                    <ItemRow {...props} editing={editing} item={r.item} />
                   </li>
                 ) : (
                   bookingRow(r.row)
@@ -228,7 +245,7 @@ export function PlanSection(props: PlanSectionProps) {
               )}
               <SortableContext items={untimed.map((x) => x.id)} strategy={verticalListSortingStrategy}>
                 {untimed.map((item) => (
-                  <SortableItem key={item.id} {...props} item={item} />
+                  <SortableItem key={item.id} {...props} editing={editing} item={item} />
                 ))}
               </SortableContext>
               {untimedBookings.map(bookingRow)}
@@ -245,15 +262,17 @@ type RowProps = Pick<
   'categories' | 'currency' | 'online' | 'onOpenItem' | 'onDeleteItem' | 'done'
 > & {
   item: ItemView
+  /** Edit mode: show edit, drag and delete beside the item. */
+  editing: boolean
   timeLabel?: React.ReactNode
   handle?: React.ReactNode
 }
 
 function SortableItem(props: RowProps) {
-  const { item, online } = props
+  const { item, online, editing } = props
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
-    disabled: !online,
+    disabled: !online || !editing,
   })
   return (
     <li
@@ -282,8 +301,19 @@ function SortableItem(props: RowProps) {
   )
 }
 
-/** One item: tap the title to edit, tap the place for Maps, the menu for more (AC-7). */
-function ItemRow({ item, timeLabel, handle, categories, currency, online, onOpenItem, onDeleteItem, done }: RowProps) {
+/** One item. Edit, drag and delete show beside it only in edit mode; the place still opens Maps. */
+function ItemRow({
+  item,
+  timeLabel,
+  handle,
+  editing,
+  categories,
+  currency,
+  online,
+  onOpenItem,
+  onDeleteItem,
+  done,
+}: RowProps) {
   const category = categoryOf(categories, item.categoryId)
   const meta = [
     category?.name,
@@ -300,15 +330,7 @@ function ItemRow({ item, timeLabel, handle, categories, currency, online, onOpen
       timeLabel={timeLabel}
       done={done?.(item)}
       icon={category?.icon ?? ''}
-      title={
-        <button
-          type="button"
-          onClick={() => onOpenItem(item)}
-          className="-my-2 rounded-sm py-2 text-left break-words hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          {item.title}
-        </button>
-      }
+      title={item.title}
       place={
         item.place && href ? (
           <a
@@ -325,34 +347,30 @@ function ItemRow({ item, timeLabel, handle, categories, currency, online, onOpen
       }
       meta={meta || undefined}
       trailing={
-        <div className="flex shrink-0 items-center">
-          {handle}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={`Actions for ${item.title}`}>
-                <Ellipsis strokeWidth={1.5} aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => onOpenItem(item)}>
-                <Pencil aria-hidden />
-                Edit
-              </DropdownMenuItem>
-              {href && (
-                <DropdownMenuItem asChild>
-                  <a href={href} target="_blank" rel="noopener noreferrer">
-                    <MapPin aria-hidden />
-                    Open in Maps
-                  </a>
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem variant="destructive" disabled={!online} onSelect={() => onDeleteItem(item)}>
-                <Trash2 aria-hidden />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        editing ? (
+          <div className="flex shrink-0 items-center">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Edit ${item.title}`}
+              disabled={!online}
+              onClick={() => onOpenItem(item)}
+            >
+              <Pencil strokeWidth={1.5} aria-hidden />
+            </Button>
+            {handle}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Delete ${item.title}`}
+              disabled={!online}
+              className="text-destructive"
+              onClick={() => onDeleteItem(item)}
+            >
+              <Trash2 strokeWidth={1.5} aria-hidden />
+            </Button>
+          </div>
+        ) : undefined
       }
     />
   )

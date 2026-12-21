@@ -121,5 +121,7 @@ function lookup<K extends string>(map: Record<K, LucideIcon>, key: string | null
 }
 
 export const categoryIcon = (key: string | null | undefined) => lookup(CATEGORY_ICONS, key)
+/** True when the key is a real category icon, so an item with none shows no placeholder circle. */
+export const hasCategoryIcon = (key: string | null | undefined) => !!key && Object.hasOwn(CATEGORY_ICONS, key)
 export const bookingIcon = (key: string | null | undefined) => lookup(BOOKING_ICONS, key)
 export const contactIcon = (key: string | null | undefined) => lookup(CONTACT_ICONS, key)

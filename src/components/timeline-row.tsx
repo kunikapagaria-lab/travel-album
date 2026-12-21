@@ -1,7 +1,7 @@
 import { Check, type LucideIcon } from 'lucide-react'
 import * as React from 'react'
 import { PublicMark } from '@/components/public-mark'
-import { categoryIcon } from '@/lib/icons'
+import { categoryIcon, hasCategoryIcon } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import type { PrivacyLevel } from '../../shared/privacy'
 import { formatTimeIst } from '../../shared/time'
@@ -49,7 +49,8 @@ export function TimelineRow({
   trailing,
   className,
 }: TimelineRowProps) {
-  const Icon = iconComponent ?? categoryIcon(icon)
+  // No placeholder circle: an item with no known category icon shows just its title.
+  const Icon = iconComponent ?? (hasCategoryIcon(icon) ? categoryIcon(icon) : null)
   return (
     <div className={cn('flex min-h-12 items-center gap-3 py-2', now && '-mx-2 rounded-md bg-muted px-2', className)}>
       <div className="w-10 shrink-0 text-right text-[0.75rem] leading-4 tabular-nums sm:w-12">
@@ -70,11 +71,13 @@ export function TimelineRow({
       </div>
       {/* A thin rule in place of the old round icon: the icon sits plainly beside the title. */}
       <span aria-hidden className={cn('w-px self-stretch', done ? 'bg-primary' : 'bg-border')} />
-      <Icon
-        aria-hidden
-        strokeWidth={1.5}
-        className={cn('size-4 shrink-0', done ? 'text-primary' : 'text-muted-foreground')}
-      />
+      {Icon && (
+        <Icon
+          aria-hidden
+          strokeWidth={1.5}
+          className={cn('size-4 shrink-0', done ? 'text-primary' : 'text-muted-foreground')}
+        />
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-2">
           <span
