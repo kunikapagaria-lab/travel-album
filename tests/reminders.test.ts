@@ -210,18 +210,14 @@ describe('AC-3: the morning summary', () => {
     expect(morning.key).toBe(`morning:${trip._id}:${D21}:${at(D21, '07:00')}`)
   })
 
-  it('says so when a day is empty, and is not due before the morning time', () => {
-    const list = deriveReminders(input({ now: at('2026-12-23', '07:00'), settings }))
-    expect(list.map((r) => r.body)).toEqual(['Nothing planned today'])
-    expect(deriveReminders(input({ now: at('2026-12-23', '06:59'), settings }))).toEqual([])
+  it('is skipped when a day is empty, and is not due before the morning time', () => {
+    expect(deriveReminders(input({ now: at('2026-12-23', '07:00'), settings }))).toEqual([])
+    expect(deriveReminders(input({ items: [walk], now: at(D21, '06:59'), settings }))).toEqual([])
   })
 
   it('stays until the end of its day, then drops', () => {
-    expect(deriveReminders(input({ now: at('2026-12-23', '23:59'), settings }))).toHaveLength(1)
-    expect(deriveReminders(input({ now: at('2026-12-24', '00:00'), settings })).map((r) => r.ref)).not.toContainEqual({
-      kind: 'day',
-      day: '2026-12-23',
-    })
+    expect(deriveReminders(input({ items: [walk], now: at(D21, '23:59'), settings }))).toHaveLength(1)
+    expect(deriveReminders(input({ items: [walk], now: at('2026-12-22', '00:00'), settings }))).toEqual([])
   })
 })
 

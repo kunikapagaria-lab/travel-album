@@ -206,6 +206,8 @@ function candidates(input: DeriveInput): Reminder[] {
             })),
         ].sort(compareTimeline)
         const first = entries[0]
+        // A day with nothing on it gets no summary: "Nothing planned today" is not worth a notification.
+        if (!first) continue
         push({
           key: `morning:${trip.id}:${day}:${dueAt}`,
           type: 'morning',
@@ -213,9 +215,7 @@ function candidates(input: DeriveInput): Reminder[] {
           dueAt,
           expiresAt: istMoment(addDays(day, 1), '00:00'),
           title: 'Today',
-          body: first
-            ? `${plural(entries.length, 'thing', 'things')} today, first: ${describe(first.title, first.startAt)}`
-            : 'Nothing planned today',
+          body: `${plural(entries.length, 'thing', 'things')} today, first: ${describe(first.title, first.startAt)}`,
         })
       }
     }
