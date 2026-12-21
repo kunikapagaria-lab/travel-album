@@ -11,6 +11,10 @@ export const apiErrorCode = z.enum([
   'photo_quota',
   /** Album photo sync (spec 0022): the same photo is already held. Answers 409 with the record. */
   'duplicate',
+  /** Itinerary reading (spec 0026): a daily limit is used up, here or at the reader. Answers 429. */
+  'rate_limited',
+  /** Itinerary reading (spec 0026): the reader is not set up or could not be reached. Answers 503. */
+  'unavailable',
   'internal_error',
 ])
 export type ApiErrorCode = z.infer<typeof apiErrorCode>

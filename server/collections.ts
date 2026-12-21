@@ -19,6 +19,13 @@ import {
 } from '../shared/schema/index.js'
 import { db } from './db.js'
 
+/** A counter: `_id` is "user:<id>:<day>" or "all:<day>". */
+export interface AiUsageDoc {
+  _id: string
+  count: number
+  expiresAt: Date
+}
+
 /** Document type per collection name. */
 export interface DocsByCollection {
   trips: TripDoc
@@ -37,6 +44,8 @@ export interface DocsByCollection {
   /** Not trip scoped, owner only (spec 0022). Never reached from a trip view. */
   albumPhotos: AlbumPhotoDoc
   photoUsage: PhotoUsageDoc
+  /** Itinerary reads used per person per day, and across everyone (spec 0026). Goes by itself after the day. */
+  aiUsage: AiUsageDoc
 }
 
 /**
@@ -70,6 +79,7 @@ export const reminderSettings = collection('reminderSettings')
 /** Album photo sync (spec 0022): every query filters by the session user. */
 export const albumPhotos = collection('albumPhotos')
 export const photoUsage = collection('photoUsage')
+export const aiUsage = collection('aiUsage')
 
 /**
  * Better Auth's user collection (read only here). The MongoDB adapter stores _id

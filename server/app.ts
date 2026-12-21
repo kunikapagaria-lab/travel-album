@@ -5,6 +5,7 @@ import { errorResponse, handleError } from './errors.js'
 import { configRoutes } from './routes/config.js'
 import { healthRoutes } from './routes/health.js'
 import { inviteRoutes } from './routes/invites.js'
+import { itineraryRoutes } from './routes/itinerary.js'
 import { notificationRoutes } from './routes/notifications.js'
 import { photoRoutes } from './routes/photos.js'
 import { placePhotoRoutes } from './routes/place-photos.js'
@@ -31,6 +32,7 @@ const app = new Hono<AppEnv>()
   .route('/health', healthRoutes)
   .route('/config', configRoutes)
   .route('/trips', tripRoutes)
+  .route('/itinerary', itineraryRoutes)
   .route('/sync', syncRoutes)
   .route('/invites', inviteRoutes)
   .route('/place-photos', placePhotoRoutes)

@@ -14,6 +14,7 @@ The installable phone app. File based routes, TanStack Query as the only data ca
 | `src/lib/offline-queue.ts`                | `defineOffline`: registers a change that may wait for a signal, replayed in order per trip                                                                                                             |
 | `src/lib/optimistic.ts`                   | Shows a change on screen at once, using the server's own domain code                                                                                                                                   |
 | `src/lib/device-db.ts`, `device-store.ts` | Dexie (IndexedDB) storage on the device                                                                                                                                                                |
+| `src/lib/itinerary-read.ts`               | Sends an itinerary's text (cleaned in `shared/itinerary-read.ts`) to the server, which reads it with Gemini (spec 0026)                                                                                |
 | `src/lib/*-rules.ts`, `*-parse.ts`        | Plain logic with tests in `tests/`                                                                                                                                                                     |
 | `src/components/ui/`                      | Radix based shadcn primitives. The rest of `src/components/` are feature pieces (`*-sheet.tsx`, `*-parts.tsx`)                                                                                         |
 
@@ -38,5 +39,6 @@ The installable phone app. File based routes, TanStack Query as the only data ca
 - [0011 install and offline use](../docs/specs/0011-install-offline-use)
 - [0024 shareable itinerary link](../docs/specs/0024-shareable-itinerary-link.md)
 - [0025 itinerary PDF](../docs/specs/0025-itinerary-pdf.md)
+- [0026 itinerary reading with Gemini](../docs/specs/0026-itinerary-reading-with-gemini.md)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

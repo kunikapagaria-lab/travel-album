@@ -17,6 +17,7 @@ One Hono app (`server/app.ts`) served on Vercel through `api/index.ts` (all `/ap
 | `server/domain/`                                       | Pure view building, for example `toTripCard` and `toTripView`                                           |
 | `server/<feature>/`                                    | One folder per feature, routes in `server/routes/`                                                      |
 | `server/share/`                                        | Publish, update and turn off the shared itinerary, and the head tags for link previews (`page-head.ts`) |
+| `server/itinerary/read.ts`                             | Reads an itinerary with Gemini (spec 0026): the key, daily caps in `aiUsage`, and the checked answer    |
 | `server/public/itinerary.ts`                           | `toPublicItinerary`, the allow list that builds what a stranger may see                                 |
 | `server/routes/share.ts`, `public.ts`, `share-page.ts` | Owner share routes, the no sign in data route, and the `/s/:slug` page                                  |
 

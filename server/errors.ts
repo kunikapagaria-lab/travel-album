@@ -11,6 +11,8 @@ const statusFor: Record<ApiErrorCode, ContentfulStatusCode> = {
   conflict: 409,
   photo_quota: 409,
   duplicate: 409,
+  rate_limited: 429,
+  unavailable: 503,
   internal_error: 500,
 }
 

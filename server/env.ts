@@ -18,6 +18,12 @@ const envSchema = z
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
     // Place photos (spec 0008). Optional: without it every cover stays a gradient.
     UNSPLASH_ACCESS_KEY: z.string().min(1).optional(),
+    // Itinerary reading with Gemini's free tier (spec 0026). Optional: without a key the import says it is not set up.
+    GEMINI_API_KEY: z.string().min(1).optional(),
+    GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
+    // Daily reads per person and across everyone, so a shared free quota is not used up by one person.
+    AI_READS_PER_USER_DAY: z.coerce.number().int().min(1).default(5),
+    AI_READS_PER_DAY: z.coerce.number().int().min(1).default(100),
   })
   .refine((e) => !!e.GOOGLE_CLIENT_ID === !!e.GOOGLE_CLIENT_SECRET, {
     message: 'set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither',

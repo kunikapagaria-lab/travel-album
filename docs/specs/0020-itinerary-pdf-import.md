@@ -1,6 +1,6 @@
 # 0020 · Import a trip itinerary from a PDF
 
-**Status**: Assumed
+**Status**: Assumed. Superseded by [0026](./0026-itinerary-reading-with-gemini.md): the plain rules below were replaced by reading with Gemini
 **Date**: 2026-12-19
 **Authorized by**: Kunika, during /develop
 

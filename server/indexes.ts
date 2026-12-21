@@ -59,6 +59,9 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   // Place photo search cache (spec 0008): entries go after 30 days.
   placePhotos: [{ key: { fetchedAt: 1 }, name: 'fetchedAt_ttl', expireAfterSeconds: 30 * 24 * 60 * 60 }],
 
+  // Itinerary reading counters (spec 0026): a day's count goes a day after it ends.
+  aiUsage: [{ key: { expiresAt: 1 }, name: 'expiresAt_ttl', expireAfterSeconds: 0 }],
+
   // Better Auth (spec 0004): expired sessions are removed by MongoDB itself.
   session: [{ key: { expiresAt: 1 }, name: 'expiresAt_ttl', expireAfterSeconds: 0 }],
 }
