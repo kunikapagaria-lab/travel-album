@@ -1,26 +1,14 @@
-import { Trash2, TriangleAlert, X } from 'lucide-react'
+import { Trash2, TriangleAlert } from 'lucide-react'
 import * as React from 'react'
 import { FormMessage } from '@/components/auth-layout'
-import { TimeField } from '@/components/date-field'
 import { IconCircle } from '@/components/icon-circle'
-import { PublicMark } from '@/components/public-mark'
+import { ItemFields, type DayOption } from '@/components/item-fields'
+import { useItemForm } from '@/lib/item-form'
 import { ResponsiveSheet } from '@/components/responsive-sheet'
 import { Button } from '@/components/ui/button'
-import { Field } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
-import { Textarea } from '@/components/ui/textarea'
 import { ApiRequestError } from '@/lib/api'
 import { checkItemForm, sheetFieldErrors, type ItemFormValues } from '@/lib/plan'
 import { errorText } from '@/lib/trips'
-import { CAPS } from '../../shared/primitives'
-
-export interface DayOption {
-  day: string
-  /** "Day 3 · Sat 13 Dec" */
-  label: string
-}
 
 type ItemSheetProps = {
   open: boolean
@@ -48,8 +36,8 @@ export function ItemSheet(props: ItemSheetProps) {
   const { open, onOpenChange, mode, initial, days } = props
   const formId = React.useId()
   const titleRef = React.useRef<HTMLInputElement>(null)
-  const [values, setValues] = React.useState(initial)
-  const [errors, setErrors] = React.useState<Record<string, string>>({})
+  const form = useItemForm(initial)
+  const { values, setErrors } = form
   const [formError, setFormError] = React.useState<string | null>(null)
   const [saving, setSaving] = React.useState(false)
   const [clash, setClash] = React.useState(false)
@@ -59,24 +47,11 @@ export function ItemSheet(props: ItemSheetProps) {
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
-      setValues(initial)
-      setErrors({})
+      form.reset(initial)
       setFormError(null)
       setSaving(false)
       setClash(false)
     }
-  }
-
-  const set = <K extends keyof ItemFormValues>(k: K, v: ItemFormValues[K]) => {
-    setValues((old) => ({ ...old, [k]: v }))
-    setErrors((old) => {
-      if (!old[k] && !(k.startsWith('place') || k === 'mapsUrl')) return old
-      const next = { ...old }
-      delete next[k]
-      if (k === 'placeName') delete next['place.name']
-      if (k === 'mapsUrl') delete next['place.mapsUrl']
-      return next
-    })
   }
 
   const fail = (e: unknown) => {
@@ -108,8 +83,6 @@ export function ItemSheet(props: ItemSheetProps) {
     }
     await run(() => props.onSave(values))
   }
-
-  const daysAfter = days.filter((d) => values.startDay && d.day > values.startDay)
 
   if (clash) {
     return (
@@ -146,11 +119,6 @@ export function ItemSheet(props: ItemSheetProps) {
       open={open}
       onOpenChange={onOpenChange}
       title={mode === 'create' ? 'Add to the plan' : 'Edit plan item'}
-      description={
-        mode === 'create'
-          ? 'Only the title is needed. Everyone in the trip can change it later.'
-          : 'Changes show for everyone in the trip.'
-      }
       footer={
         <>
           {mode === 'edit' && props.onDelete && (
@@ -168,158 +136,11 @@ export function ItemSheet(props: ItemSheetProps) {
         </>
       }
     >
-      <form id={formId} noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-6">
-        <Field label={<LabelWithMark text="Title" />} error={errors.title}>
-          <Input
-            ref={titleRef}
-            name="title"
-            autoComplete="off"
-            maxLength={CAPS.name}
-            placeholder="e.g. Sunset at Chapora Fort"
-            value={values.title}
-            onChange={(e) => set('title', e.target.value)}
-          />
-        </Field>
-
-        {values.startDay && (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex items-end gap-2">
-                <Field label="Start time (India time, optional)" error={errors.startTime} className="flex-1">
-                  <TimeField
-                    name="startTime"
-                    value={values.startTime}
-                    onValueChange={(v) => setValues((old) => ({ ...old, startTime: v, endTime: v ? old.endTime : '' }))}
-                  />
-                </Field>
-                {values.startTime && !errors.startTime && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Clear the start time"
-                    className="mb-0.5"
-                    onClick={() => setValues((old) => ({ ...old, startTime: '', endTime: '' }))}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                )}
-              </div>
-              {/* Spec 0010, AC-17: optional, on the last day, only with a start time. */}
-              <div className="flex items-end gap-2">
-                <Field
-                  label={
-                    !values.startTime
-                      ? 'End time (add a start time first)'
-                      : values.multiDay
-                        ? 'End time on the last day (optional)'
-                        : 'End time (optional)'
-                  }
-                  error={errors.endTime}
-                  className="flex-1"
-                >
-                  <TimeField
-                    name="endTime"
-                    value={values.endTime}
-                    disabled={!values.startTime}
-                    onValueChange={(v) => set('endTime', v)}
-                  />
-                </Field>
-                {values.endTime && !errors.endTime && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Clear the end time"
-                    className="mb-0.5"
-                    onClick={() => set('endTime', '')}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <label className="flex min-h-11 items-center justify-between gap-4">
-                <span className="flex flex-col">
-                  <span className="text-body font-medium">Runs over several days</span>
-                  <span className="text-body-sm text-muted-foreground">A trek, a road trip leg, a stay</span>
-                </span>
-                <Switch
-                  checked={values.multiDay}
-                  disabled={daysAfter.length === 0}
-                  onCheckedChange={(on) => setValues((old) => ({ ...old, multiDay: on, endDay: on ? old.endDay : '' }))}
-                />
-              </label>
-              {values.multiDay && (
-                <Field label="Last day" error={errors.endDay}>
-                  <Select value={values.endDay || undefined} onValueChange={(v) => set('endDay', v)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Pick the last day" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {daysAfter.map((d) => (
-                        <SelectItem key={d.day} value={d.day}>
-                          {d.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              )}
-            </div>
-          </>
-        )}
-
-        <fieldset className="flex flex-col gap-4">
-          <legend className="pb-3 text-label text-muted-foreground">Place</legend>
-          <Field label={<LabelWithMark text="Place name" />} error={errors['place.name']}>
-            <Input
-              name="placeName"
-              autoComplete="off"
-              maxLength={CAPS.name}
-              placeholder="e.g. Chapora Fort"
-              value={values.placeName}
-              onChange={(e) => set('placeName', e.target.value)}
-            />
-          </Field>
-          <Field
-            label="Google Maps link"
-            hint="Optional. Paste a shared link for the exact pin."
-            error={errors['place.mapsUrl']}
-          >
-            <Input
-              name="mapsUrl"
-              type="url"
-              inputMode="url"
-              autoComplete="off"
-              placeholder="https://maps.app.goo.gl/..."
-              value={values.mapsUrl}
-              onChange={(e) => set('mapsUrl', e.target.value)}
-            />
-          </Field>
-        </fieldset>
-
-        <Field label="Notes" hint="Only your group sees these." error={errors.notes}>
-          <Textarea
-            name="notes"
-            maxLength={CAPS.notes}
-            value={values.notes}
-            onChange={(e) => set('notes', e.target.value)}
-          />
-        </Field>
-
+      <form id={formId} noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+        <ItemFields form={form} days={days} titleRef={titleRef} />
         {formError && <FormMessage>{formError}</FormMessage>}
       </form>
       {props.photos}
     </ResponsiveSheet>
-  )
-}
-
-function LabelWithMark({ text }: { text: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {text}
-      <PublicMark level="public" />
-    </span>
   )
 }

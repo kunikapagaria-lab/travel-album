@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as React from 'react'
 import { DayChips, type DayChip } from '@/components/day-chips'
-import { DaySheet } from '@/components/day-sheet'
 import { ErrorState } from '@/components/empty-state'
 import { PlanSection } from '@/components/plan-day'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -59,12 +58,10 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
     (contacts.data ?? []).filter((c) => c.link?.kind === 'day' && c.link.day === day)
 
   const itemFlows = useItemFlows(trip)
-  const { openCreate, openEdit, deleteItem } = itemFlows
+  const { openCreate, deleteItem, renderEditor } = itemFlows
   const move = useMoveItem(tripId)
   const setDay = useSetDayDetails(tripId)
 
-  const [daySheet, setDaySheet] = React.useState<{ day: string; label: string } | null>(null)
-  const [daySheetOpen, setDaySheetOpen] = React.useState(false)
   // The day you picked: null is Ideas, undefined means you have not picked, so the default shows.
   const [picked, setPicked] = React.useState<string | null | undefined>(undefined)
 
@@ -130,11 +127,6 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
     )
   }
 
-  const openDay = (day: string, label: string) => {
-    setDaySheet({ day, label })
-    setDaySheetOpen(true)
-  }
-
   if (items.isPending) {
     return (
       <div role="status" aria-label="Loading the plan" className="flex flex-col gap-6">
@@ -159,9 +151,6 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
       <ErrorState message={errorText(items.error)} onRetry={() => void items.refetch()} retrying={items.isFetching} />
     )
   }
-
-  const sheetDayLabel = daySheet?.label ?? ''
-  const dayDetail = daySheet ? trip.days[daySheet.day] : undefined
 
   return (
     <>
@@ -195,7 +184,6 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
                 heading={label}
                 subheading={formatDayLabel(d.day)}
                 title={detail?.title}
-                note={detail?.note}
                 isToday={d.day === today}
                 continuing={d.continuing.filter(
                   (e): e is typeof e & { part: { n: number; of: number } } => e.part !== null,
@@ -211,8 +199,11 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
                 online={online}
                 emptyText="Nothing planned yet"
                 onAdd={() => openCreate(d.day)}
-                onEditDay={() => openDay(d.day, `${label} · ${formatDayLabel(d.day)}`)}
-                onOpenItem={openEdit}
+                onSaveTitle={async (next) => {
+                  // A note saved earlier is passed back unchanged: it is no longer shown or edited, but nothing erases it.
+                  await setDay.mutateAsync({ day: d.day, details: { title: next, note: detail?.note ?? '' } })
+                }}
+                renderEditor={renderEditor}
                 onDeleteItem={deleteItem}
                 onMove={moveItem}
                 done={doneRule.done}
@@ -234,7 +225,7 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
             online={online}
             emptyText="Park ideas here until you pick a day."
             onAdd={() => openCreate(null)}
-            onOpenItem={openEdit}
+            renderEditor={renderEditor}
             onDeleteItem={deleteItem}
             onMove={moveItem}
           />
@@ -244,19 +235,6 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
       {itemFlows.element}
       {bookingFlows.element}
       {contactEditor.element}
-
-      {daySheet && (
-        <DaySheet
-          open={daySheetOpen}
-          onOpenChange={setDaySheetOpen}
-          dayLabel={sheetDayLabel}
-          initial={{ title: dayDetail?.title ?? '', note: dayDetail?.note ?? '' }}
-          online={online}
-          onSave={async (details) => {
-            await setDay.mutateAsync({ day: daySheet.day, details })
-          }}
-        />
-      )}
     </>
   )
 }

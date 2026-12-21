@@ -2,7 +2,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import * as React from 'react'
 import { v7 as uuidv7 } from 'uuid'
 import { AttachedPhotos } from '@/components/album-parts'
-import { ItemSheet, type DayOption } from '@/components/item-sheet'
+import { InlineItemEditor } from '@/components/inline-item-editor'
+import type { DayOption } from '@/components/item-fields'
+import { ItemSheet } from '@/components/item-sheet'
 import { toast } from '@/components/ui/sonner'
 import { reloadContacts } from '@/lib/contacts'
 import { useCreateItem, useDeleteItem, useUpdateItem } from '@/lib/items'
@@ -88,6 +90,18 @@ export function useItemFlows(trip: TripView) {
     })
   }
 
+  /** The editor that opens inside an item's own row (Plan). Today still edits in the sheet. */
+  const renderEditor = (item: ItemView, close: () => void, focus: 'title' | 'place' | 'time' = 'title') => (
+    <InlineItemEditor
+      item={item}
+      focus={focus}
+      tripId={trip.id}
+      days={days}
+      onClose={close}
+      photos={<AttachedPhotos trip={trip} link={{ itemId: item.id }} day={item.startDay} onNavigate={close} />}
+    />
+  )
+
   const element = sheet && (
     <ItemSheet
       open={open}
@@ -111,5 +125,5 @@ export function useItemFlows(trip: TripView) {
     />
   )
 
-  return { openCreate, openEdit, deleteItem, element }
+  return { openCreate, openEdit, deleteItem, renderEditor, element }
 }

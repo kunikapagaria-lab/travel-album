@@ -20,6 +20,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, MapPin, Pencil, Plus, Trash2, UserPlus } from 'lucide-react'
 import * as React from 'react'
 import { ContactChip } from '@/components/contact-row'
+import { DayTitleEditor } from '@/components/day-title-editor'
 import { TimelineRow } from '@/components/timeline-row'
 import { Button } from '@/components/ui/button'
 import { typeConfig } from '@/lib/bookings'
@@ -38,7 +39,6 @@ type PlanSectionProps = {
   /** "Sat 13 Dec" (a day) or a short line (Not scheduled). */
   subheading?: string
   title?: string
-  note?: string
   isToday?: boolean
   continuing?: readonly { item: ItemView; part: { n: number; of: number } }[]
   timed?: readonly ItemView[]
@@ -54,9 +54,10 @@ type PlanSectionProps = {
   online: boolean
   emptyText: string
   onAdd: () => void
-  /** Opens the day title and note sheet, from the edit mode; absent for Not scheduled. */
-  onEditDay?: () => void
-  onOpenItem: (item: ItemView) => void
+  /** Saves the day title typed in place, in the edit mode; absent for Not scheduled. */
+  onSaveTitle?: (title: string) => Promise<void>
+  /** The editor that opens inside an item's row, with the field to focus first. */
+  renderEditor: (item: ItemView, close: () => void, focus: 'title' | 'place' | 'time') => React.ReactNode
   onDeleteItem: (item: ItemView) => void
   /** A drag ended: the moved item and the day's untimed items in their new order (AC-6). */
   onMove: (itemId: string, order: ItemView[]) => void
@@ -83,19 +84,20 @@ export function PlanSection(props: PlanSectionProps) {
     heading,
     subheading,
     title,
-    note,
     isToday,
     continuing = [],
     timed = [],
     untimed,
     online,
     onAdd,
-    onEditDay,
+    onSaveTitle,
   } = props
   const { continuingBookings = [], timedBookings = [], untimedBookings = [], onOpenBooking } = props
   const headingId = `${id}-heading`
   // Edit mode (the pencil in the header): each item shows edit, drag and delete, and the day title can be changed.
   const [editing, setEditing] = React.useState(false)
+  // The item whose row is open for editing: one at a time.
+  const [openRow, setOpenRow] = React.useState<{ id: string; focus: 'title' | 'place' | 'time' } | null>(null)
   const empty =
     continuing.length +
       timed.length +
@@ -146,17 +148,10 @@ export function PlanSection(props: PlanSectionProps) {
             {subheading && <span className="text-body-sm text-muted-foreground">{subheading}</span>}
             {isToday && <span className="text-label text-primary">Today</span>}
           </h2>
-          {title && <p className="truncate text-body-sm font-medium">{title}</p>}
-          {editing && onEditDay && (
-            <button
-              type="button"
-              onClick={onEditDay}
-              disabled={!online}
-              className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-sm text-body-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
-            >
-              <Pencil className="size-3.5" strokeWidth={1.5} aria-hidden />
-              {title ? 'Edit title and note' : 'Add a title and note'}
-            </button>
+          {editing && onSaveTitle ? (
+            <DayTitleEditor title={title ?? ''} label={heading} disabled={!online} onSave={onSaveTitle} />
+          ) : (
+            title && <p className="truncate text-body-sm font-medium">{title}</p>
           )}
         </div>
         {props.onAddContact && (
@@ -171,7 +166,14 @@ export function PlanSection(props: PlanSectionProps) {
           </Button>
         )}
         {editing ? (
-          <Button variant="ghost" aria-label={`Close edit mode for ${heading}`} onClick={() => setEditing(false)}>
+          <Button
+            variant="ghost"
+            aria-label={`Close edit mode for ${heading}`}
+            onClick={() => {
+              setOpenRow(null)
+              setEditing(false)
+            }}
+          >
             Done
           </Button>
         ) : (
@@ -180,7 +182,7 @@ export function PlanSection(props: PlanSectionProps) {
             size="icon"
             aria-label={`Edit ${heading}`}
             onClick={() => setEditing(true)}
-            disabled={empty && !onEditDay}
+            disabled={empty && !onSaveTitle}
           >
             <Pencil strokeWidth={1.5} aria-hidden />
           </Button>
@@ -189,8 +191,6 @@ export function PlanSection(props: PlanSectionProps) {
           <Plus aria-hidden />
         </Button>
       </div>
-
-      {note && <p className="-mt-1 px-1 text-body whitespace-pre-line text-muted-foreground">{note}</p>}
 
       {props.contacts && props.contacts.length > 0 && (
         <ul aria-label={`Contacts for ${heading}`} className="-mt-1 flex flex-wrap gap-2">
@@ -223,6 +223,8 @@ export function PlanSection(props: PlanSectionProps) {
                   <ItemRow
                     {...props}
                     editing={editing}
+                    openRow={openRow}
+                    setOpenRow={setOpenRow}
                     item={item}
                     timeLabel={
                       <>
@@ -237,7 +239,7 @@ export function PlanSection(props: PlanSectionProps) {
               {timedMerged.map((r) =>
                 r.kind === 'item' ? (
                   <li key={r.item.id} className="group/timeline">
-                    <ItemRow {...props} editing={editing} item={r.item} />
+                    <ItemRow {...props} editing={editing} openRow={openRow} setOpenRow={setOpenRow} item={r.item} />
                   </li>
                 ) : (
                   bookingRow(r.row)
@@ -245,7 +247,14 @@ export function PlanSection(props: PlanSectionProps) {
               )}
               <SortableContext items={untimed.map((x) => x.id)} strategy={verticalListSortingStrategy}>
                 {untimed.map((item) => (
-                  <SortableItem key={item.id} {...props} editing={editing} item={item} />
+                  <SortableItem
+                    key={item.id}
+                    {...props}
+                    editing={editing}
+                    openRow={openRow}
+                    setOpenRow={setOpenRow}
+                    item={item}
+                  />
                 ))}
               </SortableContext>
               {untimedBookings.map(bookingRow)}
@@ -259,20 +268,23 @@ export function PlanSection(props: PlanSectionProps) {
 
 type RowProps = Pick<
   PlanSectionProps,
-  'categories' | 'currency' | 'online' | 'onOpenItem' | 'onDeleteItem' | 'done'
+  'categories' | 'currency' | 'online' | 'renderEditor' | 'onDeleteItem' | 'done'
 > & {
   item: ItemView
   /** Edit mode: show edit, drag and delete beside the item. */
   editing: boolean
+  /** The item whose row is open for editing (and which field to focus), and how to open or close one. */
+  openRow: { id: string; focus: 'title' | 'place' | 'time' } | null
+  setOpenRow: (row: { id: string; focus: 'title' | 'place' | 'time' } | null) => void
   timeLabel?: React.ReactNode
   handle?: React.ReactNode
 }
 
 function SortableItem(props: RowProps) {
-  const { item, online, editing } = props
+  const { item, online, editing, openRow } = props
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
-    disabled: !online || !editing,
+    disabled: !online || !editing || openRow?.id === item.id,
   })
   return (
     <li
@@ -307,10 +319,12 @@ function ItemRow({
   timeLabel,
   handle,
   editing,
+  openRow,
+  setOpenRow,
   categories,
   currency,
   online,
-  onOpenItem,
+  renderEditor,
   onDeleteItem,
   done,
 }: RowProps) {
@@ -322,57 +336,87 @@ function ItemRow({
     .filter(Boolean)
     .join(' · ')
   const href = item.place ? mapsHref(item.place) : null
+  const open = openRow?.id === item.id
+  // In edit mode the text and the place are click to edit: they open this row's editor on that field.
+  const edit = editing && online && !open
 
   return (
-    <TimelineRow
-      startAt={timeLabel ? null : item.startAt}
-      endAt={timeLabel ? null : item.endAt}
-      timeLabel={timeLabel}
-      done={done?.(item)}
-      icon={category?.icon ?? ''}
-      title={item.title}
-      place={
-        item.place && href ? (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="-my-3 inline-flex max-w-full items-center gap-1.5 rounded-sm py-3 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <MapPin className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
-            <span className="truncate">{item.place.name}</span>
-            <span className="sr-only"> (opens Maps)</span>
-          </a>
-        ) : undefined
-      }
-      meta={meta || undefined}
-      trailing={
-        editing ? (
-          <div className="flex shrink-0 items-center">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Edit ${item.title}`}
-              disabled={!online}
-              onClick={() => onOpenItem(item)}
+    <>
+      <TimelineRow
+        startAt={timeLabel ? null : item.startAt}
+        endAt={timeLabel ? null : item.endAt}
+        timeLabel={timeLabel}
+        onTimeClick={edit && item.startDay && !timeLabel ? () => setOpenRow({ id: item.id, focus: 'time' }) : undefined}
+        done={done?.(item)}
+        icon={category?.icon ?? ''}
+        title={
+          edit ? (
+            <button
+              type="button"
+              onClick={() => setOpenRow({ id: item.id, focus: 'title' })}
+              className="rounded-sm text-left break-words hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <Pencil strokeWidth={1.5} aria-hidden />
-            </Button>
-            {handle}
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Delete ${item.title}`}
-              disabled={!online}
-              className="text-destructive"
-              onClick={() => onDeleteItem(item)}
-            >
-              <Trash2 strokeWidth={1.5} aria-hidden />
-            </Button>
-          </div>
-        ) : undefined
-      }
-    />
+              {item.title}
+            </button>
+          ) : (
+            item.title
+          )
+        }
+        place={
+          item.place && href ? (
+            edit ? (
+              <button
+                type="button"
+                onClick={() => setOpenRow({ id: item.id, focus: 'place' })}
+                className="-my-3 inline-flex max-w-full items-center gap-1.5 rounded-sm py-3 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <MapPin className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
+                <span className="truncate">{item.place.name}</span>
+              </button>
+            ) : (
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="-my-3 inline-flex max-w-full items-center gap-1.5 rounded-sm py-3 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <MapPin className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
+                <span className="truncate">{item.place.name}</span>
+                <span className="sr-only"> (opens Maps)</span>
+              </a>
+            )
+          ) : undefined
+        }
+        meta={meta || undefined}
+        trailing={
+          editing && !open ? (
+            <div className="flex shrink-0 items-center">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Edit ${item.title}`}
+                disabled={!online}
+                onClick={() => setOpenRow({ id: item.id, focus: 'title' })}
+              >
+                <Pencil strokeWidth={1.5} aria-hidden />
+              </Button>
+              {handle}
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Delete ${item.title}`}
+                disabled={!online}
+                className="text-destructive"
+                onClick={() => onDeleteItem(item)}
+              >
+                <Trash2 strokeWidth={1.5} aria-hidden />
+              </Button>
+            </div>
+          ) : undefined
+        }
+      />
+      {open && renderEditor(item, () => setOpenRow(null), openRow.focus)}
+    </>
   )
 }
 

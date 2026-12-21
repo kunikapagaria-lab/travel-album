@@ -30,6 +30,8 @@ type TimelineRowProps = {
   now?: boolean
   /** Right side: a menu button, a chip. */
   trailing?: React.ReactNode
+  /** Makes the time a button (the plan's edit mode: click the time to change it). */
+  onTimeClick?: () => void
   className?: string
 }
 
@@ -47,26 +49,43 @@ export function TimelineRow({
   done,
   now,
   trailing,
+  onTimeClick,
   className,
 }: TimelineRowProps) {
   // No placeholder circle: an item with no known category icon shows just its title.
   const Icon = iconComponent ?? (hasCategoryIcon(icon) ? categoryIcon(icon) : null)
+  const time = (
+    <>
+      {startAt ? (
+        <>
+          <time dateTime={startAt} className={cn('block font-medium', done && 'text-muted-foreground')}>
+            {formatTimeIst(startAt)}
+          </time>
+          {endAt && (
+            <time dateTime={endAt} className="block text-muted-foreground">
+              {formatTimeIst(endAt)}
+            </time>
+          )}
+        </>
+      ) : (
+        <span className="block text-muted-foreground">{timeLabel ?? 'Any time'}</span>
+      )}
+    </>
+  )
   return (
     <div className={cn('flex min-h-12 items-center gap-3 py-2', now && '-mx-2 rounded-md bg-muted px-2', className)}>
       <div className="w-10 shrink-0 text-right text-[0.75rem] leading-4 tabular-nums sm:w-12">
-        {startAt ? (
-          <>
-            <time dateTime={startAt} className={cn('block font-medium', done && 'text-muted-foreground')}>
-              {formatTimeIst(startAt)}
-            </time>
-            {endAt && (
-              <time dateTime={endAt} className="block text-muted-foreground">
-                {formatTimeIst(endAt)}
-              </time>
-            )}
-          </>
+        {onTimeClick ? (
+          <button
+            type="button"
+            onClick={onTimeClick}
+            aria-label="Change the time"
+            className="block w-full rounded-sm text-right hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {time}
+          </button>
         ) : (
-          <span className="block text-muted-foreground">{timeLabel ?? 'Any time'}</span>
+          time
         )}
       </div>
       {/* A thin rule in place of the old round icon: the icon sits plainly beside the title. */}

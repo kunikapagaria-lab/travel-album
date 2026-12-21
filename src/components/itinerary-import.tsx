@@ -113,7 +113,6 @@ function ItineraryImport({ trip, existing }: { trip: TripView; existing: readonl
           startDay: r.day,
           ...(r.startTime ? { startTime: r.startTime } : {}),
           ...(r.endTime ? { endTime: r.endTime } : {}),
-          ...(r.notes ? { notes: r.notes } : {}),
         })
       }
       // A day with no title yet takes the one the PDF gave it ("Pathankot to Dharamshala").
