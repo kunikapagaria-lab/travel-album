@@ -29,7 +29,6 @@ type ItemSheetProps = {
   /** The values when the sheet opened. Edits send only what changed from these. */
   initial: ItemFormValues
   days: readonly DayOption[]
-  currency: string
   /** Saves the item. Throws the API error on failure. */
   onSave: (values: ItemFormValues) => Promise<void>
   /** After "Someone deleted this item": create a new item from these values (AC-14). */
@@ -40,12 +39,13 @@ type ItemSheetProps = {
 }
 
 /**
- * Add or edit one itinerary item (spec 0006, AC-3, AC-4, AC-9, AC-12, AC-14).
+ * Add or edit one itinerary item (spec 0006, AC-3, AC-4, AC-9, AC-12, AC-14). Address, travel time, tip and cost are
+ * no longer asked for here; items that already have them keep them (an edit sends only what changed).
  * Only the title is required; the day is the one you added it from. Fields marked with the globe appear on the
  * shared itinerary later.
  */
 export function ItemSheet(props: ItemSheetProps) {
-  const { open, onOpenChange, mode, initial, days, currency } = props
+  const { open, onOpenChange, mode, initial, days } = props
   const formId = React.useId()
   const titleRef = React.useRef<HTMLInputElement>(null)
   const [values, setValues] = React.useState(initial)
@@ -74,9 +74,7 @@ export function ItemSheet(props: ItemSheetProps) {
       const next = { ...old }
       delete next[k]
       if (k === 'placeName') delete next['place.name']
-      if (k === 'placeAddress') delete next['place.address']
       if (k === 'mapsUrl') delete next['place.mapsUrl']
-      if (k === 'cost') delete next.estimatedCost
       return next
     })
   }
@@ -112,7 +110,6 @@ export function ItemSheet(props: ItemSheetProps) {
   }
 
   const daysAfter = days.filter((d) => values.startDay && d.day > values.startDay)
-  const costLabel = `Rough cost (${currency})`
 
   if (clash) {
     return (
@@ -285,15 +282,6 @@ export function ItemSheet(props: ItemSheetProps) {
               onChange={(e) => set('placeName', e.target.value)}
             />
           </Field>
-          <Field label="Address" hint="Optional. Helps Maps find the right spot." error={errors['place.address']}>
-            <Input
-              name="placeAddress"
-              autoComplete="off"
-              maxLength={CAPS.address}
-              value={values.placeAddress}
-              onChange={(e) => set('placeAddress', e.target.value)}
-            />
-          </Field>
           <Field
             label="Google Maps link"
             hint="Optional. Paste a shared link for the exact pin."
@@ -320,52 +308,6 @@ export function ItemSheet(props: ItemSheetProps) {
           />
         </Field>
 
-        <Field
-          label="Travel time (minutes)"
-          hint="Optional. How long it takes to get there. Adds a Leave by reminder. Only your group sees it."
-          error={errors.travelMinutes}
-        >
-          <Input
-            name="travelMinutes"
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="e.g. 45"
-            value={values.travelMinutes}
-            onChange={(e) => set('travelMinutes', e.target.value)}
-          />
-        </Field>
-
-        <fieldset className="flex flex-col gap-4">
-          <legend className="pb-3 text-label text-muted-foreground">For the shared itinerary</legend>
-          <Field
-            label={<LabelWithMark text="Tip" />}
-            hint="Optional. Advice for anyone following your trip."
-            error={errors.publicTip}
-          >
-            <Textarea
-              name="publicTip"
-              maxLength={CAPS.notes}
-              className="min-h-20"
-              value={values.publicTip}
-              onChange={(e) => set('publicTip', e.target.value)}
-            />
-          </Field>
-          <Field
-            label={<LabelWithMark text={costLabel} level="public_if_costs" />}
-            hint="Optional. Shown only if you choose to share costs."
-            error={errors.estimatedCost}
-          >
-            <Input
-              name="cost"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="e.g. 1500"
-              value={values.cost}
-              onChange={(e) => set('cost', e.target.value)}
-            />
-          </Field>
-        </fieldset>
-
         {formError && <FormMessage>{formError}</FormMessage>}
       </form>
       {props.photos}
@@ -373,11 +315,11 @@ export function ItemSheet(props: ItemSheetProps) {
   )
 }
 
-function LabelWithMark({ text, level = 'public' }: { text: string; level?: 'public' | 'public_if_costs' }) {
+function LabelWithMark({ text }: { text: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       {text}
-      <PublicMark level={level} />
+      <PublicMark level="public" />
     </span>
   )
 }

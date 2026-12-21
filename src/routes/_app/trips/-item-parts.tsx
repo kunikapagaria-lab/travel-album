@@ -95,7 +95,6 @@ export function useItemFlows(trip: TripView) {
       mode={sheet.mode}
       initial={sheet.initial}
       days={days}
-      currency={trip.currency}
       onSave={save}
       onSaveAsNew={saveAsNew}
       onDelete={sheet.mode === 'edit' ? () => deleteItem(sheet.item) : undefined}
