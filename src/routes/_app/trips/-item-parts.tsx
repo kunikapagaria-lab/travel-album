@@ -92,14 +92,7 @@ export function useItemFlows(trip: TripView) {
 
   /** The editor that opens inside an item's own row (Plan). Today still edits in the sheet. */
   const renderEditor = (item: ItemView, close: () => void, focus: 'title' | 'place' | 'time' = 'title') => (
-    <InlineItemEditor
-      item={item}
-      focus={focus}
-      tripId={trip.id}
-      days={days}
-      onClose={close}
-      photos={<AttachedPhotos trip={trip} link={{ itemId: item.id }} day={item.startDay} onNavigate={close} />}
-    />
+    <InlineItemEditor item={item} focus={focus} tripId={trip.id} days={days} onClose={close} />
   )
 
   const element = sheet && (

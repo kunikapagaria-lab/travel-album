@@ -5,7 +5,7 @@ import { FormMessage } from '@/components/auth-layout'
 import { TimeField } from '@/components/date-field'
 import type { DayOption } from '@/components/item-fields'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, lineFieldClass } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from '@/components/ui/sonner'
 import { ApiRequestError } from '@/lib/api'
@@ -17,8 +17,8 @@ import { cn } from '@/lib/utils'
 import { CAPS } from '../../shared/primitives'
 import type { ItemView } from '../../shared/schema/item-api'
 
-/** Small, quiet controls: the row grows a little, it does not turn into a form. */
-const small = 'h-9 px-3 text-body-sm'
+/** Quiet controls: just a line under the text, so the row grows a little and does not turn into a form. */
+const small = lineFieldClass
 
 /**
  * Editing an item where it is: the row's time, title and place turn into boxes in the same spots, with a Maps link
@@ -30,15 +30,12 @@ export function InlineItemEditor({
   item,
   tripId,
   days,
-  photos,
   focus = 'title',
   onClose,
 }: {
   item: ItemView
   tripId: string
   days: readonly DayOption[]
-  /** The Photos row of a saved item (spec 0016, AC-21). */
-  photos?: React.ReactNode
   /** Which box gets the cursor when the row opens. */
   focus?: 'title' | 'place' | 'time'
   onClose: () => void
@@ -144,7 +141,7 @@ export function InlineItemEditor({
                 aria-label="Start time, India time"
                 value={values.startTime}
                 aria-invalid={errors.startTime ? true : undefined}
-                className={cn(small, 'px-2 text-[0.75rem]')}
+                className={cn(small, 'text-[0.75rem]')}
                 onValueChange={(v) => setValues((old) => ({ ...old, startTime: v, endTime: v ? old.endTime : '' }))}
               />
               <TimeField
@@ -153,7 +150,7 @@ export function InlineItemEditor({
                 value={values.endTime}
                 disabled={!values.startTime}
                 aria-invalid={errors.endTime ? true : undefined}
-                className={cn(small, 'px-2 text-[0.75rem]')}
+                className={cn(small, 'text-[0.75rem]')}
                 onValueChange={(v) => set('endTime', v)}
               />
               {values.startTime && (
@@ -279,7 +276,6 @@ export function InlineItemEditor({
           {formError && <FormMessage>{formError}</FormMessage>}
         </div>
       )}
-      {photos && <div className="pl-[7.5rem] sm:pl-[8.5rem]">{photos}</div>}
     </form>
   )
 }

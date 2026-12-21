@@ -9,6 +9,12 @@ export const fieldControlClass = cn(
   'aria-invalid:border-destructive aria-invalid:focus-visible:outline-destructive',
 )
 
+/** The quiet look for editing in place: no box, just a line under the text that darkens when you type. */
+export const lineFieldClass = cn(
+  'h-9 rounded-none border-0 border-b border-input bg-transparent px-0 text-body-sm shadow-none',
+  'focus-visible:border-foreground focus-visible:shadow-[0_1px_0_0_var(--foreground)] focus-visible:outline-none',
+)
+
 function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
   return <input type={type} data-slot="input" className={cn(fieldControlClass, className)} {...props} />
 }

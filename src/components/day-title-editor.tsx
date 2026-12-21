@@ -1,7 +1,8 @@
 import * as React from 'react'
 import { toast } from '@/components/ui/sonner'
-import { Input } from '@/components/ui/input'
+import { Input, lineFieldClass } from '@/components/ui/input'
 import { errorText } from '@/lib/trips'
+import { cn } from '@/lib/utils'
 import { CAPS } from '../../shared/primitives'
 
 /**
@@ -52,7 +53,7 @@ export function DayTitleEditor({
       placeholder="Add a day title, e.g. Old Goa and the beaches"
       value={value}
       disabled={disabled || saving}
-      className="mt-1 h-9 text-body-sm"
+      className={cn(lineFieldClass, 'mt-1')}
       onFocus={() => (typing.current = true)}
       onChange={(e) => setValue(e.target.value)}
       onBlur={() => void commit()}
