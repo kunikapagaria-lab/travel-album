@@ -2,6 +2,9 @@ import type { Place } from './primitives.js'
 
 const SEARCH = 'https://www.google.com/maps/search/?api=1&query='
 
+/** A Google Maps search link for some words. No key needed. */
+export const mapsSearchHref = (query: string): string => SEARCH + encodeURIComponent(query)
+
 /**
  * Where tapping a place goes (spec 0006, AC-7): its own maps link when set,
  * else a Google Maps search for the name and address. The universal link

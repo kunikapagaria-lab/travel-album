@@ -207,13 +207,10 @@ export function TripFormSheet(props: TripFormSheetProps) {
           />
         </Field>
 
-        <Field label="Places" hint="Optional. Press Enter or Add after each one." error={errors.destinations}>
+        <Field label="Places" hint="Optional. Search and pick each one." error={errors.destinations}>
           <PlacesInput
-            name="place"
-            autoComplete="off"
             value={values.destinations}
             onValueChange={(v) => set('destinations', v)}
-            draft={draft}
             onDraftChange={setDraft}
             max={LIMITS.destinations}
             maxLength={CAPS.name}

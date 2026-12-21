@@ -10,7 +10,7 @@ import { queryOptions } from '@tanstack/react-query'
 /** The wheel opens centred on your home country. */
 export const HOME_COUNTRY = 'IN'
 
-export const PLACE_DATA_CREDIT = 'Place data: countries states cities database, ODbL'
+export const PLACE_DATA_CREDIT = 'Place data: countries states cities database, © OpenStreetMap contributors, ODbL'
 
 export interface Country {
   code: string

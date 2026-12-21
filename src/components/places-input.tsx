@@ -1,83 +1,42 @@
-import { MapPin, Plus, X } from 'lucide-react'
-import * as React from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { MapPin, X } from 'lucide-react'
+import { PlaceSearch } from '@/components/place-search'
 import { withDraft } from '@/lib/trip-form'
 
-type PlacesInputProps = Omit<React.ComponentProps<'input'>, 'value' | 'onChange'> & {
+type PlacesInputProps = {
   /** The places so far. */
   value: readonly string[]
   onValueChange: (places: string[]) => void
-  /** Text typed but not yet added. Kept by the parent, so saving can add it too. */
-  draft: string
+  /** Text typed but not yet added. The parent keeps it, so saving can add it too. */
   onDraftChange: (draft: string) => void
   max: number
   maxLength: number
 }
 
 /**
- * Places as removable chips. Type a place and press Enter, a comma or Add.
- * Backspace in the empty box removes the last chip. Wrap it in a `Field`; the
- * label points at the text box.
+ * Places as removable chips, with the same suggestions as the New trip screen
+ * (cities, states and countries from files that ship with the app). Enter adds
+ * the top suggestion, or the text as typed.
  */
-export function PlacesInput({
-  value,
-  onValueChange,
-  draft,
-  onDraftChange,
-  max,
-  maxLength,
-  ...inputProps
-}: PlacesInputProps) {
-  const inputRef = React.useRef<HTMLInputElement>(null)
+export function PlacesInput({ value, onValueChange, onDraftChange, max, maxLength }: PlacesInputProps) {
   const full = value.length >= max
-
-  const add = () => {
-    const next = withDraft(value, draft, max)
-    if (next.length !== value.length) onValueChange(next)
-    onDraftChange('')
-  }
 
   const remove = (i: number) => {
     onValueChange(value.filter((_, j) => j !== i))
-    inputRef.current?.focus()
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex gap-2">
-        <Input
-          ref={inputRef}
-          {...inputProps}
-          value={draft}
-          maxLength={maxLength}
-          disabled={full}
-          placeholder={full ? `That's ${max} places, the most a trip holds` : 'Add a place, e.g. Kochi'}
-          enterKeyHint="enter"
-          onChange={(e) => {
-            const text = e.target.value
-            if (text.endsWith(',')) {
-              const next = withDraft(value, text.slice(0, -1), max)
-              if (next.length !== value.length) onValueChange(next)
-              onDraftChange('')
-              return
-            }
-            onDraftChange(text)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              add()
-            } else if (e.key === 'Backspace' && draft === '' && value.length > 0) {
-              onValueChange(value.slice(0, -1))
-            }
-          }}
-        />
-        <Button type="button" variant="secondary" onClick={add} disabled={full || !draft.trim()} className="shrink-0">
-          <Plus aria-hidden />
-          Add
-        </Button>
-      </div>
+      <PlaceSearch
+        tone="sheet"
+        disabled={full}
+        placeholder={full ? `That's ${max} places, the most a trip holds` : 'Search a city, state or country'}
+        onTextChange={onDraftChange}
+        onPick={(place) => {
+          const next = withDraft(value, place.slice(0, maxLength), max)
+          if (next.length !== value.length) onValueChange(next)
+          onDraftChange('')
+        }}
+      />
       {value.length > 0 && (
         <ul aria-label="Places added" className="flex flex-wrap gap-2">
           {value.map((place, i) => (

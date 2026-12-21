@@ -158,6 +158,11 @@ export async function patchTrip(tripId: string, userId: string, input: PatchTrip
       })
     }
     set.coverPhoto = photo
+  } else if (fields.destinations) {
+    // The places changed and nobody picked a photo: keep the cover only while it is still one of the places, else use
+    // the top photo of the first place that has one. A photo problem never fails the save (fail soft, as on create).
+    const stale = trip.coverPhoto && !fields.destinations.includes(trip.coverPhoto.place)
+    if (!trip.coverPhoto || stale) set.coverPhoto = await defaultCoverPhoto(fields.destinations)
   }
   if (Object.keys(set).length > 0) {
     // A date change bumps the revision once, in the reschedule below, after the items have moved (AC-13).
