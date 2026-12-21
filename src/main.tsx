@@ -10,6 +10,7 @@ import '@fontsource/instrument-serif/latin-400.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import './index.css'
 import './lib/theme'
+import './lib/no-swipe-back'
 // Catches the browser's one time install offer before React renders (spec 0011, AC-1).
 import './lib/install'
 import {
