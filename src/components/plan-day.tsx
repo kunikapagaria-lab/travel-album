@@ -340,6 +340,9 @@ function ItemRow({
   // In edit mode the text and the place are click to edit: they open this row's editor on that field.
   const edit = editing && online && !open
 
+  // The open row is the editor: its time, title and place are boxes in the same spots.
+  if (open) return <>{renderEditor(item, () => setOpenRow(null), openRow.focus)}</>
+
   return (
     <>
       <TimelineRow
@@ -415,7 +418,6 @@ function ItemRow({
           ) : undefined
         }
       />
-      {open && renderEditor(item, () => setOpenRow(null), openRow.focus)}
     </>
   )
 }
