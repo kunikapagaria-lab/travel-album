@@ -13,7 +13,7 @@
     "format": "oxfmt src server shared api scripts tests",
     "format:check": "oxfmt --check src server shared api scripts tests",
     "preview": "vite preview",
-    "icons": "pwa-assets-generator --preset minimal-2023 public/favicon.svg",
+    "icons": "pwa-assets-generator",
     "db:indexes": "tsx scripts/db-indexes.ts",
     "test": "vitest run",
     "check:db": "tsx scripts/check-db.ts",
