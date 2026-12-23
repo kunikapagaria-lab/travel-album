@@ -1,9 +1,10 @@
 import { z } from 'zod'
 
 /**
- * Currencies a trip may use: only ones with 2 decimal places, because every
- * money helper works in steps of 0.01 (spec 0002). Yen, dinar and similar wait
- * for the deferred multiple currencies feature.
+ * Currencies a trip may use, and that an expense may be paid in (spec 0028).
+ * Money is always stored in steps of 0.01 (spec 0002), so a currency without
+ * cents (yen, won, dong) is typed as whole units and kept as "3000.00", and a
+ * three decimal one (dinar, rial) is typed to the nearest 0.01.
  */
 export const CURRENCIES = [
   'INR',
@@ -24,6 +25,19 @@ export const CURRENCIES = [
   'LKR',
   'NPR',
   'MVR',
+  'BTN',
+  'JPY',
+  'KRW',
+  'CNY',
+  'IDR',
+  'VND',
+  'PHP',
+  'TRY',
+  'ZAR',
+  'EGP',
+  'KWD',
+  'OMR',
+  'BHD',
 ] as const
 
 export const DEFAULT_CURRENCY = 'INR'

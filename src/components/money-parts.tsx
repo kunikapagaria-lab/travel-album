@@ -1,5 +1,15 @@
 import Big from 'big.js'
-import { BedDouble, CircleEllipsis, Plane, ShoppingBag, Ticket, Trash2, Utensils, type LucideIcon } from 'lucide-react'
+import {
+  BedDouble,
+  CircleEllipsis,
+  Plane,
+  Plus,
+  ShoppingBag,
+  Ticket,
+  Trash2,
+  Utensils,
+  type LucideIcon,
+} from 'lucide-react'
 import * as React from 'react'
 import { v7 as uuidv7 } from 'uuid'
 import { FormMessage } from '@/components/auth-layout'
@@ -14,8 +24,12 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { formatMoney } from '@/lib/money'
+import { useRate } from '@/lib/rates'
+import { lastRateFor } from '@/lib/rates-rules'
 import { errorText } from '@/lib/trips'
 import { cn } from '@/lib/utils'
+import { CURRENCIES } from '../../shared/currency'
+import { convertMoney, rateText } from '../../shared/foreign'
 import { splitEqual } from '../../shared/money'
 import { CAPS } from '../../shared/primitives'
 import { canChangeExpense, defaultExpenseDay, expenseTitle, SPEND_CATEGORIES, SPEND_LABELS } from '../../shared/spend'
@@ -28,7 +42,7 @@ import {
 } from '../../shared/schema/money-api'
 import type { SpendCategory } from '../../shared/schema/trip'
 import type { TripView } from '../../shared/schema/trip-api'
-import { formatDayLabel, todayIst } from '../../shared/time'
+import { formatDayLabel, formatShortDay, todayIst } from '../../shared/time'
 
 /**
  * The pieces of the Expenses tab (spec 0015). They fetch nothing: the route
@@ -88,6 +102,7 @@ export function ExpenseList({ expenses, currency, nameOf, meId, onOpen }: ListPr
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="text-body font-medium break-words">{e.title}</span>
                       <span className="text-body-sm break-words text-muted-foreground">
+                        {e.foreign && `${formatMoney(e.foreign.amount, e.foreign.currency)} · `}
                         {SPEND_LABELS[e.category]} · Paid by {e.paidBy === meId ? 'you' : nameOf(e.paidBy)} ·{' '}
                         {splitLabel(e)}
                       </span>
@@ -118,12 +133,18 @@ interface FormState {
   mode: 'equal' | 'exact'
   selected: string[]
   exact: Record<string, string>
+  /** What the amount is typed in: the trip's currency, or another one (spec 0028). */
+  currency: string
+  /** The rate typed, or null to use the saved or last one. */
+  rateInput: string | null
 }
 
 function initialState(expense: ExpenseView | null, trip: TripView, userId: string): FormState {
   if (expense) {
     return {
-      amount: expense.amount,
+      amount: expense.foreign?.amount ?? expense.amount,
+      currency: expense.foreign?.currency ?? trip.currency,
+      rateInput: expense.foreign?.rate ?? null,
       category: expense.category,
       title: expense.title,
       day: expense.day,
@@ -136,6 +157,8 @@ function initialState(expense: ExpenseView | null, trip: TripView, userId: strin
   }
   return {
     amount: '',
+    currency: trip.currency,
+    rateInput: null,
     category: 'food',
     title: '',
     day: defaultExpenseDay(trip.startDay, trip.endDay, todayIst()),
@@ -153,6 +176,8 @@ type SheetProps = {
   /** The expense to read or change, or null to log a new one. */
   expense: ExpenseView | null
   trip: TripView
+  /** Every expense of the trip, so a rate used before can be offered again. */
+  expenses?: readonly ExpenseView[]
   userId: string
   nameOf: PersonName
   onCreate: (input: CreateExpenseInput) => Promise<void>
@@ -171,6 +196,7 @@ export function ExpenseSheet({
   onOpenChange,
   expense,
   trip,
+  expenses = [],
   userId,
   nameOf,
   onCreate,
@@ -180,6 +206,8 @@ export function ExpenseSheet({
   const formId = React.useId()
   const [form, setForm] = React.useState<FormState>(() => initialState(expense, trip, userId))
   const [splitOpen, setSplitOpen] = React.useState(false)
+  // The currency and rate fields stay out of the way until "Paid in another currency" is tapped (spec 0028).
+  const [otherOpen, setOtherOpen] = React.useState(() => expense?.foreign !== undefined)
   const [error, setError] = React.useState<string | null>(null)
   const [amountError, setAmountError] = React.useState<string | null>(null)
   const [saving, setSaving] = React.useState(false)
@@ -194,6 +222,7 @@ export function ExpenseSheet({
     setWasOpen(open)
     if (open) {
       setForm(initialState(expense, trip, userId))
+      setOtherOpen(expense?.foreign !== undefined)
       setSplitOpen(false)
       setError(null)
       setAmountError(null)
@@ -222,11 +251,25 @@ export function ExpenseSheet({
 
   const sharers = people.filter((p) => form.selected.includes(p.id))
   const amountOk = positiveMoney.safeParse(form.amount)
+  // In another currency: the saved list's rate for today, else the one the group used last, unless one was typed.
+  const foreignCurrency = form.currency !== trip.currency ? form.currency : null
+  const live = useRate(trip.currency, foreignCurrency)
+  const remembered = foreignCurrency ? lastRateFor(expenses, foreignCurrency) : null
+  const rate = form.rateInput ?? live.rate ?? remembered ?? ''
+  const rateOk = rateText.safeParse(rate)
+  // What the amount comes to in the trip's currency, when it can be worked out.
+  const tripAmount = !amountOk.success
+    ? null
+    : !foreignCurrency
+      ? amountOk.data
+      : rateOk.success
+        ? convertMoney(amountOk.data, rateOk.data)
+        : null
   const exactSum = sharers.reduce((acc, p) => {
     const v = positiveMoney.safeParse(form.exact[p.id] ?? '')
     return v.success ? acc.plus(v.data) : acc
   }, new Big(0))
-  const unassigned = amountOk.success ? new Big(amountOk.data).minus(exactSum) : null
+  const unassigned = tripAmount ? new Big(tripAmount).minus(exactSum) : null
 
   const toggleSharer = (id: string, on: boolean) => {
     setForm((f) => {
@@ -239,11 +282,10 @@ export function ExpenseSheet({
     setForm((f) => {
       if (mode === 'exact' && f.mode === 'equal') {
         // Start from the equal split, so only the odd person's amount needs changing.
-        const ok = positiveMoney.safeParse(f.amount)
         const ids = people.filter((p) => f.selected.includes(p.id)).map((p) => p.id)
         const exact =
-          ok.success && ids.length > 0
-            ? Object.fromEntries(splitEqual(ok.data, ids).map((s) => [s.userId, s.amount]))
+          tripAmount && ids.length > 0
+            ? Object.fromEntries(splitEqual(tripAmount, ids).map((s) => [s.userId, s.amount]))
             : f.exact
         return { ...f, mode, exact }
       }
@@ -258,7 +300,14 @@ export function ExpenseSheet({
     setAmountError(null)
     const parsed = positiveMoney.safeParse(form.amount)
     if (!parsed.success) return setAmountError('Enter an amount more than 0, with at most 2 decimals')
-    const amount = parsed.data
+    let amount = parsed.data
+    let foreign: NonNullable<CreateExpenseInput['foreign']> | undefined
+    if (foreignCurrency) {
+      if (!rateOk.success) return setAmountError(`Enter the rate: how much ${trip.currency} is 1 ${foreignCurrency}`)
+      foreign = { currency: foreignCurrency as NonNullable<typeof foreign>['currency'], amount, rate: rateOk.data }
+      amount = convertMoney(amount, rateOk.data)
+      if (new Big(amount).lte(0)) return setAmountError(`That comes to less than 0.01 ${trip.currency}`)
+    }
     if (sharers.length === 0) return setError('Pick at least one person to share it')
 
     let split: NonNullable<CreateExpenseInput['split']>
@@ -288,10 +337,15 @@ export function ExpenseSheet({
           notes: form.notes,
           paidBy: form.paidBy,
           split,
+          ...(foreign ? { foreign } : {}),
         })
       } else {
         const patch: PatchExpenseInput = {}
         if (amount !== expense.amount) patch.amount = amount
+        const before = expense.foreign
+        const sameForeign =
+          before?.currency === foreign?.currency && before?.amount === foreign?.amount && before?.rate === foreign?.rate
+        if (!sameForeign) patch.foreign = foreign ?? null
         if (form.category !== expense.category) patch.category = form.category
         if (form.title.trim() !== expense.title) patch.title = form.title.trim()
         if (form.day !== expense.day) patch.day = form.day
@@ -363,7 +417,7 @@ export function ExpenseSheet({
       }
     >
       <form id={formId} noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-        <Field label={`Amount (${trip.currency})`} error={amountError}>
+        <Field label={`Amount (${form.currency})`} error={amountError}>
           <Input
             name="amount"
             inputMode="decimal"
@@ -375,6 +429,73 @@ export function ExpenseSheet({
             onChange={(e) => set('amount', e.target.value)}
           />
         </Field>
+        {!otherOpen && !readOnly && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="md"
+            className="-mt-2 self-start"
+            onClick={() => setOtherOpen(true)}
+          >
+            <Plus aria-hidden />
+            Paid in another currency
+          </Button>
+        )}
+        {otherOpen && (
+          <div className="flex flex-col gap-4 rounded-xl bg-muted/50 p-3">
+            <Field label="Currency">
+              <Select
+                value={form.currency}
+                disabled={readOnly}
+                onValueChange={(v) => setForm((f) => ({ ...f, currency: v, rateInput: null }))}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[trip.currency, ...CURRENCIES.filter((c) => c !== trip.currency)].map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c === trip.currency ? `${c} (the trip's currency)` : c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            {foreignCurrency && (
+              <>
+                <Field
+                  label={`Rate: 1 ${foreignCurrency} = ? ${trip.currency}`}
+                  hint={
+                    form.rateInput !== null
+                      ? 'The rate you entered. Clear it to use the saved rate again.'
+                      : live.rate
+                        ? `Rate for ${formatShortDay(live.date ?? todayIst())}, from a free daily list. Change it to the rate you actually got.`
+                        : remembered
+                          ? 'The rate used last time. Change it if this one was different.'
+                          : live.loading
+                            ? 'Getting the latest rate'
+                            : 'No saved rate. Enter the rate you got.'
+                  }
+                >
+                  <Input
+                    name="rate"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="Rate"
+                    disabled={readOnly}
+                    value={rate}
+                    onChange={(e) => set('rateInput', e.target.value)}
+                  />
+                </Field>
+                <p className="px-1 text-body-sm" aria-live="polite">
+                  {tripAmount
+                    ? `${formatMoney(tripAmount, trip.currency)} in ${trip.currency}. Balances use this amount.`
+                    : `Enter the amount and the rate to see it in ${trip.currency}.`}
+                </p>
+              </>
+            )}
+          </div>
+        )}
         <Field label="Category">
           <Select value={form.category} onValueChange={(v) => set('category', v as SpendCategory)} disabled={readOnly}>
             <SelectTrigger>

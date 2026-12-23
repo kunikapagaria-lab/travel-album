@@ -80,7 +80,7 @@ describe('AC-1: Release 1 schemas reject broken documents', () => {
     for (const price of ['100', '100.5', '1.234', '-5.00']) {
       expect(issues(bookingDoc.safeParse(makeBooking(trip, { price })))).toContain('price')
     }
-    expect(issues(tripDoc.safeParse({ ...trip, currency: 'JPY' }))).toContain('currency')
+    expect(issues(tripDoc.safeParse({ ...trip, currency: 'BRL' }))).toContain('currency')
     expect(issues(contactDoc.safeParse(makeContact(trip, { phone: '9876543210' })))).toContain('phone')
   })
 

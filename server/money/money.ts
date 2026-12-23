@@ -70,6 +70,7 @@ export async function createExpense(
     userId,
     trip.members.map((m) => m.userId),
     nowIso(),
+    trip.currency,
   )
   try {
     await scope.insertOne('expenses', doc)
@@ -103,6 +104,7 @@ export async function patchExpense(
     userId,
     trip.members.map((m) => m.userId),
     nowIso(),
+    trip.currency,
   )
 
   const set: Partial<ExpenseDoc> = { updatedAt: doc.updatedAt, updatedBy: userId }
@@ -112,11 +114,17 @@ export async function patchExpense(
   if (patch.day !== undefined) set.day = doc.day
   if (patch.notes !== undefined) set.notes = doc.notes
   if (patch.paidBy !== undefined) set.paidBy = doc.paidBy
+  // Another currency is set, changed or (null) cleared (spec 0028).
+  if (doc.foreign) set.foreign = doc.foreign
   if (patch.split !== undefined || patch.amount !== undefined) {
     set.splitMode = doc.splitMode
     set.shares = doc.shares
   }
-  const res = await scope.updateOne('expenses', { _id: expenseId }, { $set: set })
+  const res = await scope.updateOne(
+    'expenses',
+    { _id: expenseId },
+    { $set: set, ...(patch.foreign === null ? { $unset: { foreign: '' as const } } : {}) },
+  )
   if (res.matchedCount === 0) throw expenseGone()
   await bumpRev(trip._id)
   return toExpenseView(doc)

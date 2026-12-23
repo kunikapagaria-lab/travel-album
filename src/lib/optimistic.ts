@@ -461,7 +461,8 @@ export function applyCreateExpense(qc: QueryClient, tripId: string, input: Creat
       throw new ApiRequestError(409, 'conflict', `This trip already has ${LIMITS.expenses} expenses`)
     }
     const userId = me().id
-    return toExpenseView(newExpenseDoc(i, tripId, userId, memberIdsOf(tripOf(qc, tripId), userId), nowIso()))
+    const trip = tripOf(qc, tripId)
+    return toExpenseView(newExpenseDoc(i, tripId, userId, memberIdsOf(trip, userId), nowIso(), trip?.currency))
   })
   setMoney(qc, tripId, (m) => ({ ...m, expenses: [...m.expenses.filter((x) => x.id !== view.id), view] }))
 }
@@ -474,7 +475,8 @@ export function applyUpdateExpense(qc: QueryClient, tripId: string, expenseId: s
     const userId = me().id
     const doc = expenseDocOf(tripId, old)
     assertCanChange(doc, userId, roleHere(qc, tripId))
-    return toExpenseView(applyExpensePatch(doc, p, userId, memberIdsOf(tripOf(qc, tripId), userId), nowIso()))
+    const trip = tripOf(qc, tripId)
+    return toExpenseView(applyExpensePatch(doc, p, userId, memberIdsOf(trip, userId), nowIso(), trip?.currency))
   })
   setMoney(qc, tripId, (m) => ({ ...m, expenses: [...m.expenses.filter((x) => x.id !== view.id), view] }))
 }

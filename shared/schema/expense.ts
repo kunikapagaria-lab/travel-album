@@ -1,5 +1,6 @@
 import Big from 'big.js'
 import { z } from 'zod'
+import { foreignAmount, matchesRate } from '../foreign.js'
 import { compareMoney, money } from '../money.js'
 import { authorship, CAPS, day, requiredText, text, userId, uuid } from '../primitives.js'
 import type { PrivacyMap } from '../privacy.js'
@@ -29,6 +30,8 @@ export const expenseDoc = z
     notes: text(EXPENSE_NOTES_CAP),
     splitMode: z.enum(['equal', 'exact']),
     shares: z.array(share).min(1).max(MAX_SHARERS),
+    /** Paid in another currency (spec 0028): what was paid and the rate. `amount` is then the trip currency result. */
+    foreign: foreignAmount.optional(),
     ...authorship,
   })
   .superRefine((e, ctx) => {
@@ -36,6 +39,13 @@ export const expenseDoc = z
       ctx.addIssue({ code: 'custom', path: ['amount'], message: 'must be more than 0' })
     const total = e.shares.reduce((acc, s) => acc.plus(s.amount), new Big(0))
     if (!total.eq(e.amount)) ctx.addIssue({ code: 'custom', path: ['shares'], message: 'must add up to the amount' })
+    if (e.foreign && !matchesRate(e.amount, e.foreign)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['amount'],
+        message: "must be what the other currency's amount comes to at the rate",
+      })
+    }
     if (new Set(e.shares.map((s) => s.userId)).size !== e.shares.length) {
       ctx.addIssue({ code: 'custom', path: ['shares'], message: 'lists a person twice' })
     }
@@ -54,6 +64,7 @@ export const expensePrivacy = {
   notes: 'group',
   splitMode: 'group',
   shares: 'group',
+  foreign: 'group',
   createdAt: 'group',
   updatedAt: 'group',
   createdBy: 'group',

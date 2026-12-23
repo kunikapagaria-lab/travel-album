@@ -1,5 +1,6 @@
 import Big from 'big.js'
 import type { z } from 'zod'
+import { matchesRate, type ForeignAmount } from '../../shared/foreign.js'
 import { splitEqual } from '../../shared/money.js'
 import { canRecordSettlement, expenseTitle } from '../../shared/spend.js'
 import {
@@ -42,6 +43,16 @@ export function sharesFor(amount: string, split: Split): { splitMode: 'equal' | 
   }
 }
 
+export const RATE_MISMATCH = "The amount doesn't match the other currency and its rate"
+export const SAME_CURRENCY = "That is the trip's currency already. Enter the amount without another currency"
+
+/** An expense in another currency (spec 0028): its trip currency amount must be what the rate gives. */
+function checkForeign(amount: string, foreign: ForeignAmount, tripCurrency: string | undefined): void {
+  if (tripCurrency && foreign.currency === tripCurrency)
+    throw new ApiError('validation_error', SAME_CURRENCY, { foreign: SAME_CURRENCY })
+  if (!matchesRate(amount, foreign)) throw new ApiError('validation_error', RATE_MISMATCH, { amount: RATE_MISMATCH })
+}
+
 /** Every person named must be a current member, except `allowed` (people already on the expense, AC-19). */
 function checkPeople(
   ids: readonly string[],
@@ -65,8 +76,10 @@ export function newExpenseDoc(
   userId: string,
   memberIds: readonly string[],
   now: string,
+  tripCurrency?: string,
 ): ExpenseDoc {
   const split = input.split
+  if (input.foreign) checkForeign(input.amount, input.foreign, tripCurrency)
   checkPeople([input.paidBy], memberIds, [], 'paidBy')
   checkPeople(splitUserIds(split), memberIds, [], 'split')
   const { splitMode, shares } = sharesFor(input.amount, split)
@@ -81,6 +94,7 @@ export function newExpenseDoc(
     notes: input.notes,
     splitMode,
     shares,
+    ...(input.foreign ? { foreign: input.foreign } : {}),
     createdAt: now,
     updatedAt: now,
     createdBy: userId,
@@ -99,6 +113,7 @@ export function applyExpensePatch(
   userId: string,
   memberIds: readonly string[],
   now: string,
+  tripCurrency?: string,
 ): ExpenseDoc {
   const next: ExpenseDoc = { ...old, updatedAt: now, updatedBy: userId }
   const onExpense = [old.paidBy, ...old.shares.map((s) => s.userId)]
@@ -111,6 +126,11 @@ export function applyExpensePatch(
     next.paidBy = patch.paidBy
   }
   if (patch.amount !== undefined) next.amount = patch.amount
+  // null goes back to the trip's currency (spec 0028).
+  if (patch.foreign === null) delete next.foreign
+  else if (patch.foreign !== undefined) next.foreign = patch.foreign
+  if (next.foreign && (patch.amount !== undefined || patch.foreign !== undefined))
+    checkForeign(next.amount, next.foreign, tripCurrency)
   if (patch.split !== undefined) {
     const split = patch.split
     checkPeople(splitUserIds(split), memberIds, onExpense, 'split')

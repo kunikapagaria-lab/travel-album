@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { rateText } from '../foreign.js'
+import { currency } from '../currency.js'
 import { compareMoney, moneyInput } from '../money.js'
 import { CAPS, day, userId, uuid } from '../primitives.js'
 import { EXPENSE_NOTES_CAP, MAX_SHARERS, type ExpenseDoc } from './expense.js'
@@ -33,6 +35,10 @@ export const splitInput = z.discriminatedUnion('mode', [
 ])
 export type SplitInput = z.input<typeof splitInput>
 
+/** What was paid in another currency (spec 0028). The expense's `amount` is its result at the rate, in the trip's currency. */
+export const foreignInput = z.object({ currency, amount: positiveMoney, rate: rateText })
+export type ForeignInput = z.input<typeof foreignInput>
+
 const expenseTitleInput = z.string().trim().max(CAPS.name, `Keep it to ${CAPS.name} characters`)
 const expenseNotesInput = z.string().max(EXPENSE_NOTES_CAP, `Keep it to ${EXPENSE_NOTES_CAP} characters`)
 
@@ -46,6 +52,7 @@ export const createExpenseInput = z.object({
   notes: expenseNotesInput.default(''),
   paidBy: userId,
   split: splitInput,
+  foreign: foreignInput.optional(),
 })
 export type CreateExpenseInput = z.input<typeof createExpenseInput>
 
@@ -58,6 +65,8 @@ export const patchExpenseInput = z
     notes: expenseNotesInput.optional(),
     paidBy: userId.optional(),
     split: splitInput.optional(),
+    /** null goes back to the trip's currency. */
+    foreign: foreignInput.nullable().optional(),
   })
   .refine((p) => Object.values(p).some((v) => v !== undefined), 'Nothing to change')
 export type PatchExpenseInput = z.input<typeof patchExpenseInput>

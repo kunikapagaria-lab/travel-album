@@ -12,7 +12,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 - Planning and the live trip are shared with your group. The album is personal to each person.
 - Trip plan data lives online so the group stays in sync. Album photos are kept on your phone first and backed up to your own account, private to you (spec 0022). (Place photos for trip covers come from Unsplash; your own photos still never leave your device. See spec 0008.)
 - Tickets can be read from a PDF or a photo on the phone, and filled in by hand.
-- One currency per trip, English only. Light and dark theme.
+- One main currency per trip (spec 0015), English only. An expense may be paid in another currency, converted to the trip's at a saved rate (spec 0028). Light and dark theme.
 - Personal project, no money making, no deadline.
 - Every piece of data has a privacy level: **private** (only you), **group** (trip companions), **public** (the shared itinerary). The shared itinerary never includes tickets, booking references, phone numbers, contacts, attachments, or expenses.
 
@@ -332,7 +332,6 @@ Out of scope for now, kept here so the plan stays honest.
 - **Password reset email**: needs an email service · from spec 0004 · needs a decision
 - **Sign in audit log**: a record of sign ins, if the group grows · from spec 0004 · needs a decision
 - **Activity feed**: who changed what in the trip
-- **Multiple currencies**: log in local currency, convert to home currency · needs a decision
 - **Error monitoring**: see crashes from your phone · needs a decision
 - **Share link controls**: hide shared links from search engines and turn them off
 - **Photo trip covers**: swap the gradient covers for bundled landscape photos under the same keys · from spec 0003

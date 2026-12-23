@@ -24,6 +24,8 @@ const SAVED_ROOTS = new Set([
   'todos',
   'money',
   'syncRevs',
+  // The last exchange rates, so an expense in another currency can start from them with no signal (spec 0028).
+  'rates',
   // Reminder settings and the reminders you have read (spec 0012).
   'reminder-settings',
   'notification-reads',

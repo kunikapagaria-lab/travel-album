@@ -244,6 +244,7 @@ function MoneyPage() {
         onOpenChange={setExpenseOpen}
         expense={editing ? (expenses.find((x) => x.id === editing.id) ?? editing) : null}
         trip={trip}
+        expenses={expenses}
         userId={user.id}
         nameOf={nameOf}
         onCreate={async (input) => {
