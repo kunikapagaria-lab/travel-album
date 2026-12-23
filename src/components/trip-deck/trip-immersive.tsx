@@ -1,10 +1,11 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { AccountMenu } from '@/components/account-menu'
 import { ImportIcon } from '@/components/itinerary-import'
+import { ShareHeaderIcon } from '@/components/share-header-icon'
 import { TripBackdrop, TripHero } from '@/components/trip-deck/trip-hero'
 import { preloadTripPhotos } from '@/lib/album'
 import { bookingsQuery } from '@/lib/bookings'
@@ -63,6 +64,8 @@ export function TripImmersive({
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  // Only the owner has the Share icon in the header, so the copy drawn here has it too (the trip is being loaded by now).
+  const owner = useQuery(tripQuery(card.id)).data?.myRole === 'owner'
   const dialog = React.useRef<HTMLDialogElement>(null)
   const hero = React.useRef<HTMLDivElement>(null)
   const frame = React.useRef<HTMLDivElement>(null)
@@ -234,7 +237,8 @@ export function TripImmersive({
         </button>
         <div className="flex-1" />
         <ImportIcon aria-hidden tabIndex={-1} />
-        <AccountMenu glass />
+        {owner && <ShareHeaderIcon tripId={card.id} inert />}
+        <AccountMenu glass glassTrigger />
       </div>
     </dialog>,
     document.body,

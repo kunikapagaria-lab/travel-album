@@ -4,6 +4,7 @@ import { ArrowLeft, Lock, MapPinOff } from 'lucide-react'
 import * as React from 'react'
 import { AccountMenu } from '@/components/account-menu'
 import { ItineraryImportButton } from '@/components/itinerary-import'
+import { ShareHeaderIcon } from '@/components/share-header-icon'
 import { AppShell } from '@/components/app-shell'
 import { EmptyState, ErrorState } from '@/components/empty-state'
 import { PillNav } from '@/components/pill-nav'
@@ -192,6 +193,7 @@ const TripHeader = React.memo(function TripHeader({
         </Link>
         <div className="flex-1" />
         <ItineraryImportButton trip={t} />
+        {t.myRole === 'owner' && <ShareHeaderIcon tripId={t.id} />}
         <AccountMenu glass glassTrigger />
       </div>
     </header>
