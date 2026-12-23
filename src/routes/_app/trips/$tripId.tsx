@@ -192,7 +192,7 @@ const TripHeader = React.memo(function TripHeader({
         </Link>
         <div className="flex-1" />
         <ItineraryImportButton trip={t} />
-        <AccountMenu glass />
+        <AccountMenu glass glassTrigger />
       </div>
     </header>
   )

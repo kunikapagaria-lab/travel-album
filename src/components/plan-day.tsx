@@ -61,6 +61,8 @@ type PlanSectionProps = {
   onDeleteItem: (item: ItemView) => void
   /** Opens the Move to another day sheet for an item. */
   onMoveDay: (item: ItemView) => void
+  /** Told when edit mode (the pencil) turns on or off, so the page can show Trip settings while it is on. */
+  onEditingChange?: (editing: boolean) => void
   /** A drag ended: the moved item and the day's untimed items in their new order (AC-6). */
   onMove: (itemId: string, order: ItemView[]) => void
   /** Whether an item is done, from the shared rule (spec 0010, AC-8). */
@@ -98,6 +100,12 @@ export function PlanSection(props: PlanSectionProps) {
   const headingId = `${id}-heading`
   // Edit mode (the pencil in the header): each item shows edit, drag and delete, and the day title can be changed.
   const [editing, setEditing] = React.useState(false)
+  const { onEditingChange } = props
+  React.useEffect(() => {
+    onEditingChange?.(editing)
+    // A different day opens its own section: edit mode starts off there.
+    return () => onEditingChange?.(false)
+  }, [editing, onEditingChange])
   // The item whose row is open for editing: one at a time.
   const [openRow, setOpenRow] = React.useState<{ id: string; focus: 'title' | 'place' | 'time' } | null>(null)
   const empty =

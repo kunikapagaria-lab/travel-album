@@ -1,7 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { ChevronRight, SlidersHorizontal } from 'lucide-react'
 import * as React from 'react'
 import { DayChips, type DayChip } from '@/components/day-chips'
 import { ErrorState } from '@/components/empty-state'
+import { ListGroup, ListRow } from '@/components/list-row'
 import { MoveDaySheet } from '@/components/move-day-sheet'
 import { PlanSection } from '@/components/plan-day'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -65,6 +68,8 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
   const setDay = useSetDayDetails(tripId)
   // The item whose "Move to another day" sheet is open.
   const [moving, setMoving] = React.useState<ItemView | null>(null)
+  // The pencil on a day turns edit mode on; while it is on, Trip settings shows at the top.
+  const [planEditing, setPlanEditing] = React.useState(false)
 
   // The day you picked: null is Ideas, undefined means you have not picked, so the default shows.
   const [picked, setPicked] = React.useState<string | null | undefined>(undefined)
@@ -185,6 +190,19 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
 
   return (
     <>
+      {planEditing && (
+        <ListGroup>
+          <ListRow
+            asChild
+            icon={SlidersHorizontal}
+            title="Trip settings"
+            meta="Name, places, dates, members and more"
+            trailing={<ChevronRight className="size-5" aria-hidden />}
+          >
+            <Link to="/trips/$tripId/settings" params={{ tripId }} />
+          </ListRow>
+        </ListGroup>
+      )}
       <DayChips chips={chips} active={shownDay} onJump={jump} className="-mb-1" />
 
       <div
@@ -237,6 +255,7 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
                 renderEditor={renderEditor}
                 onDeleteItem={deleteItem}
                 onMoveDay={setMoving}
+                onEditingChange={setPlanEditing}
                 onMove={moveItem}
                 done={doneRule.done}
                 contacts={contactsOfDay(d.day)}
@@ -260,6 +279,7 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
             renderEditor={renderEditor}
             onDeleteItem={deleteItem}
             onMoveDay={setMoving}
+            onEditingChange={setPlanEditing}
             onMove={moveItem}
           />
         )}
