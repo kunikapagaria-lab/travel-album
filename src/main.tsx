@@ -31,6 +31,7 @@ import './lib/contacts'
 import './lib/trips'
 import './lib/reminder-data'
 import { readLastUser, setSessionHooks } from './lib/session'
+import { startFileOutbox } from './lib/file-outbox'
 import { requestSync, startSyncLoop } from './lib/sync'
 import { routeTree } from './routeTree.gen'
 
@@ -49,6 +50,7 @@ setSessionHooks({
   },
 })
 startSyncLoop()
+startFileOutbox()
 
 const router = createRouter({ routeTree, context: { queryClient }, defaultPreload: 'intent' })
 

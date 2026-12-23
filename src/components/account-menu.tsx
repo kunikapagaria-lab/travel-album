@@ -42,6 +42,8 @@ import {
 } from '@/lib/device-db'
 import { usePhotoPicker } from '@/lib/photo-picker'
 import { useInstallPath, useIsInstalled } from '@/lib/install'
+import { waitingFilesCount } from '@/lib/file-outbox'
+import { signOutBody } from '@/lib/file-outbox-rules'
 import { clearEverything, waitingChangesCount } from '@/lib/offline-cache'
 import { forgetUser, sessionQuery } from '@/lib/session'
 import { useOnline } from '@/lib/hooks'
@@ -321,7 +323,7 @@ export const AccountMenu = React.memo(function AccountMenu({
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="Sign out?"
-        body={signOutBody(confirmOpen ? waitingChangesCount() : 0)}
+        body={signOutBody(confirmOpen ? waitingChangesCount() : 0, confirmOpen ? waitingFilesCount() : 0)}
         confirmLabel="Sign out"
         onConfirm={() => void signOut()}
       />
@@ -343,12 +345,4 @@ function SettingRow({ icon: Icon, label, onClick }: { icon: LucideIcon; label: s
       </button>
     </li>
   )
-}
-
-function signOutBody(waiting: number): string {
-  const base =
-    'Your trips stay in your account. Photos on this phone stay here too, and come back when you sign in again.'
-  if (waiting === 0) return base
-  const changes = waiting === 1 ? "1 change hasn't" : `${waiting} changes haven't`
-  return `${changes} reached the server yet and will be lost. ${base}`
 }

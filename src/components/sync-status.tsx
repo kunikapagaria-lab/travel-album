@@ -4,6 +4,8 @@ import { ResponsiveSheet } from '@/components/responsive-sheet'
 import { Button } from '@/components/ui/button'
 import type { FailedChange } from '@/lib/device-store'
 import { useOnline } from '@/lib/hooks'
+import { filesWaitingText } from '@/lib/file-outbox-rules'
+import { useWaitingFilesCount } from '@/lib/file-outbox'
 import { discardFailed, retryFailed, useFailedChanges, useWaitingCount } from '@/lib/offline-queue'
 import { useSyncing } from '@/lib/sync'
 
@@ -18,13 +20,14 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` :
 export function SyncStatus() {
   const online = useOnline()
   const waiting = useWaitingCount()
+  const files = useWaitingFilesCount()
   const failed = useFailedChanges()
   // Only a slow sync shows: a normal save or refresh finishes well before this, so the pill rarely covers a title.
   const syncing = useSettledFlag(useSyncing(), 2000)
   const [listOpen, setListOpen] = React.useState(false)
   const roots = failed.filter((f) => f.groupId === null)
 
-  const show = !online || waiting > 0 || syncing || roots.length > 0
+  const show = !online || waiting > 0 || files > 0 || syncing || roots.length > 0
   return (
     <>
       {show && (
@@ -35,12 +38,19 @@ export function SyncStatus() {
           {!online ? (
             <span className="flex items-center gap-1.5 py-1">
               <CloudOff className="size-4" aria-hidden />
-              Offline{waiting > 0 && ` · ${plural(waiting, 'change', 'changes')} waiting`}
+              Offline
+              {waiting > 0 && ` · ${plural(waiting, 'change', 'changes')} waiting`}
+              {files > 0 && ` · ${filesWaitingText(files)}`}
             </span>
           ) : waiting > 0 || syncing ? (
             <span className="flex items-center gap-1.5 py-1">
               <RefreshCw className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
               Syncing…
+            </span>
+          ) : files > 0 ? (
+            <span className="flex items-center gap-1.5 py-1">
+              <RefreshCw className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+              {filesWaitingText(files)}
             </span>
           ) : null}
           {roots.length > 0 ? (

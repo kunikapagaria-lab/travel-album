@@ -1,5 +1,6 @@
 import { MongoServerError } from 'mongodb'
 import type { z } from 'zod'
+import { BOOKING_NOT_FOUND } from '../../shared/errors.js'
 import { LIMITS } from '../../shared/limits.js'
 import type {
   AttachmentDoc,
@@ -23,7 +24,7 @@ import { bumpRev } from '../trips/rev.js'
  */
 
 const nowIso = () => new Date().toISOString()
-const gone = () => new ApiError('not_found', 'Someone deleted this booking')
+const gone = () => new ApiError('not_found', BOOKING_NOT_FOUND)
 
 type Scope = ReturnType<typeof tripScope>
 

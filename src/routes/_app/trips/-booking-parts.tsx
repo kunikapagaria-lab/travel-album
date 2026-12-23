@@ -16,7 +16,7 @@ import {
   useUpdateBooking,
   type BookingFormValues,
 } from '@/lib/bookings'
-import { forgetUploads, uploadAll, type PickedFile } from '@/lib/booking-files'
+import { forgetUploads, queueFiles, type PickedFile } from '@/lib/file-outbox'
 import { reloadContacts } from '@/lib/contacts'
 import { useOnline } from '@/lib/hooks'
 import { errorText } from '@/lib/trips'
@@ -62,7 +62,6 @@ export function useBookingFlows(
   const newForm = (type: BookingType) => emptyBookingForm(type, defaultDay, memberIds)
 
   const openCreate = () => {
-    setUploadingTo(null)
     setForm({ mode: 'create', id: uuidv7() })
     setFormOpen(true)
   }
@@ -72,7 +71,6 @@ export function useBookingFlows(
   }
   const openEdit = (b: BookingView) => {
     setDetailsOpen(false)
-    setUploadingTo(null)
     setForm({ mode: 'edit', booking: b, initial: formFromBooking(b) })
     setFormOpen(true)
   }
@@ -81,17 +79,11 @@ export function useBookingFlows(
     setConfirmOpen(true)
   }
 
-  /** The booking whose picked files are uploading, so the form can show their progress. */
-  const [uploadingTo, setUploadingTo] = React.useState<string | null>(null)
-
-  /** After the booking is saved: its files one by one; failures stay on its details with Retry (AC-8). */
+  /** After the booking is saved: its files are kept on the phone and go up in the background (spec 0029). */
   const uploadPicked = async (bookingId: string, files: PickedFile[]) => {
     if (files.length === 0) return
-    setUploadingTo(bookingId)
-    const { failed } = await uploadAll(queryClient, trip.id, bookingId, files)
-    if (failed > 0) {
-      toast(`${failed === 1 ? "1 file couldn't" : `${failed} files couldn't`} upload. Open the booking to retry.`)
-    }
+    const bad = await queueFiles(trip.id, bookingId, files)
+    for (const b of bad) toast(b)
   }
 
   const save = async (values: BookingFormValues, files: PickedFile[]) => {
@@ -132,7 +124,7 @@ export function useBookingFlows(
     setDetailsOpen(false)
     del.mutate(b.id, {
       onSuccess: () => {
-        forgetUploads(b.id)
+        void forgetUploads(b.id)
         toast(`${b.title} deleted`)
         // Contacts linked to it are now unlinked (spec 0009, AC-12).
         reloadContacts(queryClient, trip.id)
@@ -176,7 +168,6 @@ export function useBookingFlows(
           members={trip.members}
           currency={trip.currency}
           online={online}
-          bookingId={uploadingTo}
           onSave={save}
           onSaveAsNew={saveAsNew}
           onAddMany={addMany}

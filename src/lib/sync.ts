@@ -181,10 +181,12 @@ export async function removeTripFromPhone(qc: QueryClient, id: string, opts: { t
   else qc.removeQueries({ queryKey: ['trip', id], exact: true })
 
   await db
-    .transaction('rw', [db.offlineFiles, db.fileStatus, db.failedChanges], async () => {
+    .transaction('rw', [db.offlineFiles, db.fileStatus, db.failedChanges, db.fileOutbox], async () => {
       await db.offlineFiles.where('tripId').equals(id).delete()
       await db.fileStatus.where('tripId').equals(id).delete()
       await db.failedChanges.where('tripId').equals(id).delete()
+      // Files waiting to upload to this trip's bookings (spec 0029, AC-11).
+      await db.fileOutbox.where('tripId').equals(id).delete()
     })
     .catch(() => undefined)
 

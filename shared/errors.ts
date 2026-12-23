@@ -31,3 +31,9 @@ export type ApiErrorBody = z.infer<typeof apiErrorBody>
 
 /** The 404 message when the trip itself is gone, so a phone can tell it from a deleted record (spec 0011, AC-10). */
 export const TRIP_NOT_FOUND = 'Trip not found'
+
+/** The 404 message when a booking is gone, so a file waiting to upload knows to give up (spec 0029). */
+export const BOOKING_NOT_FOUND = 'Someone deleted this booking'
+
+/** The 409 message when a file's id is already recorded, so an upload whose answer was lost can just confirm it (spec 0029). */
+export const FILE_ID_TAKEN = 'That file ID is already taken'

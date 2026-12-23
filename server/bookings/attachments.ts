@@ -1,4 +1,5 @@
 import { MongoServerError } from 'mongodb'
+import { BOOKING_NOT_FOUND, FILE_ID_TAKEN } from '../../shared/errors.js'
 import { LIMITS } from '../../shared/limits.js'
 import {
   attachmentDoc,
@@ -22,7 +23,7 @@ import { bumpRev } from '../trips/rev.js'
  * booking or file id from another trip is simply not found.
  */
 
-const bookingGone = () => new ApiError('not_found', 'Someone deleted this booking')
+const bookingGone = () => new ApiError('not_found', BOOKING_NOT_FOUND)
 const fileGone = () => new ApiError('not_found', 'This file was deleted')
 const tooMany = () =>
   new ApiError('conflict', `A trip can hold up to ${LIMITS.attachments} files. Delete some to add more`)
@@ -39,7 +40,7 @@ async function requireBooking(scope: ReturnType<typeof tripScope>, bookingId: st
 /** The same file again: fine when it is this booking's, a conflict anywhere else. */
 function replayOf(existing: AttachmentDoc, trip: TripDoc, bookingId: string): AttachmentView {
   if (existing.tripId !== trip._id || existing.parent.kind !== 'booking' || existing.parent.id !== bookingId) {
-    throw new ApiError('conflict', 'That file ID is already taken')
+    throw new ApiError('conflict', FILE_ID_TAKEN)
   }
   return toAttachmentView(existing)
 }
@@ -57,7 +58,7 @@ export async function requestUpload(
   const { trip, scope } = await memberScope(tripId, userId)
   await requireBooking(scope, bookingId)
   if (await attachments.findOne({ _id: input.id }, { projection: { _id: 1 } })) {
-    throw new ApiError('conflict', 'That file ID is already taken')
+    throw new ApiError('conflict', FILE_ID_TAKEN)
   }
   if ((await scope.countDocuments('attachments')) >= LIMITS.attachments) throw tooMany()
   const url = await storage().createUploadUrl(attachmentKey(trip._id, input.id), input.contentType, input.size)

@@ -246,7 +246,13 @@ export function useViewerFile(file: { tripId: string; attachmentId: string } | n
       const row = await deviceDb()
         .offlineFiles.get(attachmentId)
         .catch(() => undefined)
-      let blob = row?.blob
+      // A file still waiting to upload is only on this phone (spec 0029).
+      const waiting = row
+        ? undefined
+        : await deviceDb()
+            .fileOutbox.get(attachmentId)
+            .catch(() => undefined)
+      let blob = row?.blob ?? waiting?.blob
       if (!blob) {
         if (!onlineManager.isOnline()) {
           if (live) setState({ status: 'error', message: 'Not available offline' })

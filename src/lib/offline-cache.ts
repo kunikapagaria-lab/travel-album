@@ -223,7 +223,7 @@ export async function clearEverything() {
   const db = deviceDb()
   await db.transaction(
     'rw',
-    [db.queryCache, db.pendingChanges, db.offlineFiles, db.fileStatus, db.failedChanges, db.photoSync],
+    [db.queryCache, db.pendingChanges, db.offlineFiles, db.fileStatus, db.failedChanges, db.photoSync, db.fileOutbox],
     async () => {
       await Promise.all([
         db.queryCache.clear(),
@@ -233,6 +233,8 @@ export async function clearEverything() {
         db.failedChanges.clear(),
         // Album photo sync (spec 0022, AC-19): where the refresh stopped and the space last seen. Photos stay, keyed by account.
         db.photoSync.clear(),
+        // Ticket files waiting to upload (spec 0029, AC-12): the sign out warning said they would go.
+        db.fileOutbox.clear(),
       ])
     },
   )

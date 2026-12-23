@@ -117,6 +117,17 @@ The live app has five trip tabs: Plan, Tickets, Prep, Money, Album. See the note
 - [ ] **Offline.** In airplane mode the sidebar still shows the trip name and dates. → AC-19
 - [ ] **Keyboard.** Every nav item works with Tab and Enter, shows a focus ring, and the current page is clearly marked. → AC-20
 
+## Ticket files offline (spec 0029)
+
+One phone, a test booking, and a small PDF or screenshot (fake data).
+
+- [ ] **Add offline.** Airplane mode on. Open the booking, tap Add files, pick a file. It shows "Waiting for a signal" and the top pill says "1 file waiting". Tapping its name opens it.
+- [ ] **Survives a reload.** Close the app fully and open it again (still offline). The file is still there.
+- [ ] **Uploads by itself.** Turn airplane mode off. The file moves to uploading, then becomes a normal file, and a second phone sees it after a refresh.
+- [ ] **New booking offline.** Offline, create a booking with a file attached. Back online, the booking appears first, then the file, with no error.
+- [ ] **Remove before upload.** Offline, add a file and tap its X. It is gone and the pill clears.
+- [ ] **Sign out warning.** With a file waiting, Sign out says it "hasn't reached the server yet and will be lost".
+
 ---
 
 ## When you are done

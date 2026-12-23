@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie'
 import type { MutationKey } from '@tanstack/react-query'
 import type { PersistedClient } from '@tanstack/react-query-persist-client'
 import type { DehydratedState } from '@tanstack/react-query'
+import type { AttachmentType } from './file-rules'
 
 /**
  * The one IndexedDB database on this device (through Dexie). Version 1 holds
@@ -147,6 +148,25 @@ export interface OutboxRow {
   blocked: boolean
 }
 
+/** A ticket file picked on this phone, waiting to upload to its booking (spec 0029). The id is the attachment id. */
+export interface FileOutboxRow {
+  id: string
+  userId: string
+  tripId: string
+  bookingId: string
+  blob: Blob
+  fileName: string
+  contentType: AttachmentType
+  size: number
+  state: 'waiting' | 'failed'
+  tries: number
+  /** Epoch ms: not before this time. */
+  nextTry: number
+  /** Why it stopped, when `state` is failed. */
+  error?: string
+  createdAt: number
+}
+
 export interface PhotoFile {
   photoId: string
   /** JPEG, longest side at most 2560 px. */
@@ -176,6 +196,7 @@ export class DeviceDb extends Dexie {
   albums!: EntityTable<Album>
   photoSync!: EntityTable<PhotoSyncRow, 'userId'>
   photoOutbox!: EntityTable<OutboxRow, 'id'>
+  fileOutbox!: EntityTable<FileOutboxRow, 'id'>
   deviceCovers!: EntityTable<DeviceCover>
   deviceSettings!: EntityTable<DeviceSetting>
   queryCache!: EntityTable<QueryCacheRow, 'id'>
@@ -207,6 +228,10 @@ export class DeviceDb extends Dexie {
     this.version(4).stores({
       photoSync: 'userId',
       photoOutbox: 'id, [userId+photoId], userId, seq',
+    })
+    // Spec 0029: ticket files waiting to upload. A new table; existing rows are untouched.
+    this.version(5).stores({
+      fileOutbox: 'id, userId, tripId, bookingId',
     })
   }
 }

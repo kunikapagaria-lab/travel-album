@@ -1,19 +1,11 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, CloudOff, FileText, Image as ImageIcon, Paperclip, RotateCw, Trash2, X } from 'lucide-react'
 import * as React from 'react'
 import { v7 as uuidv7 } from 'uuid'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { FileViewer } from '@/components/file-viewer'
 import { Button } from '@/components/ui/button'
-import {
-  removeUpload,
-  retryUpload,
-  uploadAll,
-  useDeleteAttachment,
-  useUploads,
-  type PickedFile,
-  type Upload,
-} from '@/lib/booking-files'
+import { useDeleteAttachment } from '@/lib/booking-files'
+import { queueFiles, removeUpload, retryUpload, useUploads, type PickedFile, type Upload } from '@/lib/file-outbox'
 import { checkPickedFile, FILE_ACCEPT, formatBytes } from '@/lib/file-rules'
 import { fileMark, pastCleanup, type FileMark } from '@/lib/offline-file-rules'
 import { useFileStates, useViewerFile } from '@/lib/offline-files'
@@ -125,30 +117,53 @@ function Progress({ value, label }: { value: number; label: string }) {
   )
 }
 
-/** One file on its way up, or failed with Retry and Remove (AC-8). */
-function UploadRow({ upload: u, online }: { upload: Upload; online: boolean }) {
-  const queryClient = useQueryClient()
+/** One file kept on the phone: waiting, uploading, or failed with Retry and Remove (spec 0029). */
+function UploadRow({ upload: u, online, onOpen }: { upload: Upload; online: boolean; onOpen?: (u: Upload) => void }) {
+  const name = onOpen ? (
+    <button
+      type="button"
+      onClick={() => onOpen(u)}
+      className="-my-2 rounded-sm py-2 text-left underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      {u.fileName}
+    </button>
+  ) : (
+    u.fileName
+  )
   if (u.status === 'uploading') {
     return (
-      <Row icon={fileIcon(u.file.type)} name={u.file.name} meta={`Uploading · ${formatBytes(u.file.size)}`}>
-        <Progress value={u.progress} label={`Uploading ${u.file.name}`} />
+      <Row icon={fileIcon(u.contentType)} name={name} meta={`Uploading · ${formatBytes(u.size)}`}>
+        <Progress value={u.progress} label={`Uploading ${u.fileName}`} />
       </Row>
+    )
+  }
+  const remove = (
+    <Button variant="ghost" size="icon" aria-label={`Remove ${u.fileName}`} onClick={() => void removeUpload(u.id)}>
+      <X aria-hidden />
+    </Button>
+  )
+  if (u.status === 'waiting') {
+    return (
+      <Row
+        icon={fileIcon(u.contentType)}
+        name={name}
+        meta={`${online ? 'Waiting to upload' : 'Waiting for a signal'} · ${formatBytes(u.size)} · only on this phone`}
+        actions={remove}
+      />
     )
   }
   return (
     <Row
-      icon={fileIcon(u.file.type)}
-      name={u.file.name}
+      icon={fileIcon(u.contentType)}
+      name={name}
       meta={<span className="font-medium text-destructive">Couldn't upload{u.error ? `. ${u.error}` : ''}</span>}
       actions={
         <>
-          <Button variant="ghost" className="px-3" onClick={() => retryUpload(queryClient, u.id)} disabled={!online}>
+          <Button variant="ghost" className="px-3" onClick={() => void retryUpload(u.id)} disabled={!online}>
             <RotateCw aria-hidden />
             Retry
           </Button>
-          <Button variant="ghost" size="icon" aria-label={`Remove ${u.file.name}`} onClick={() => removeUpload(u.id)}>
-            <X aria-hidden />
-          </Button>
+          {remove}
         </>
       }
     />
@@ -162,30 +177,24 @@ function UploadRow({ upload: u, online }: { upload: Upload; online: boolean }) {
 export function FormFiles({
   picked,
   onPickedChange,
-  bookingId,
   saving,
   online,
 }: {
   picked: PickedFile[]
   onPickedChange: (next: PickedFile[]) => void
-  /** The booking the files go to, to show their upload progress. */
-  bookingId: string | null
   saving: boolean
   online: boolean
 }) {
   const [refused, setRefused] = React.useState<string[]>([])
-  const uploads = useUploads(bookingId)
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="pb-1 text-label text-muted-foreground">Files</legend>
       <p className="text-body-sm text-muted-foreground">
-        PDF, JPEG, PNG, WebP or HEIC, up to 10 MB each. They upload once the booking is saved.
+        PDF, JPEG, PNG, WebP or HEIC, up to 10 MB each. They are kept on this phone and upload when there is a signal.
       </p>
       {picked.length > 0 && (
         <ul className="flex flex-col divide-y divide-border">
           {picked.map((p) => {
-            const u = uploads.find((x) => x.id === p.id)
-            if (u) return <UploadRow key={p.id} upload={u} online={online} />
             return (
               <Row
                 key={p.id}
@@ -210,6 +219,9 @@ export function FormFiles({
         </ul>
       )}
       <RefusedList refused={refused} />
+      {!online && picked.length > 0 && (
+        <p className="text-body-sm text-muted-foreground">No signal. Files upload once you are back online.</p>
+      )}
       <AddFilesButton
         disabled={saving}
         onPick={(more, bad) => {
@@ -263,7 +275,6 @@ export function BookingFiles({
   online: boolean
   tripEndDay: string
 }) {
-  const queryClient = useQueryClient()
   const uploads = useUploads(booking.id)
   const del = useDeleteAttachment(booking.tripId)
   const states = useFileStates(booking.tripId)
@@ -271,7 +282,7 @@ export function BookingFiles({
   const [refused, setRefused] = React.useState<string[]>([])
   const [confirm, setConfirm] = React.useState<AttachmentView | null>(null)
   const [confirmOpen, setConfirmOpen] = React.useState(false)
-  const [viewing, setViewing] = React.useState<AttachmentView | null>(null)
+  const [viewing, setViewing] = React.useState<{ id: string; fileName: string; contentType: string } | null>(null)
   const [viewerOpen, setViewerOpen] = React.useState(false)
   const viewerFile = useViewerFile(viewerOpen && viewing ? { tripId: booking.tripId, attachmentId: viewing.id } : null)
   // Confirmed files leave the upload list as they land in the booking.
@@ -333,16 +344,26 @@ export function BookingFiles({
             )
           })}
           {pending.map((u) => (
-            <UploadRow key={u.id} upload={u} online={online} />
+            <UploadRow
+              key={u.id}
+              upload={u}
+              online={online}
+              onOpen={(x) => {
+                setViewing({ id: x.id, fileName: x.fileName, contentType: x.contentType })
+                setViewerOpen(true)
+              }}
+            />
           ))}
         </ul>
       )}
       <RefusedList refused={refused} />
       <AddFilesButton
-        disabled={!online}
         onPick={(picked, bad) => {
           setRefused(bad)
-          if (picked.length) void uploadAll(queryClient, booking.tripId, booking.id, picked)
+          if (picked.length)
+            void queueFiles(booking.tripId, booking.id, picked).then(
+              (more) => more.length && setRefused([...bad, ...more]),
+            )
         }}
       />
       {confirm && (

@@ -12,7 +12,7 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiRequestError } from '@/lib/api'
-import type { PickedFile } from '@/lib/booking-files'
+import type { PickedFile } from '@/lib/file-outbox'
 import {
   BOOKING_TYPE_CONFIG,
   bookingFieldErrors,
@@ -44,9 +44,7 @@ type BookingSheetProps = {
   members: readonly TravellerOption[]
   currency: string
   online: boolean
-  /** The booking the picked files go to, so their upload progress shows here (AC-8). */
-  bookingId: string | null
-  /** Saves the booking, then uploads the picked files one by one. Throws the API error if the booking fails. */
+  /** Saves the booking, then keeps the picked files on the phone to upload. Throws the API error if the booking fails. */
   onSave: (values: BookingFormValues, files: PickedFile[]) => Promise<void>
   /** After "Someone deleted this booking": create a new booking from these values, without the old files (AC-14). */
   onSaveAsNew: (values: BookingFormValues, files: PickedFile[]) => Promise<void>
@@ -271,7 +269,6 @@ export function BookingSheet(props: BookingSheetProps) {
             <p className="text-body-sm text-muted-foreground">Your edits are still here until you choose.</p>
           </div>
         </div>
-        {!online && <FormMessage tone="note">Adding files needs a connection.</FormMessage>}
         {formError && <FormMessage>{formError}</FormMessage>}
       </ResponsiveSheet>
     )
@@ -545,15 +542,8 @@ export function BookingSheet(props: BookingSheetProps) {
           />
         </Field>
 
-        <FormFiles
-          picked={picked}
-          onPickedChange={setPicked}
-          bookingId={props.bookingId}
-          saving={saving}
-          online={online}
-        />
+        <FormFiles picked={picked} onPickedChange={setPicked} saving={saving} online={online} />
 
-        {!online && <FormMessage tone="note">Adding files needs a connection.</FormMessage>}
         {formError && <FormMessage>{formError}</FormMessage>}
       </form>
     </ResponsiveSheet>
