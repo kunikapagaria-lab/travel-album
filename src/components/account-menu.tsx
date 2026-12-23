@@ -10,7 +10,6 @@ import {
   LogOut,
   Settings,
   Share2,
-  SlidersHorizontal,
   Trash2,
   UserRound,
 } from 'lucide-react'
@@ -72,7 +71,7 @@ export const AccountMenu = React.memo(function AccountMenu({
   const { data } = useQuery(sessionQuery)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  // Inside a trip the menu also reaches that trip's settings and its reminder mute.
+  // Inside a trip the menu also reaches sharing and deleting that trip.
   const { tripId } = useParams({ strict: false })
   const mute = useTripMute(tripId ?? '')
   // Only the owner shares the itinerary (spec 0024, AC-7). The trip is already saved when you are inside it.
@@ -191,14 +190,6 @@ export const AccountMenu = React.memo(function AccountMenu({
             <span className="text-body-sm tracking-normal break-all text-muted-foreground">{user.email}</span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {tripId && (
-            <DropdownMenuItem
-              onSelect={() => go(() => navigate({ to: '/trips/$tripId/settings', params: { tripId } }))}
-            >
-              <SlidersHorizontal aria-hidden />
-              Trip settings
-            </DropdownMenuItem>
-          )}
           {tripId && isOwner && (
             <DropdownMenuItem onSelect={() => go(() => navigate({ to: '/trips/$tripId/share', params: { tripId } }))}>
               <Share2 aria-hidden />
