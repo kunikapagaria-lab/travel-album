@@ -17,7 +17,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, MapPin, Pencil, Plus, Trash2, UserPlus } from 'lucide-react'
+import { CalendarDays, GripVertical, MapPin, Pencil, Plus, Trash2, UserPlus } from 'lucide-react'
 import * as React from 'react'
 import { ContactChip } from '@/components/contact-row'
 import { DayTitleEditor } from '@/components/day-title-editor'
@@ -59,6 +59,8 @@ type PlanSectionProps = {
   /** The editor that opens inside an item's row, with the field to focus first. */
   renderEditor: (item: ItemView, close: () => void, focus: 'title' | 'place' | 'time') => React.ReactNode
   onDeleteItem: (item: ItemView) => void
+  /** Opens the Move to another day sheet for an item. */
+  onMoveDay: (item: ItemView) => void
   /** A drag ended: the moved item and the day's untimed items in their new order (AC-6). */
   onMove: (itemId: string, order: ItemView[]) => void
   /** Whether an item is done, from the shared rule (spec 0010, AC-8). */
@@ -268,7 +270,7 @@ export function PlanSection(props: PlanSectionProps) {
 
 type RowProps = Pick<
   PlanSectionProps,
-  'categories' | 'currency' | 'online' | 'renderEditor' | 'onDeleteItem' | 'done'
+  'categories' | 'currency' | 'online' | 'renderEditor' | 'onDeleteItem' | 'onMoveDay' | 'done'
 > & {
   item: ItemView
   /** Edit mode: show edit, drag and delete beside the item. */
@@ -326,6 +328,7 @@ function ItemRow({
   online,
   renderEditor,
   onDeleteItem,
+  onMoveDay,
   done,
 }: RowProps) {
   const category = categoryOf(categories, item.categoryId)
@@ -402,6 +405,15 @@ function ItemRow({
                 onClick={() => setOpenRow({ id: item.id, focus: 'title' })}
               >
                 <Pencil strokeWidth={1.5} aria-hidden />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Move ${item.title} to another day`}
+                disabled={!online}
+                onClick={() => onMoveDay(item)}
+              >
+                <CalendarDays strokeWidth={1.5} aria-hidden />
               </Button>
               {handle}
               <Button

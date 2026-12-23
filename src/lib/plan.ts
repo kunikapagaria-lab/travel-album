@@ -338,6 +338,38 @@ export function restoreInput(item: ItemView): CreateItemInput {
   }
 }
 
+/** One place an item can be moved to: a day of the trip, or null for Not scheduled (Ideas). */
+export interface MoveTarget {
+  day: string | null
+  /** "Day 3 · Sat 13 Dec", or "Not scheduled". */
+  label: string
+  /** The day the item is on now. */
+  current: boolean
+  /** A several day item must still end inside the trip. */
+  fits: boolean
+}
+
+/**
+ * Where an item can be moved to (the Move to another day sheet). Moving only changes the first day: the server keeps
+ * the clock time and the length of a several day item, and clears the time when it goes to Not scheduled. Bookings
+ * are not items and never come here.
+ */
+export function moveTargets(item: ItemView, tripStart: string, tripEnd: string): MoveTarget[] {
+  const length = item.startDay && item.endDay ? daysBetween(item.startDay, item.endDay) : 0
+  const days = dayRange(tripStart, tripEnd).map((day, i): MoveTarget => ({
+    day,
+    label: `Day ${i + 1} · ${formatDayLabel(day)}`,
+    current: day === item.startDay,
+    fits: daysBetween(day, tripEnd) >= length,
+  }))
+  return [...days, { day: null, label: 'Not scheduled', current: item.startDay === null, fits: true }]
+}
+
+/** The patch that puts an item back where it was: day, last day and clock times (the Undo of a move). */
+export function backToPlace(item: ItemView): PatchItemInput {
+  return { startDay: item.startDay, endDay: item.endDay, startTime: item.startTime, endTime: item.endTime }
+}
+
 /** The neighbours an item lands between after a drag, as ids for the move call (AC-6). */
 export function neighboursAfterMove(
   order: readonly ItemView[],

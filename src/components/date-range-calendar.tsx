@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { monthCells, monthTitle, pickDay, shiftMonth, type DayRange } from '@/lib/date-range'
 import { cn } from '@/lib/utils'
 import { daysBetween, formatDayRange, todayIst } from '../../shared/time'
+import { clashMessage, firstClash, type NamedSpan } from '../../shared/trip-overlap'
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 
@@ -12,8 +13,27 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
  * the last. The days between are shaded, and once you pick, a line under it
  * says which days.
  */
-export function DateRangeCalendar({ value, onChange }: { value: DayRange; onChange: (range: DayRange) => void }) {
+export function DateRangeCalendar({
+  value,
+  onChange,
+  others = [],
+  onRefuse,
+}: {
+  value: DayRange
+  onChange: (range: DayRange) => void
+  /** Your other trips: days inside them are dimmed, and a tap that would make a clash is refused. */
+  others?: readonly NamedSpan[]
+  /** Told why a tap was refused, so the page can say so. */
+  onRefuse?: (message: string) => void
+}) {
   const today = todayIst()
+  const busy = (day: string) => others.some((o) => o.startDay < day && day < o.endDay)
+  const pick = (day: string) => {
+    const next = pickDay(value, day)
+    const clash = firstClash({ startDay: next.start, endDay: next.end || next.start }, others)
+    if (clash) return onRefuse?.(clashMessage(clash))
+    onChange(next)
+  }
   const [month, setMonth] = React.useState(() => (value.start || today).slice(0, 7))
   const [from, setFrom] = React.useState<'left' | 'right'>('right')
   const turn = (by: 1 | -1) => {
@@ -78,13 +98,14 @@ export function DateRangeCalendar({ value, onChange }: { value: DayRange; onChan
                 type="button"
                 aria-pressed={edge || between}
                 data-edge={edge || undefined}
-                aria-label={`${formatDayRange(day, day)}${isStart ? ', start' : isEnd ? ', end' : ''}`}
-                onClick={() => onChange(pickDay(value, day))}
+                aria-label={`${formatDayRange(day, day)}${isStart ? ', start' : isEnd ? ', end' : ''}${busy(day) ? ', on another trip' : ''}`}
+                onClick={() => pick(day)}
                 className={cn(
                   'nt-day grid size-9 place-items-center rounded-full text-xs tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
                   edge ? 'bg-on-cover font-semibold text-scrim' : 'hover:bg-on-cover/15',
                   !edge && day === today && 'border border-on-cover/50',
                   !edge && !between && day < today && 'text-on-cover/45',
+                  !edge && busy(day) && 'text-on-cover/30 line-through',
                 )}
               >
                 {Number(day.slice(8))}

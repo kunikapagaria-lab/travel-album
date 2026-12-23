@@ -21,6 +21,7 @@ import {
   type TripFields,
 } from '../../shared/schema/trip-api'
 import { CURRENCIES, type Currency } from '../../shared/currency'
+import { clashMessage, firstClash, type NamedSpan } from '../../shared/trip-overlap'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 type FieldName = keyof TripFields | 'currency'
@@ -34,6 +35,8 @@ type TripFormSheetProps = {
   /** The trip's currency; editable here, locked by the server once a cost exists (spec 0006, AC-10). */
   currency: Currency
   onUpdate: (patch: PatchTripInput) => Promise<unknown>
+  /** Your other trips, so new dates that would clash are caught before saving (the server checks again). */
+  others?: readonly NamedSpan[]
 }
 
 /**
@@ -112,6 +115,14 @@ export function TripFormSheet(props: TripFormSheetProps) {
       for (const issue of parsed.error.issues) next[issue.path[0] as FieldName] ??= issue.message
       setErrors(next)
       if (next.name) nameRef.current?.focus()
+      return
+    }
+    const datesChanged = parsed.data.startDay !== props.trip.startDay || parsed.data.endDay !== props.trip.endDay
+    const clash = datesChanged
+      ? firstClash({ startDay: parsed.data.startDay, endDay: parsed.data.endDay }, props.others ?? [])
+      : null
+    if (clash) {
+      setErrors({ endDay: clashMessage(clash) })
       return
     }
     setErrors({})

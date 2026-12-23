@@ -34,6 +34,7 @@ import {
   useDeleteTrip,
   useHandOver,
   useLeaveTrip,
+  useOtherTrips,
   useRemoveMember,
   useSetStage,
   useUpdateTrip,
@@ -64,6 +65,7 @@ function SettingsPage() {
   const queryClient = useQueryClient()
 
   const update = useUpdateTrip(tripId)
+  const otherTrips = useOtherTrips(tripId)
   const setStage = useSetStage(tripId)
   const handOver = useHandOver(tripId)
   const remove = useRemoveMember(tripId)
@@ -293,6 +295,7 @@ function SettingsPage() {
           cover: trip.cover,
         }}
         currency={trip.currency as Currency}
+        others={otherTrips}
         onUpdate={async (patch) => {
           await update.mutateAsync(patch)
           toast('Trip updated')

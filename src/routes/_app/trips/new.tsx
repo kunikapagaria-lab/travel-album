@@ -18,7 +18,7 @@ import { usePhotoPicker } from '@/lib/photo-picker'
 import { STACK_MESSAGES, usePhotoStack } from '@/lib/place-photos'
 import { countriesQuery, searchIndexQuery, shortPlace } from '@/lib/places'
 import { useForceDarkChrome } from '@/lib/theme'
-import { errorText, useCreateTrip } from '@/lib/trips'
+import { errorText, useCreateTrip, useOtherTrips } from '@/lib/trips'
 import { cn } from '@/lib/utils'
 import { DEFAULT_CURRENCY } from '../../../../shared/currency'
 import { LIMITS } from '../../../../shared/limits'
@@ -54,6 +54,7 @@ function NewTripPage() {
   const navigate = useNavigate()
   const userId = useUserId()
   const create = useCreateTrip()
+  const otherTrips = useOtherTrips()
 
   const [tripId] = React.useState(() => uuidv7())
   const [fallbackCover] = React.useState(randomCover)
@@ -287,6 +288,8 @@ function NewTripPage() {
             <div className="nt-glass nt-panel p-3">
               <DateRangeCalendar
                 value={dates}
+                others={otherTrips}
+                onRefuse={setError}
                 onChange={(r) => {
                   setError(null)
                   setDates(r)

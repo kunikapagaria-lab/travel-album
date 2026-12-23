@@ -2,13 +2,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as React from 'react'
 import { DayChips, type DayChip } from '@/components/day-chips'
 import { ErrorState } from '@/components/empty-state'
+import { MoveDaySheet } from '@/components/move-day-sheet'
 import { PlanSection } from '@/components/plan-day'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/components/ui/sonner'
 import { bookingsQuery } from '@/lib/bookings'
 import { useNow, useOnline } from '@/lib/hooks'
-import { isItemGone, itemsQuery, useMoveItem, useSetDayDetails } from '@/lib/items'
-import { daySectionId, layoutPlan, neighboursAfterMove } from '@/lib/plan'
+import { isItemGone, itemsQuery, useMoveItem, useSetDayDetails, useUpdateItem } from '@/lib/items'
+import { backToPlace, daySectionId, layoutPlan, neighboursAfterMove } from '@/lib/plan'
 import { itemDoneRule } from '@/lib/today'
 import { errorText, isLostAccess } from '@/lib/trips'
 import type { ItemView } from '../../shared/schema/item-api'
@@ -60,7 +61,10 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
   const itemFlows = useItemFlows(trip)
   const { openCreate, deleteItem, renderEditor } = itemFlows
   const move = useMoveItem(tripId)
+  const updateItem = useUpdateItem(tripId)
   const setDay = useSetDayDetails(tripId)
+  // The item whose "Move to another day" sheet is open.
+  const [moving, setMoving] = React.useState<ItemView | null>(null)
 
   // The day you picked: null is Ideas, undefined means you have not picked, so the default shows.
   const [picked, setPicked] = React.useState<string | null | undefined>(undefined)
@@ -120,6 +124,33 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
     move.mutate(
       { itemId, order, ...neighboursAfterMove(order, itemId) },
       {
+        onError: (e) => {
+          if (!isItemGone(e)) toast(`Couldn't move it. ${errorText(e)}`)
+        },
+      },
+    )
+  }
+
+  /** Moves an item to another day (or to Not scheduled) and offers Undo. The server keeps its time and length. */
+  const moveToDay = (item: ItemView, day: string | null) => {
+    setMoving(null)
+    const where = day ? formatDayLabel(day) : 'Not scheduled'
+    updateItem.mutate(
+      { itemId: item.id, patch: { startDay: day } },
+      {
+        onSuccess: () => {
+          toast(`Moved to ${where}`, {
+            duration: 6000,
+            action: {
+              label: 'Undo',
+              onClick: () =>
+                updateItem.mutate(
+                  { itemId: item.id, patch: backToPlace(item) },
+                  { onError: (e) => toast(`Couldn't undo. ${errorText(e)}`) },
+                ),
+            },
+          })
+        },
         onError: (e) => {
           if (!isItemGone(e)) toast(`Couldn't move it. ${errorText(e)}`)
         },
@@ -205,6 +236,7 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
                 }}
                 renderEditor={renderEditor}
                 onDeleteItem={deleteItem}
+                onMoveDay={setMoving}
                 onMove={moveItem}
                 done={doneRule.done}
                 contacts={contactsOfDay(d.day)}
@@ -227,11 +259,19 @@ export function PlanView({ tripId, targetDay }: { tripId: string; targetDay?: st
             onAdd={() => openCreate(null)}
             renderEditor={renderEditor}
             onDeleteItem={deleteItem}
+            onMoveDay={setMoving}
             onMove={moveItem}
           />
         )}
       </div>
 
+      <MoveDaySheet
+        item={moving}
+        tripStart={trip.startDay}
+        tripEnd={trip.endDay}
+        onPick={moveToDay}
+        onClose={() => setMoving(null)}
+      />
       {itemFlows.element}
       {bookingFlows.element}
       {contactEditor.element}

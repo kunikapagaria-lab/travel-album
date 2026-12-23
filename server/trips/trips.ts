@@ -18,6 +18,7 @@ import { checkPickPlace, defaultCoverPhoto, resolveCoverPhoto } from '../photos/
 import { newInviteToken } from '../tokens.js'
 import { bestEffort } from '../storage/index.js'
 import { deleteTripCascade } from './cascade.js'
+import { assertDatesFree, assertJoinFree } from './overlap.js'
 import { rescheduleForNewDates } from './reschedule.js'
 import { REV_BUMP } from './rev.js'
 
@@ -78,6 +79,8 @@ export async function createTrip(
   }
   const existing = await trips.findOne({ _id: input.id })
   if (existing) return replay(existing)
+  // One person, one trip at a time (a trip may start on the day another ends).
+  await assertDatesFree(userId, [userId], input.startDay, input.endDay, null)
 
   // Spec 0008: a photo problem never loses a trip someone just typed in (fail soft).
   let coverPhoto = null
@@ -117,6 +120,14 @@ export async function patchTrip(tripId: string, userId: string, input: PatchTrip
   if (datesChanged) {
     const problem = tripDatesProblem(newStart, newEnd)
     if (problem) throw new ApiError('validation_error', problem, { endDay: problem })
+    // The new dates must suit everyone in the trip, not only the person who changed them.
+    await assertDatesFree(
+      userId,
+      trip.members.map((m) => m.userId),
+      newStart,
+      newEnd,
+      tripId,
+    )
     const scheduled = await tripScope(userId, trip)
       .find('items', { startDay: { $ne: null } })
       .project<{
@@ -222,6 +233,12 @@ export { getInvitePreview }
  * trip just gets its id back, including when two of their own joins race.
  */
 export async function joinTrip(userId: string, token: string): Promise<string> {
+  const target = await trips.findOne(
+    { inviteToken: token },
+    { projection: { name: 1, startDay: 1, endDay: 1, members: 1 } },
+  )
+  // Already in the trip: nothing to check, the join below just hands the id back.
+  if (target && !target.members.some((m) => m.userId === userId)) await assertJoinFree(userId, target)
   try {
     return (await joinByInvite(userId, token))._id
   } catch (e) {

@@ -1,7 +1,8 @@
-import { queryOptions, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
 import type { CreateTripInput, PatchTripInput, SetStageInput, TripCard, TripView } from '../../shared/schema/trip-api'
 import { tripStage } from '../../shared/time'
+import type { NamedSpan } from '../../shared/trip-overlap'
 import { api, ApiRequestError } from '@/lib/api'
 import { defineOffline, sendChange, useOfflineChange } from '@/lib/offline-queue'
 import { applyCreateTrip, patchTripView } from '@/lib/optimistic'
@@ -36,6 +37,22 @@ export const tripsQuery = queryOptions({
   queryKey: ['trips'],
   queryFn: async (): Promise<TripCard[]> => (await api.trips.$get()).json(),
 })
+
+/**
+ * Your other trips as name and dates, for the date pickers to warn about a
+ * clash before saving (the server checks again). Works from the saved list, so
+ * it also works offline.
+ */
+export function useOtherTrips(exceptId?: string): NamedSpan[] {
+  const { data } = useQuery(tripsQuery)
+  return useMemo(
+    () =>
+      (data ?? [])
+        .filter((t) => t.id !== exceptId)
+        .map((t) => ({ name: t.name, startDay: t.startDay, endDay: t.endDay })),
+    [data, exceptId],
+  )
+}
 
 export const tripQuery = (id: string) =>
   queryOptions({

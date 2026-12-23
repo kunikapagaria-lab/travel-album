@@ -13,6 +13,7 @@ import {
 } from '../server/domain/items.js'
 import { ApiError } from '../server/errors.js'
 import {
+  backToPlace,
   changedItemFields,
   checkItemForm,
   emptyForm,
@@ -20,6 +21,7 @@ import {
   formatCost,
   formFromItem,
   layoutPlan,
+  moveTargets,
   neighboursAfterMove,
   optimisticKey,
   restoreInput,
@@ -276,5 +278,77 @@ describe('formatCost (AC-10)', () => {
   it('shows the trip currency code', () => {
     expect(formatCost('1500.00', 'INR')).toBe('INR 1,500')
     expect(formatCost('12.50', 'USD')).toBe('USD 12.50')
+  })
+})
+
+describe('moving an item to another day', () => {
+  const dayItem = (over: Partial<ItemDoc> = {}) => toItemView(untimed({ startDay: '2026-12-21', ...over }))
+
+  it('lists every trip day and Not scheduled, marking where it is now', () => {
+    const targets = moveTargets(dayItem(), '2026-12-20', '2026-12-25')
+    expect(targets.map((t) => t.day)).toEqual([
+      '2026-12-20',
+      '2026-12-21',
+      '2026-12-22',
+      '2026-12-23',
+      '2026-12-24',
+      '2026-12-25',
+      null,
+    ])
+    expect(targets.filter((t) => t.current).map((t) => t.day)).toEqual(['2026-12-21'])
+    expect(targets.every((t) => t.fits)).toBe(true)
+    expect(targets[0]?.label).toMatch(/^Day 1 · /)
+    expect(targets.at(-1)?.label).toBe('Not scheduled')
+  })
+
+  it('marks an idea with no day as being in Not scheduled', () => {
+    const targets = moveTargets(dayItem({ startDay: null }), '2026-12-20', '2026-12-25')
+    expect(targets.filter((t) => t.current).map((t) => t.day)).toEqual([null])
+  })
+
+  it('keeps a several day item inside the trip', () => {
+    // Runs 21 to 23: two days past its first day, so it cannot start after the 23rd.
+    const span = dayItem({ endDay: '2026-12-23' })
+    const fits = Object.fromEntries(moveTargets(span, '2026-12-20', '2026-12-25').map((t) => [t.day, t.fits]))
+    expect(fits['2026-12-23']).toBe(true)
+    expect(fits['2026-12-24']).toBe(false)
+    expect(fits['2026-12-25']).toBe(false)
+    expect(fits.null).toBe(true)
+  })
+
+  it('moving only the day keeps the clock time and the length, and asks for a new place in the day', () => {
+    const timed = untimed({
+      startDay: '2026-12-21',
+      endDay: '2026-12-22',
+      startAt: istMoment('2026-12-21', '09:30'),
+      endAt: istMoment('2026-12-22', '11:00'),
+    })
+    const { doc, needsNewKey } = applyItemPatch(
+      timed,
+      patchItemInput.parse({ startDay: '2026-12-23' }),
+      trip,
+      OWNER,
+      NOW,
+    )
+    expect(needsNewKey).toBe(true)
+    expect(doc.startDay).toBe('2026-12-23')
+    expect(doc.endDay).toBe('2026-12-24')
+    expect(istClockOf(doc.startAt!)).toBe('09:30')
+    expect(istClockOf(doc.endAt!)).toBe('11:00')
+  })
+
+  it('moving to Not scheduled clears the time, and Undo puts the day and time back', () => {
+    const view = toItemView(untimed({ startDay: '2026-12-21', startAt: istMoment('2026-12-21', '09:30') }))
+    const { doc } = applyItemPatch(
+      makeItem(trip, { startDay: '2026-12-21', startAt: istMoment('2026-12-21', '09:30') }),
+      patchItemInput.parse({ startDay: null }),
+      trip,
+      OWNER,
+      NOW,
+    )
+    expect(doc.startDay).toBeNull()
+    expect(doc.startAt).toBeNull()
+    expect(backToPlace(view)).toEqual({ startDay: '2026-12-21', endDay: null, startTime: '09:30', endTime: null })
+    expect(patchItemInput.safeParse(backToPlace(view)).success).toBe(true)
   })
 })

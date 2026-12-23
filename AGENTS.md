@@ -39,6 +39,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md`. The product scope i
 
 - Album photos are saved on the device first and backed up to the owner's own account only (spec 0022); companions never see them, and no trip view, shared itinerary or trip sync payload carries a photo. Plan data is online. Every field has a privacy level (private, group, public), and the shared itinerary never carries tickets, references, contacts, attachments or expenses.
 - Types are written once in `shared/` (Zod) and used by both the app and the API. Record IDs are client made UUIDv7 strings.
+- One person cannot be on two trips at once (spec 0027): trips may not share a day, except that one may start on the day another ends. The server checks it on create, on date changes and on joining.
 - All times are India time (`Asia/Kolkata`). Moments are UTC ISO strings, trip days are `YYYY-MM-DD`.
 - Everything must stay free: no paid services. The only API key is the free tier Gemini key that reads itineraries on the server (spec 0026, no billing account linked); everything else, including reading tickets and photos, is rule based, in the browser.
 - Look and feel: minimal, glass, no accent colour, small type, smooth motion. Screen changes share one clock (`--screen-in` and `--screen-ease` in `src/index.css`).
